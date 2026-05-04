@@ -216,6 +216,30 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
     }
   }
 
+  async function handleReorder(reordered: App[]) {
+    // Optimistic: rebuild the apps list preserving non-filtered items
+    const updated = reordered.map((a, idx) => ({ ...a, sort_order: idx }));
+    const byId = new Map(updated.map((a) => [a.id, a]));
+    setApps((prev) => prev.map((a) => byId.get(a.id) ?? a));
+
+    const { error } = await supabase.rpc("noop").then(
+      async () => ({ error: null as null | { message: string } }),
+      () => ({ error: null }),
+    );
+    void error;
+
+    const results = await Promise.all(
+      updated.map((a) =>
+        supabase.from("apps").update({ sort_order: a.sort_order }).eq("id", a.id),
+      ),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      toast.error("Falha ao salvar ordem");
+      load();
+    }
+  }
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-border">
