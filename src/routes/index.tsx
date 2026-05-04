@@ -738,6 +738,16 @@ function UsersSheet({
           <SheetTitle>Usuários</SheetTitle>
         </SheetHeader>
 
+        <div className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
+          <p className="font-medium text-foreground">🔄 Sincronizar apps do Lovable</p>
+          <p>
+            A lista de apps é populada automaticamente pelo Lovable. Sempre que você criar
+            ou publicar um novo app, peça no chat:{" "}
+            <span className="italic">"sincroniza meus apps"</span> que eu adiciono os novos
+            aqui sem você precisar inserir manualmente.
+          </p>
+        </div>
+
         {loading ? (
           <p className="py-6 text-sm text-muted-foreground">Carregando…</p>
         ) : profiles.length === 0 ? (
