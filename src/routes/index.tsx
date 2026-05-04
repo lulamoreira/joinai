@@ -26,6 +26,23 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -237,39 +254,12 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
             Nenhum app por aqui ainda. Clique em + para adicionar.
           </div>
         ) : (
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((app) => (
-              <Card key={app.id} className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors">
-                <div className="flex items-start justify-between">
-                  <div className="text-4xl">{app.icon_emoji}</div>
-                  <Badge variant="secondary">{app.category}</Badge>
-                </div>
-                <div className="space-y-1">
-                  <h3 className="font-semibold">{app.name}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2">{app.description}</p>
-                </div>
-                <div className="flex items-center gap-2 mt-auto pt-2">
-                  <Button
-                    className="flex-1"
-                    onClick={() => window.open(app.url, "_blank", "noopener,noreferrer")}
-                  >
-                    Abrir
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => setEditing(app)} aria-label="Editar">
-                    ✏️
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setDeleteId(app.id)}
-                    aria-label="Excluir"
-                  >
-                    🗑️
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
+          <SortableGrid
+            items={filtered}
+            onReorder={handleReorder}
+            onEdit={setEditing}
+            onDelete={setDeleteId}
+          />
         )}
       </main>
 
