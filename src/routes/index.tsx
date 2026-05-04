@@ -458,3 +458,103 @@ function AppFormDialog({
     </Dialog>
   );
 }
+
+function SortableGrid({
+  items,
+  onReorder,
+  onEdit,
+  onDelete,
+}: {
+  items: App[];
+  onReorder: (items: App[]) => void;
+  onEdit: (app: App) => void;
+  onDelete: (id: string) => void;
+}) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function handleDragEnd(e: DragEndEvent) {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const oldIndex = items.findIndex((i) => i.id === active.id);
+    const newIndex = items.findIndex((i) => i.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+    onReorder(arrayMove(items, oldIndex, newIndex));
+  }
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {items.map((app) => (
+            <SortableCard key={app.id} app={app} onEdit={onEdit} onDelete={onDelete} />
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+function SortableCard({
+  app,
+  onEdit,
+  onDelete,
+}: {
+  app: App;
+  onEdit: (app: App) => void;
+  onDelete: (id: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: app.id,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card
+      ref={setNodeRef}
+      style={style}
+      className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors"
+    >
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+            aria-label="Reordenar"
+            {...attributes}
+            {...listeners}
+          >
+            ⋮⋮
+          </button>
+          <div className="text-4xl">{app.icon_emoji}</div>
+        </div>
+        <Badge variant="secondary">{app.category}</Badge>
+      </div>
+      <div className="space-y-1">
+        <h3 className="font-semibold">{app.name}</h3>
+        <p className="text-sm text-muted-foreground line-clamp-2">{app.description}</p>
+      </div>
+      <div className="flex items-center gap-2 mt-auto pt-2">
+        <Button
+          className="flex-1"
+          onClick={() => window.open(app.url, "_blank", "noopener,noreferrer")}
+        >
+          Abrir
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => onEdit(app)} aria-label="Editar">
+          ✏️
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => onDelete(app.id)} aria-label="Excluir">
+          🗑️
+        </Button>
+      </div>
+    </Card>
+  );
+}
