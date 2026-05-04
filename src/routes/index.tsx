@@ -44,6 +44,13 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { Switch } from "@/components/ui/switch";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -61,7 +68,7 @@ type App = {
 };
 
 function HubPage() {
-  const { user, loading, unauthorized, signOut } = useAuth();
+  const { user, loading, status, isAdmin, signOut } = useAuth();
 
   if (loading) {
     return (
@@ -71,12 +78,16 @@ function HubPage() {
     );
   }
 
-  if (!user) return <LoginScreen unauthorized={unauthorized} />;
+  if (!user) return <LoginScreen />;
 
-  return <Hub email={user.email ?? ""} onLogout={signOut} />;
+  if (status !== "approved" && !isAdmin) {
+    return <PendingScreen email={user.email ?? ""} status={status} onLogout={signOut} />;
+  }
+
+  return <Hub email={user.email ?? ""} isAdmin={isAdmin} onLogout={signOut} />;
 }
 
-function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
+function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -108,12 +119,6 @@ function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
           <h1 className="text-2xl font-bold">Hub Produção</h1>
           <p className="text-sm text-muted-foreground">Acesso restrito</p>
         </div>
-
-        {unauthorized && (
-          <div className="rounded-md bg-destructive/15 text-destructive px-3 py-2 text-sm text-center">
-            Acesso não autorizado
-          </div>
-        )}
 
         <Button
           type="button"
@@ -162,6 +167,37 @@ function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
   );
 }
 
+function PendingScreen({
+  email,
+  status,
+  onLogout,
+}: {
+  email: string;
+  status: "pending" | "approved" | "denied" | null;
+  onLogout: () => void;
+}) {
+  const denied = status === "denied";
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4">
+      <Card className="w-full max-w-md p-8 space-y-5 text-center">
+        <div className="text-5xl">{denied ? "🚫" : "⏳"}</div>
+        <h1 className="text-2xl font-bold">
+          {denied ? "Acesso não autorizado" : "Aguardando aprovação"}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {denied
+            ? "Seu acesso foi negado pelo administrador."
+            : "Sua conta foi criada. Aguarde o administrador liberar seu acesso."}
+        </p>
+        <p className="text-xs text-muted-foreground">{email}</p>
+        <Button variant="secondary" className="w-full" onClick={onLogout}>
+          Sair
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
 function GoogleIcon() {
   return (
     <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48" aria-hidden="true">
@@ -173,12 +209,21 @@ function GoogleIcon() {
   );
 }
 
-function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
+function Hub({
+  email,
+  isAdmin,
+  onLogout,
+}: {
+  email: string;
+  isAdmin: boolean;
+  onLogout: () => void;
+}) {
   const [apps, setApps] = useState<App[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("Todos");
   const [editing, setEditing] = useState<App | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [usersOpen, setUsersOpen] = useState(false);
 
   async function load() {
     const { data, error } = await supabase
@@ -243,9 +288,16 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
             </h1>
             <p className="text-xs text-muted-foreground">{email}</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={onLogout}>
-            Sair
-          </Button>
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
+                👥 Usuários
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={onLogout}>
+              Sair
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -268,7 +320,9 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
 
         {filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">
-            Nenhum app por aqui ainda. Clique em + para adicionar.
+            {isAdmin
+              ? "Nenhum app por aqui ainda. Clique em + para adicionar."
+              : "Nenhum app liberado para você ainda."}
           </div>
         ) : (
           <SortableGrid
@@ -276,17 +330,20 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
             onReorder={handleReorder}
             onEdit={setEditing}
             onDelete={setDeleteId}
+            canManage={isAdmin}
           />
         )}
       </main>
 
-      <button
-        onClick={() => setCreating(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
-        aria-label="Adicionar app"
-      >
-        +
-      </button>
+      {isAdmin && (
+        <button
+          onClick={() => setCreating(true)}
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
+          aria-label="Adicionar app"
+        >
+          +
+        </button>
+      )}
 
       <AppFormDialog
         open={creating || !!editing}
@@ -315,6 +372,10 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {isAdmin && (
+        <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
+      )}
     </div>
   );
 }
@@ -464,11 +525,13 @@ function SortableGrid({
   onReorder,
   onEdit,
   onDelete,
+  canManage,
 }: {
   items: App[];
   onReorder: (items: App[]) => void;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
+  canManage: boolean;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -476,6 +539,7 @@ function SortableGrid({
   );
 
   function handleDragEnd(e: DragEndEvent) {
+    if (!canManage) return;
     const { active, over } = e;
     if (!over || active.id === over.id) return;
     const oldIndex = items.findIndex((i) => i.id === active.id);
@@ -489,7 +553,13 @@ function SortableGrid({
       <SortableContext items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((app) => (
-            <SortableCard key={app.id} app={app} onEdit={onEdit} onDelete={onDelete} />
+            <SortableCard
+              key={app.id}
+              app={app}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              canManage={canManage}
+            />
           ))}
         </div>
       </SortableContext>
@@ -501,13 +571,16 @@ function SortableCard({
   app,
   onEdit,
   onDelete,
+  canManage,
 }: {
   app: App;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
+  canManage: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: app.id,
+    disabled: !canManage,
   });
 
   const style = {
@@ -524,15 +597,17 @@ function SortableCard({
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
-            aria-label="Reordenar"
-            {...attributes}
-            {...listeners}
-          >
-            ⋮⋮
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+              aria-label="Reordenar"
+              {...attributes}
+              {...listeners}
+            >
+              ⋮⋮
+            </button>
+          )}
           <div className="text-4xl">{app.icon_emoji}</div>
         </div>
         <Badge variant="secondary">{app.category}</Badge>
@@ -548,13 +623,182 @@ function SortableCard({
         >
           Abrir
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => onEdit(app)} aria-label="Editar">
-          ✏️
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => onDelete(app.id)} aria-label="Excluir">
-          🗑️
-        </Button>
+        {canManage && (
+          <>
+            <Button variant="ghost" size="icon" onClick={() => onEdit(app)} aria-label="Editar">
+              ✏️
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => onDelete(app.id)} aria-label="Excluir">
+              🗑️
+            </Button>
+          </>
+        )}
       </div>
     </Card>
+  );
+}
+
+/* ---------------- USERS MANAGEMENT ---------------- */
+
+type Profile = {
+  user_id: string;
+  email: string;
+  status: "pending" | "approved" | "denied";
+  access_mode: "all" | "specific";
+  created_at: string;
+};
+
+function UsersSheet({
+  open,
+  onClose,
+  apps,
+}: {
+  open: boolean;
+  onClose: () => void;
+  apps: App[];
+}) {
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [accessByUser, setAccessByUser] = useState<Record<string, Set<string>>>({});
+  const [loading, setLoading] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    const [{ data: profs, error: pe }, { data: access, error: ae }] = await Promise.all([
+      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("user_app_access").select("user_id, app_id"),
+    ]);
+    if (pe || ae) toast.error((pe ?? ae)!.message);
+    else {
+      setProfiles((profs ?? []) as Profile[]);
+      const map: Record<string, Set<string>> = {};
+      (access ?? []).forEach((row) => {
+        if (!map[row.user_id]) map[row.user_id] = new Set();
+        map[row.user_id].add(row.app_id);
+      });
+      setAccessByUser(map);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (open) load();
+  }, [open]);
+
+  async function setStatus(userId: string, status: Profile["status"]) {
+    const { error } = await supabase.from("profiles").update({ status }).eq("user_id", userId);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Status atualizado");
+      load();
+    }
+  }
+
+  async function setAccessMode(userId: string, mode: Profile["access_mode"]) {
+    const { error } = await supabase.from("profiles").update({ access_mode: mode }).eq("user_id", userId);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  async function toggleAppAccess(userId: string, appId: string, enabled: boolean) {
+    const { error } = enabled
+      ? await supabase.from("user_app_access").insert({ user_id: userId, app_id: appId })
+      : await supabase.from("user_app_access").delete().eq("user_id", userId).eq("app_id", appId);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>Usuários</SheetTitle>
+        </SheetHeader>
+
+        {loading ? (
+          <p className="py-6 text-sm text-muted-foreground">Carregando…</p>
+        ) : profiles.length === 0 ? (
+          <p className="py-6 text-sm text-muted-foreground">Nenhum usuário ainda.</p>
+        ) : (
+          <div className="space-y-4 py-4">
+            {profiles.map((p) => (
+              <Card key={p.user_id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{p.email}</p>
+                    <Badge
+                      variant={
+                        p.status === "approved"
+                          ? "default"
+                          : p.status === "pending"
+                            ? "secondary"
+                            : "destructive"
+                      }
+                      className="mt-1"
+                    >
+                      {p.status === "approved"
+                        ? "Aprovado"
+                        : p.status === "pending"
+                          ? "Pendente"
+                          : "Negado"}
+                    </Badge>
+                  </div>
+                  <div className="flex gap-1 flex-shrink-0">
+                    {p.status !== "approved" && (
+                      <Button size="sm" onClick={() => setStatus(p.user_id, "approved")}>
+                        Aprovar
+                      </Button>
+                    )}
+                    {p.status !== "denied" && (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => setStatus(p.user_id, "denied")}
+                      >
+                        Negar
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {p.status === "approved" && (
+                  <div className="space-y-2 border-t border-border pt-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Liberar todos os apps</span>
+                      <Switch
+                        checked={p.access_mode === "all"}
+                        onCheckedChange={(v) => setAccessMode(p.user_id, v ? "all" : "specific")}
+                      />
+                    </div>
+                    {p.access_mode === "specific" && (
+                      <div className="space-y-1.5 pt-1">
+                        <p className="text-xs text-muted-foreground">Apps liberados:</p>
+                        {apps.map((a) => {
+                          const enabled = accessByUser[p.user_id]?.has(a.id) ?? false;
+                          return (
+                            <label
+                              key={a.id}
+                              className="flex items-center justify-between text-sm py-1"
+                            >
+                              <span className="flex items-center gap-2">
+                                <span>{a.icon_emoji}</span>
+                                {a.name}
+                              </span>
+                              <Switch
+                                checked={enabled}
+                                onCheckedChange={(v) => toggleAppAccess(p.user_id, a.id, v)}
+                              />
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
