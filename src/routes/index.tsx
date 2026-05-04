@@ -91,6 +91,7 @@ function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"login" | "signup">("login");
 
   async function loginGoogle() {
     setBusy(true);
@@ -103,12 +104,23 @@ function LoginScreen() {
     }
   }
 
-  async function loginEmail(e: React.FormEvent) {
+  async function submitEmail(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) toast.error(error.message);
-    setBusy(false);
+    if (mode === "login") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) toast.error(error.message);
+      setBusy(false);
+    } else {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      setBusy(false);
+      if (error) toast.error(error.message);
+      else toast.success("Conta criada! Aguarde aprovação do administrador.");
+    }
   }
 
   return (
@@ -128,7 +140,7 @@ function LoginScreen() {
           disabled={busy}
         >
           <GoogleIcon />
-          Entrar com Google
+          {mode === "login" ? "Entrar com Google" : "Cadastrar com Google"}
         </Button>
 
         <div className="flex items-center gap-3">
@@ -137,7 +149,7 @@ function LoginScreen() {
           <div className="h-px flex-1 bg-border" />
         </div>
 
-        <form onSubmit={loginEmail} className="space-y-4">
+        <form onSubmit={submitEmail} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -154,14 +166,26 @@ function LoginScreen() {
               id="password"
               type="password"
               required
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
-            Entrar
+            {mode === "login" ? "Entrar" : "Criar conta"}
           </Button>
         </form>
+
+        <p className="text-center text-sm text-muted-foreground">
+          {mode === "login" ? "Não tem conta?" : "Já tem conta?"}{" "}
+          <button
+            type="button"
+            className="text-primary hover:underline"
+            onClick={() => setMode(mode === "login" ? "signup" : "login")}
+          >
+            {mode === "login" ? "Cadastre-se" : "Entrar"}
+          </button>
+        </p>
       </Card>
     </div>
   );
