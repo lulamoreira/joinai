@@ -1,0 +1,453 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/")({
+  component: HubPage,
+});
+
+type App = {
+  id: string;
+  name: string;
+  description: string;
+  url: string;
+  icon_emoji: string;
+  category: string;
+  is_active: boolean;
+  sort_order: number;
+};
+
+function HubPage() {
+  const { user, loading, unauthorized, signOut } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
+        Carregando…
+      </div>
+    );
+  }
+
+  if (!user) return <LoginScreen unauthorized={unauthorized} />;
+
+  return <Hub email={user.email ?? ""} onLogout={signOut} />;
+}
+
+function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function loginGoogle() {
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) {
+      toast.error(error.message);
+      setBusy(false);
+    }
+  }
+
+  async function loginEmail(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) toast.error(error.message);
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4">
+      <Card className="w-full max-w-md p-8 space-y-6">
+        <div className="text-center space-y-2">
+          <div className="text-5xl">🚀</div>
+          <h1 className="text-2xl font-bold">Hub Produção</h1>
+          <p className="text-sm text-muted-foreground">Acesso restrito</p>
+        </div>
+
+        {unauthorized && (
+          <div className="rounded-md bg-destructive/15 text-destructive px-3 py-2 text-sm text-center">
+            Acesso não autorizado
+          </div>
+        )}
+
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          onClick={loginGoogle}
+          disabled={busy}
+        >
+          <GoogleIcon />
+          Entrar com Google
+        </Button>
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">ou</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+
+        <form onSubmit={loginEmail} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Senha</Label>
+            <Input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          <Button type="submit" className="w-full" disabled={busy}>
+            Entrar
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35.5 24 35.5c-6.4 0-11.5-5.1-11.5-11.5S17.6 12.5 24 12.5c2.9 0 5.6 1.1 7.6 2.9l5.7-5.7C33.6 6.3 29 4.5 24 4.5 13.2 4.5 4.5 13.2 4.5 24S13.2 43.5 24 43.5c10.8 0 19.5-8.7 19.5-19.5 0-1.2-.1-2.3-.4-3.5z"/>
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.7 19 12.5 24 12.5c2.9 0 5.6 1.1 7.6 2.9l5.7-5.7C33.6 6.3 29 4.5 24 4.5 16.3 4.5 9.7 8.9 6.3 14.7z"/>
+      <path fill="#4CAF50" d="M24 43.5c4.9 0 9.4-1.7 12.9-4.6l-6-5c-2 1.4-4.4 2.1-6.9 2.1-5.3 0-9.7-3.1-11.3-7.5l-6.5 5C9.6 39.1 16.2 43.5 24 43.5z"/>
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.4 5.5l6 5C40.8 35.3 43.5 30 43.5 24c0-1.2-.1-2.3-.4-3.5z"/>
+    </svg>
+  );
+}
+
+function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
+  const [apps, setApps] = useState<App[]>([]);
+  const [activeCategory, setActiveCategory] = useState<string>("Todos");
+  const [editing, setEditing] = useState<App | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  async function load() {
+    const { data, error } = await supabase
+      .from("apps")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+    if (error) toast.error(error.message);
+    else setApps((data ?? []) as App[]);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    apps.forEach((a) => set.add(a.category));
+    return ["Todos", ...Array.from(set)];
+  }, [apps]);
+
+  const filtered = useMemo(
+    () => (activeCategory === "Todos" ? apps : apps.filter((a) => a.category === activeCategory)),
+    [apps, activeCategory],
+  );
+
+  async function handleDelete() {
+    if (!deleteId) return;
+    const { error } = await supabase.from("apps").delete().eq("id", deleteId);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("App removido");
+      setDeleteId(null);
+      load();
+    }
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-border">
+        <div className="container mx-auto flex items-center justify-between py-5 px-4">
+          <div>
+            <h1 className="text-xl font-bold flex items-center gap-2">
+              <span>🚀</span> Hub Produção
+            </h1>
+            <p className="text-xs text-muted-foreground">{email}</p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onLogout}>
+            Sair
+          </Button>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8 space-y-6">
+        <div className="flex flex-wrap gap-2">
+          {categories.map((c) => (
+            <button
+              key={c}
+              onClick={() => setActiveCategory(c)}
+              className={`px-4 py-1.5 rounded-full text-sm transition-colors border ${
+                activeCategory === c
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-secondary text-secondary-foreground border-border hover:bg-accent"
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="text-center py-20 text-muted-foreground">
+            Nenhum app por aqui ainda. Clique em + para adicionar.
+          </div>
+        ) : (
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((app) => (
+              <Card key={app.id} className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors">
+                <div className="flex items-start justify-between">
+                  <div className="text-4xl">{app.icon_emoji}</div>
+                  <Badge variant="secondary">{app.category}</Badge>
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-semibold">{app.name}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2">{app.description}</p>
+                </div>
+                <div className="flex items-center gap-2 mt-auto pt-2">
+                  <Button
+                    className="flex-1"
+                    onClick={() => window.open(app.url, "_blank", "noopener,noreferrer")}
+                  >
+                    Abrir
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => setEditing(app)} aria-label="Editar">
+                    ✏️
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setDeleteId(app.id)}
+                    aria-label="Excluir"
+                  >
+                    🗑️
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <button
+        onClick={() => setCreating(true)}
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
+        aria-label="Adicionar app"
+      >
+        +
+      </button>
+
+      <AppFormDialog
+        open={creating || !!editing}
+        app={editing}
+        existingCategories={categories.filter((c) => c !== "Todos")}
+        onClose={() => {
+          setCreating(false);
+          setEditing(null);
+        }}
+        onSaved={() => {
+          setCreating(false);
+          setEditing(null);
+          load();
+        }}
+      />
+
+      <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir app?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function AppFormDialog({
+  open,
+  app,
+  existingCategories,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  app: App | null;
+  existingCategories: string[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: "",
+    description: "",
+    url: "",
+    icon_emoji: "📦",
+    category: "Geral",
+    sort_order: 0,
+  });
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setForm(
+        app
+          ? {
+              name: app.name,
+              description: app.description,
+              url: app.url,
+              icon_emoji: app.icon_emoji,
+              category: app.category,
+              sort_order: app.sort_order,
+            }
+          : { name: "", description: "", url: "", icon_emoji: "📦", category: "Geral", sort_order: 0 },
+      );
+    }
+  }, [open, app]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const payload = { ...form };
+    const { error } = app
+      ? await supabase.from("apps").update(payload).eq("id", app.id)
+      : await supabase.from("apps").insert(payload);
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success(app ? "App atualizado" : "App criado");
+      onSaved();
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{app ? "Editar app" : "Novo app"}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="grid grid-cols-[80px_1fr] gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="emoji">Ícone</Label>
+              <Input
+                id="emoji"
+                value={form.icon_emoji}
+                onChange={(e) => setForm({ ...form, icon_emoji: e.target.value })}
+                className="text-center text-2xl"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="name">Nome</Label>
+              <Input
+                id="name"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="desc">Descrição</Label>
+            <Textarea
+              id="desc"
+              rows={2}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="url">URL</Label>
+            <Input
+              id="url"
+              type="url"
+              required
+              value={form.url}
+              onChange={(e) => setForm({ ...form, url: e.target.value })}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="cat">Categoria</Label>
+              <Input
+                id="cat"
+                list="cat-list"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+              />
+              <datalist id="cat-list">
+                {existingCategories.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="order">Ordem</Label>
+              <Input
+                id="order"
+                type="number"
+                value={form.sort_order}
+                onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={busy}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
