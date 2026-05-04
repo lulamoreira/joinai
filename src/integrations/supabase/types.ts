@@ -50,6 +50,62 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          access_mode: Database["public"]["Enums"]["access_mode"]
+          created_at: string
+          email: string
+          id: string
+          status: Database["public"]["Enums"]["profile_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_mode?: Database["public"]["Enums"]["access_mode"]
+          created_at?: string
+          email: string
+          id?: string
+          status?: Database["public"]["Enums"]["profile_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_mode?: Database["public"]["Enums"]["access_mode"]
+          created_at?: string
+          email?: string
+          id?: string
+          status?: Database["public"]["Enums"]["profile_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_app_access: {
+        Row: {
+          app_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          app_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_app_access_app_id_fkey"
+            columns: ["app_id"]
+            isOneToOne: false
+            referencedRelation: "apps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -85,7 +141,9 @@ export type Database = {
       }
     }
     Enums: {
+      access_mode: "all" | "specific"
       app_role: "admin" | "user"
+      profile_status: "pending" | "approved" | "denied"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -213,7 +271,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      access_mode: ["all", "specific"],
       app_role: ["admin", "user"],
+      profile_status: ["pending", "approved", "denied"],
     },
   },
 } as const
