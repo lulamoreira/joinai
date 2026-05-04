@@ -44,6 +44,13 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { Switch } from "@/components/ui/switch";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -61,7 +68,7 @@ type App = {
 };
 
 function HubPage() {
-  const { user, loading, unauthorized, signOut } = useAuth();
+  const { user, loading, status, isAdmin, signOut } = useAuth();
 
   if (loading) {
     return (
@@ -71,12 +78,16 @@ function HubPage() {
     );
   }
 
-  if (!user) return <LoginScreen unauthorized={unauthorized} />;
+  if (!user) return <LoginScreen />;
 
-  return <Hub email={user.email ?? ""} onLogout={signOut} />;
+  if (status !== "approved" && !isAdmin) {
+    return <PendingScreen email={user.email ?? ""} status={status} onLogout={signOut} />;
+  }
+
+  return <Hub email={user.email ?? ""} isAdmin={isAdmin} onLogout={signOut} />;
 }
 
-function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
+function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -108,12 +119,6 @@ function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
           <h1 className="text-2xl font-bold">Hub Produção</h1>
           <p className="text-sm text-muted-foreground">Acesso restrito</p>
         </div>
-
-        {unauthorized && (
-          <div className="rounded-md bg-destructive/15 text-destructive px-3 py-2 text-sm text-center">
-            Acesso não autorizado
-          </div>
-        )}
 
         <Button
           type="button"
@@ -162,6 +167,37 @@ function LoginScreen({ unauthorized }: { unauthorized: boolean }) {
   );
 }
 
+function PendingScreen({
+  email,
+  status,
+  onLogout,
+}: {
+  email: string;
+  status: "pending" | "approved" | "denied" | null;
+  onLogout: () => void;
+}) {
+  const denied = status === "denied";
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4">
+      <Card className="w-full max-w-md p-8 space-y-5 text-center">
+        <div className="text-5xl">{denied ? "🚫" : "⏳"}</div>
+        <h1 className="text-2xl font-bold">
+          {denied ? "Acesso não autorizado" : "Aguardando aprovação"}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {denied
+            ? "Seu acesso foi negado pelo administrador."
+            : "Sua conta foi criada. Aguarde o administrador liberar seu acesso."}
+        </p>
+        <p className="text-xs text-muted-foreground">{email}</p>
+        <Button variant="secondary" className="w-full" onClick={onLogout}>
+          Sair
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
 function GoogleIcon() {
   return (
     <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48" aria-hidden="true">
@@ -173,12 +209,21 @@ function GoogleIcon() {
   );
 }
 
-function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
+function Hub({
+  email,
+  isAdmin,
+  onLogout,
+}: {
+  email: string;
+  isAdmin: boolean;
+  onLogout: () => void;
+}) {
   const [apps, setApps] = useState<App[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("Todos");
   const [editing, setEditing] = useState<App | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [usersOpen, setUsersOpen] = useState(false);
 
   async function load() {
     const { data, error } = await supabase
@@ -243,9 +288,16 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
             </h1>
             <p className="text-xs text-muted-foreground">{email}</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={onLogout}>
-            Sair
-          </Button>
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
+                👥 Usuários
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={onLogout}>
+              Sair
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -268,7 +320,9 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
 
         {filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">
-            Nenhum app por aqui ainda. Clique em + para adicionar.
+            {isAdmin
+              ? "Nenhum app por aqui ainda. Clique em + para adicionar."
+              : "Nenhum app liberado para você ainda."}
           </div>
         ) : (
           <SortableGrid
@@ -276,17 +330,20 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
             onReorder={handleReorder}
             onEdit={setEditing}
             onDelete={setDeleteId}
+            canManage={isAdmin}
           />
         )}
       </main>
 
-      <button
-        onClick={() => setCreating(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
-        aria-label="Adicionar app"
-      >
-        +
-      </button>
+      {isAdmin && (
+        <button
+          onClick={() => setCreating(true)}
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
+          aria-label="Adicionar app"
+        >
+          +
+        </button>
+      )}
 
       <AppFormDialog
         open={creating || !!editing}
@@ -315,6 +372,10 @@ function Hub({ email, onLogout }: { email: string; onLogout: () => void }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {isAdmin && (
+        <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
+      )}
     </div>
   );
 }
