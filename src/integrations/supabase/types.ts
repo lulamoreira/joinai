@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      apps: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          icon_emoji: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          url: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          icon_emoji?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          url: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          icon_emoji?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          url?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
