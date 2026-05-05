@@ -1583,3 +1583,106 @@ function Greeting({ email }: { email: string }) {
     </div>
   );
 }
+
+function MyProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { user } = useAuth();
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    setLoading(true);
+    supabase
+      .from("profiles")
+      .select("full_name, phone, email")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) toast.error(error.message);
+        else {
+          setFullName(data?.full_name ?? "");
+          setPhone(data?.phone ?? "");
+          setEmail(data?.email ?? user.email ?? "");
+        }
+        setLoading(false);
+      });
+  }, [open, user]);
+
+  async function save() {
+    if (!user) return;
+    const name = fullName.trim();
+    const tel = phone.trim();
+    if (!name.includes(" ")) {
+      toast.error("Informe nome e sobrenome");
+      return;
+    }
+    const digits = tel.replace(/\D/g, "");
+    if (tel && (digits.length < 10 || digits.length > 15)) {
+      toast.error("Telefone inválido (10 a 15 dígitos)");
+      return;
+    }
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: name, phone: tel || null })
+      .eq("user_id", user.id);
+    setSaving(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Dados atualizados");
+      onClose();
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Meus dados</DialogTitle>
+        </DialogHeader>
+        {loading ? (
+          <p className="text-sm text-muted-foreground py-6">Carregando…</p>
+        ) : (
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label>E-mail</Label>
+              <Input value={email} disabled />
+              <p className="text-xs text-muted-foreground">
+                O e-mail não pode ser alterado.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-name">Nome completo</Label>
+              <Input
+                id="my-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Nome e sobrenome"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-phone">Telefone</Label>
+              <Input
+                id="my-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="(11) 99999-9999"
+              />
+            </div>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
+            Cancelar
+          </Button>
+          <Button onClick={save} disabled={saving || loading}>
+            {saving ? "Salvando…" : "Salvar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
