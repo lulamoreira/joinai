@@ -30,20 +30,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => handleSession(s));
-    supabase.auth.getSession().then(({ data }) => handleSession(data.session));
-    return () => sub.subscription.unsubscribe();
-
-    async function handleSession(s: Session | null) {
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
       if (s?.user) {
-        await loadProfile(s.user.id);
+        // Defer Supabase calls to avoid deadlock inside the auth callback
+        setTimeout(() => {
+          loadProfile(s.user.id).finally(() => setLoading(false));
+        }, 0);
       } else {
         setIsAdmin(false);
         setStatus(null);
+        setLoading(false);
+      }
+    });
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session);
+      if (data.session?.user) {
+        await loadProfile(data.session.user.id);
       }
       setLoading(false);
-    }
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   return (
