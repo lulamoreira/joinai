@@ -592,6 +592,8 @@ function Hub({
       {isAdmin && (
         <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
       )}
+
+      <MyProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   );
 }
