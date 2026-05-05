@@ -230,7 +230,7 @@ function LoginScreen() {
                   required
                   maxLength={20}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                   placeholder="(11) 99999-9999"
                 />
               </div>
@@ -1062,7 +1062,10 @@ function UsersSheet({
                           onChange={(e) =>
                             setEditing((s) => ({
                               ...s,
-                              [p.user_id]: { ...s[p.user_id], phone: e.target.value },
+                              [p.user_id]: {
+                                ...s[p.user_id],
+                                phone: formatPhoneBR(e.target.value),
+                              },
                             }))
                           }
                         />
@@ -1710,7 +1713,7 @@ function MyProfileDialog({
               <Input
                 id="my-phone"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                 placeholder="(11) 99999-9999"
               />
             </div>
