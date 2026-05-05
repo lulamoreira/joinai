@@ -746,6 +746,24 @@ function UsersSheet({
             <span className="italic">"sincroniza meus apps"</span> que eu adiciono os novos
             aqui sem você precisar inserir manualmente.
           </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="mt-2"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText("sincroniza meus apps");
+                toast.success("Comando copiado!", {
+                  description: 'Cole "sincroniza meus apps" no chat do Lovable e envie.',
+                });
+              } catch {
+                toast.error("Não foi possível copiar. Copie manualmente: sincroniza meus apps");
+              }
+            }}
+          >
+            📋 Copiar comando "sincroniza meus apps"
+          </Button>
         </div>
 
         {loading ? (
