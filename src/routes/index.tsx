@@ -91,7 +91,6 @@ function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"login" | "signup">("login");
 
   async function loginGoogle() {
     setBusy(true);
@@ -107,20 +106,9 @@ function LoginScreen() {
   async function submitEmail(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) toast.error(error.message);
-      setBusy(false);
-    } else {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin },
-      });
-      setBusy(false);
-      if (error) toast.error(error.message);
-      else toast.success("Conta criada! Aguarde aprovação do administrador.");
-    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) toast.error(error.message);
+    setBusy(false);
   }
 
   return (
@@ -140,7 +128,7 @@ function LoginScreen() {
           disabled={busy}
         >
           <GoogleIcon />
-          {mode === "login" ? "Entrar com Google" : "Cadastrar com Google"}
+          Entrar com Google
         </Button>
 
         <div className="flex items-center gap-3">
@@ -172,19 +160,12 @@ function LoginScreen() {
             />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
-            {mode === "login" ? "Entrar" : "Criar conta"}
+            Entrar
           </Button>
         </form>
 
-        <p className="text-center text-sm text-muted-foreground">
-          {mode === "login" ? "Não tem conta?" : "Já tem conta?"}{" "}
-          <button
-            type="button"
-            className="text-primary hover:underline"
-            onClick={() => setMode(mode === "login" ? "signup" : "login")}
-          >
-            {mode === "login" ? "Cadastre-se" : "Entrar"}
-          </button>
+        <p className="text-center text-xs text-muted-foreground">
+          Acesso somente por convite. Solicite ao administrador.
         </p>
       </Card>
     </div>
