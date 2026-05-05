@@ -470,7 +470,7 @@ function Hub({
             <h1 className="text-xl font-bold flex items-center gap-2">
               <span>🚀</span> Hub Produção
             </h1>
-            <p className="text-xs text-muted-foreground">{email}</p>
+            <Greeting email={email} />
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
