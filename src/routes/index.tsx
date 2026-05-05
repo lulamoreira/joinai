@@ -847,7 +847,10 @@ function UsersSheet({
   async function load() {
     setLoading(true);
     const [{ data: profs, error: pe }, { data: access, error: ae }] = await Promise.all([
-      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("full_name", { ascending: true, nullsFirst: false }),
       supabase.from("user_app_access").select("user_id, app_id"),
     ]);
     if (pe || ae) toast.error((pe ?? ae)!.message);
