@@ -156,7 +156,9 @@ export type Database = {
           access_mode: Database["public"]["Enums"]["access_mode"]
           created_at: string
           email: string
+          full_name: string | null
           id: string
+          phone: string | null
           status: Database["public"]["Enums"]["profile_status"]
           updated_at: string
           user_id: string
@@ -165,7 +167,9 @@ export type Database = {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           created_at?: string
           email: string
+          full_name?: string | null
           id?: string
+          phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           updated_at?: string
           user_id: string
@@ -174,7 +178,9 @@ export type Database = {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           created_at?: string
           email?: string
+          full_name?: string | null
           id?: string
+          phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           updated_at?: string
           user_id?: string
