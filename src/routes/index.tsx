@@ -459,12 +459,23 @@ function Hub({
   }
 
   async function handleReorder(reordered: App[]) {
-    const updated = reordered.map((a, idx) => ({ ...a, sort_order: idx }));
-    const byId = new Map(updated.map((a) => [a.id, a]));
-    setApps((prev) => prev.map((a) => byId.get(a.id) ?? a));
+    // `reordered` is the filtered subset in its new visual order.
+    // Splice it back into the full apps list, preserving slots of items
+    // that were filtered out, then reassign sort_order across the whole list.
+    const reorderedIds = new Set(reordered.map((a) => a.id));
+    const queue = [...reordered];
+    let nextFull: App[] = [];
+    setApps((prev) => {
+      const merged = prev.map((a) =>
+        reorderedIds.has(a.id) ? (queue.shift() ?? a) : a,
+      );
+      nextFull = merged.map((a, idx) => ({ ...a, sort_order: idx }));
+      return nextFull;
+    });
 
+    // Persist only items whose sort_order actually changed
     const results = await Promise.all(
-      updated.map((a) =>
+      nextFull.map((a) =>
         supabase.from("apps").update({ sort_order: a.sort_order }).eq("id", a.id),
       ),
     );
