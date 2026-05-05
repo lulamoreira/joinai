@@ -50,6 +50,75 @@ export type Database = {
         }
         Relationships: []
       }
+      invite_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          reason: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          reason?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          reason?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      invites: {
+        Row: {
+          access_mode: Database["public"]["Enums"]["access_mode"]
+          app_ids: string[]
+          code: string
+          created_at: string
+          created_by: string
+          email: string | null
+          expires_at: string
+          id: string
+          max_uses: number
+          revoked_at: string | null
+          uses_count: number
+        }
+        Insert: {
+          access_mode?: Database["public"]["Enums"]["access_mode"]
+          app_ids?: string[]
+          code: string
+          created_at?: string
+          created_by: string
+          email?: string | null
+          expires_at: string
+          id?: string
+          max_uses?: number
+          revoked_at?: string | null
+          uses_count?: number
+        }
+        Update: {
+          access_mode?: Database["public"]["Enums"]["access_mode"]
+          app_ids?: string[]
+          code?: string
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          expires_at?: string
+          id?: string
+          max_uses?: number
+          revoked_at?: string | null
+          uses_count?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           access_mode: Database["public"]["Enums"]["access_mode"]
@@ -138,6 +207,11 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      redeem_invite: { Args: { _code: string }; Returns: Json }
+      validate_invite_code: {
+        Args: { _code: string; _email: string }
+        Returns: Json
       }
     }
     Enums: {
