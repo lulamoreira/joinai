@@ -94,6 +94,8 @@ function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [inviteCode, setInviteCode] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
 
   async function loginGoogle() {
@@ -123,6 +125,19 @@ function LoginScreen() {
       setBusy(false);
       return;
     }
+    const name = fullName.trim();
+    const tel = phone.trim();
+    if (name.length < 3 || !name.includes(" ")) {
+      toast.error("Informe nome e sobrenome");
+      setBusy(false);
+      return;
+    }
+    const digits = tel.replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 15) {
+      toast.error("Telefone inválido (use DDD + número)");
+      setBusy(false);
+      return;
+    }
     const { data: check, error: vErr } = await supabase.rpc("validate_invite_code", {
       _code: code,
       _email: email,
@@ -137,7 +152,7 @@ function LoginScreen() {
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { invite_code: code },
+        data: { invite_code: code, full_name: name, phone: tel },
       },
     });
     setBusy(false);
@@ -173,16 +188,41 @@ function LoginScreen() {
 
         <form onSubmit={submitEmail} className="space-y-4">
           {mode === "signup" && (
-            <div className="space-y-2">
-              <Label htmlFor="invite">Código de convite</Label>
-              <Input
-                id="invite"
-                required
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="Cole o código recebido"
-              />
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="invite">Código de convite</Label>
+                <Input
+                  id="invite"
+                  required
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value)}
+                  placeholder="Cole o código recebido"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Nome completo</Label>
+                <Input
+                  id="fullName"
+                  required
+                  maxLength={120}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Nome e sobrenome"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Telefone</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  required
+                  maxLength={20}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="(11) 99999-9999"
+                />
+              </div>
+            </>
           )}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
