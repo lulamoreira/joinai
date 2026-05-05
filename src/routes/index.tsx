@@ -1005,6 +1005,14 @@ type Invite = {
   created_at: string;
 };
 
+type Redemption = {
+  id: string;
+  invite_id: string;
+  user_id: string;
+  email: string;
+  redeemed_at: string;
+};
+
 function generateCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = "";
@@ -1014,6 +1022,8 @@ function generateCode() {
 
 function InvitesPanel({ apps }: { apps: App[] }) {
   const [invites, setInvites] = useState<Invite[]>([]);
+  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [mode, setMode] = useState<"all" | "specific">("all");
@@ -1024,12 +1034,13 @@ function InvitesPanel({ apps }: { apps: App[] }) {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("invites")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    else setInvites((data ?? []) as Invite[]);
+    const [invRes, redRes] = await Promise.all([
+      supabase.from("invites").select("*").order("created_at", { ascending: false }),
+      supabase.from("invite_redemptions").select("*").order("redeemed_at", { ascending: false }),
+    ]);
+    if (invRes.error) toast.error(invRes.error.message);
+    else setInvites((invRes.data ?? []) as Invite[]);
+    if (!redRes.error) setRedemptions((redRes.data ?? []) as Redemption[]);
     setLoading(false);
   }
 
@@ -1184,6 +1195,44 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                     <p className="text-xs text-muted-foreground">
                       Expira em {new Date(inv.expires_at).toLocaleString()}
                     </p>
+                    {(() => {
+                      const reds = redemptions.filter((r) => r.invite_id === inv.id);
+                      if (reds.length === 0) {
+                        return (
+                          <p className="text-xs text-muted-foreground italic">
+                            Nenhum resgate ainda
+                          </p>
+                        );
+                      }
+                      const isOpen = expanded.has(inv.id);
+                      return (
+                        <div className="space-y-1">
+                          <button
+                            type="button"
+                            className="text-xs text-primary hover:underline"
+                            onClick={() => {
+                              const next = new Set(expanded);
+                              if (isOpen) next.delete(inv.id);
+                              else next.add(inv.id);
+                              setExpanded(next);
+                            }}
+                          >
+                            {isOpen ? "Ocultar" : "Ver"} {reds.length} resgate{reds.length > 1 ? "s" : ""}
+                          </button>
+                          {isOpen && (
+                            <ul className="text-xs text-muted-foreground space-y-0.5 pl-2 border-l border-border">
+                              {reds.map((r) => (
+                                <li key={r.id} className="truncate">
+                                  <span className="font-medium text-foreground">{r.email}</span>
+                                  {" — "}
+                                  {new Date(r.redeemed_at).toLocaleString()}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="flex flex-col gap-1 flex-shrink-0">
                     <Button
