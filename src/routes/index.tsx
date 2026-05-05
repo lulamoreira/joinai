@@ -852,9 +852,17 @@ function UsersSheet({
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Usuários</SheetTitle>
+          <SheetTitle>Administração</SheetTitle>
         </SheetHeader>
 
+        <Tabs defaultValue="users" className="mt-4">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="users">Usuários</TabsTrigger>
+            <TabsTrigger value="invites">Convites</TabsTrigger>
+            <TabsTrigger value="requests">Solicitações</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="users" className="space-y-4">
         <div className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
           <p className="font-medium text-foreground">🔄 Sincronizar apps do Lovable</p>
           <p>
@@ -967,7 +975,320 @@ function UsersSheet({
             ))}
           </div>
         )}
+          </TabsContent>
+
+          <TabsContent value="invites">
+            <InvitesPanel apps={apps} />
+          </TabsContent>
+
+          <TabsContent value="requests">
+            <RequestsPanel />
+          </TabsContent>
+        </Tabs>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/* ---------------- INVITES PANEL ---------------- */
+
+type Invite = {
+  id: string;
+  code: string;
+  email: string | null;
+  access_mode: "all" | "specific";
+  app_ids: string[];
+  expires_at: string;
+  max_uses: number;
+  uses_count: number;
+  revoked_at: string | null;
+  created_at: string;
+};
+
+function generateCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 10; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+function InvitesPanel({ apps }: { apps: App[] }) {
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<"all" | "specific">("all");
+  const [selectedApps, setSelectedApps] = useState<Set<string>>(new Set());
+  const [days, setDays] = useState(7);
+  const [maxUses, setMaxUses] = useState(1);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("invites")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) toast.error(error.message);
+    else setInvites((data ?? []) as Invite[]);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function createInvite(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { data: u } = await supabase.auth.getUser();
+    const expires = new Date(Date.now() + days * 86400000).toISOString();
+    const { error } = await supabase.from("invites").insert({
+      code: generateCode(),
+      email: email.trim() || null,
+      access_mode: mode,
+      app_ids: mode === "specific" ? Array.from(selectedApps) : [],
+      expires_at: expires,
+      max_uses: maxUses,
+      created_by: u.user!.id,
+    });
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Convite criado");
+      setEmail("");
+      setSelectedApps(new Set());
+      load();
+    }
+  }
+
+  async function revoke(id: string) {
+    const { error } = await supabase
+      .from("invites")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  async function remove(id: string) {
+    const { error } = await supabase.from("invites").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  function statusOf(inv: Invite) {
+    if (inv.revoked_at) return { label: "Revogado", variant: "destructive" as const };
+    if (new Date(inv.expires_at) < new Date()) return { label: "Expirado", variant: "secondary" as const };
+    if (inv.uses_count >= inv.max_uses) return { label: "Usado", variant: "secondary" as const };
+    return { label: "Ativo", variant: "default" as const };
+  }
+
+  return (
+    <div className="space-y-4 py-4">
+      <Card className="p-4 space-y-3">
+        <p className="font-medium text-sm">Gerar novo convite</p>
+        <form onSubmit={createInvite} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="i-email" className="text-xs">Email (opcional — restringe a este email)</Label>
+            <Input
+              id="i-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="convidado@exemplo.com"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="i-days" className="text-xs">Validade (dias)</Label>
+              <Input
+                id="i-days"
+                type="number"
+                min={1}
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="i-uses" className="text-xs">Usos máximos</Label>
+              <Input
+                id="i-uses"
+                type="number"
+                min={1}
+                value={maxUses}
+                onChange={(e) => setMaxUses(Number(e.target.value))}
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm">Liberar todos os apps</span>
+            <Switch
+              checked={mode === "all"}
+              onCheckedChange={(v) => setMode(v ? "all" : "specific")}
+            />
+          </div>
+          {mode === "specific" && (
+            <div className="space-y-1 max-h-40 overflow-y-auto border border-border rounded p-2">
+              {apps.length === 0 && (
+                <p className="text-xs text-muted-foreground">Nenhum app cadastrado</p>
+              )}
+              {apps.map((a) => {
+                const checked = selectedApps.has(a.id);
+                return (
+                  <label key={a.id} className="flex items-center justify-between text-sm py-1">
+                    <span className="flex items-center gap-2">
+                      <span>{a.icon_emoji}</span>
+                      {a.name}
+                    </span>
+                    <Switch
+                      checked={checked}
+                      onCheckedChange={(v) => {
+                        const next = new Set(selectedApps);
+                        if (v) next.add(a.id);
+                        else next.delete(a.id);
+                        setSelectedApps(next);
+                      }}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          <Button type="submit" className="w-full" disabled={busy}>
+            Gerar convite
+          </Button>
+        </form>
+      </Card>
+
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Carregando…</p>
+      ) : invites.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum convite ainda.</p>
+      ) : (
+        <div className="space-y-2">
+          {invites.map((inv) => {
+            const st = statusOf(inv);
+            return (
+              <Card key={inv.id} className="p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <code className="font-mono text-sm font-semibold">{inv.code}</code>
+                      <Badge variant={st.variant}>{st.label}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {inv.email ?? "Qualquer email"} •{" "}
+                      {inv.access_mode === "all" ? "Todos os apps" : `${inv.app_ids.length} app(s)`} •{" "}
+                      {inv.uses_count}/{inv.max_uses} usos
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Expira em {new Date(inv.expires_at).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1 flex-shrink-0">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(inv.code);
+                        toast.success("Código copiado");
+                      }}
+                    >
+                      Copiar
+                    </Button>
+                    {!inv.revoked_at && (
+                      <Button size="sm" variant="secondary" onClick={() => revoke(inv.id)}>
+                        Revogar
+                      </Button>
+                    )}
+                    <Button size="sm" variant="destructive" onClick={() => remove(inv.id)}>
+                      Excluir
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- REQUESTS PANEL ---------------- */
+
+type InviteRequest = {
+  id: string;
+  email: string;
+  name: string;
+  reason: string;
+  status: string;
+  created_at: string;
+};
+
+function RequestsPanel() {
+  const [requests, setRequests] = useState<InviteRequest[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("invite_requests")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) toast.error(error.message);
+    else setRequests((data ?? []) as InviteRequest[]);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function setStatus(id: string, status: string) {
+    const { error } = await supabase.from("invite_requests").update({ status }).eq("id", id);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  async function remove(id: string) {
+    const { error } = await supabase.from("invite_requests").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  return (
+    <div className="space-y-3 py-4">
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Carregando…</p>
+      ) : requests.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhuma solicitação.</p>
+      ) : (
+        requests.map((r) => (
+          <Card key={r.id} className="p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                <p className="font-medium text-sm truncate">{r.name}</p>
+                <p className="text-xs text-muted-foreground truncate">{r.email}</p>
+                {r.reason && <p className="text-xs">{r.reason}</p>}
+                <Badge variant={r.status === "pending" ? "secondary" : "default"}>
+                  {r.status}
+                </Badge>
+              </div>
+              <div className="flex flex-col gap-1 flex-shrink-0">
+                {r.status === "pending" && (
+                  <Button size="sm" onClick={() => setStatus(r.id, "handled")}>
+                    Marcar tratada
+                  </Button>
+                )}
+                <Button size="sm" variant="destructive" onClick={() => remove(r.id)}>
+                  Excluir
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ))
+      )}
+    </div>
   );
 }
