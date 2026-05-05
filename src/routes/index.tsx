@@ -843,6 +843,8 @@ function UsersSheet({
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [accessByUser, setAccessByUser] = useState<Record<string, Set<string>>>({});
   const [loading, setLoading] = useState(false);
+  const [editing, setEditing] = useState<Record<string, { full_name: string; phone: string }>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -883,6 +885,49 @@ function UsersSheet({
     const { error } = await supabase.from("profiles").update({ access_mode: mode }).eq("user_id", userId);
     if (error) toast.error(error.message);
     else load();
+  }
+
+  function startEdit(p: Profile) {
+    setEditing((e) => ({
+      ...e,
+      [p.user_id]: { full_name: p.full_name ?? "", phone: p.phone ?? "" },
+    }));
+  }
+
+  function cancelEdit(userId: string) {
+    setEditing((e) => {
+      const n = { ...e };
+      delete n[userId];
+      return n;
+    });
+  }
+
+  async function saveProfile(userId: string) {
+    const draft = editing[userId];
+    if (!draft) return;
+    const full_name = draft.full_name.trim();
+    const phone = draft.phone.trim();
+    if (full_name && !full_name.includes(" ")) {
+      toast.error("Informe nome e sobrenome");
+      return;
+    }
+    const digits = phone.replace(/\D/g, "");
+    if (phone && (digits.length < 10 || digits.length > 15)) {
+      toast.error("Telefone inválido (10 a 15 dígitos)");
+      return;
+    }
+    setSavingId(userId);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: full_name || null, phone: phone || null })
+      .eq("user_id", userId);
+    setSavingId(null);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Dados atualizados");
+      cancelEdit(userId);
+      load();
+    }
   }
 
   async function toggleAppAccess(userId: string, appId: string, enabled: boolean) {
@@ -946,12 +991,59 @@ function UsersSheet({
               <Card key={p.user_id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium truncate">
-                      {p.full_name || <span className="text-muted-foreground italic">Sem nome</span>}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">{p.email}</p>
-                    {p.phone && (
-                      <p className="text-xs text-muted-foreground">📞 {p.phone}</p>
+                    {editing[p.user_id] ? (
+                      <div className="space-y-2">
+                        <Input
+                          placeholder="Nome completo"
+                          value={editing[p.user_id].full_name}
+                          onChange={(e) =>
+                            setEditing((s) => ({
+                              ...s,
+                              [p.user_id]: { ...s[p.user_id], full_name: e.target.value },
+                            }))
+                          }
+                        />
+                        <Input
+                          placeholder="Telefone"
+                          value={editing[p.user_id].phone}
+                          onChange={(e) =>
+                            setEditing((s) => ({
+                              ...s,
+                              [p.user_id]: { ...s[p.user_id], phone: e.target.value },
+                            }))
+                          }
+                        />
+                        <p className="text-xs text-muted-foreground truncate">{p.email}</p>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => saveProfile(p.user_id)}
+                            disabled={savingId === p.user_id}
+                          >
+                            {savingId === p.user_id ? "Salvando…" : "Salvar"}
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => cancelEdit(p.user_id)}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="font-medium truncate">
+                          {p.full_name || <span className="text-muted-foreground italic">Sem nome</span>}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">{p.email}</p>
+                        {p.phone && (
+                          <p className="text-xs text-muted-foreground">📞 {p.phone}</p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => startEdit(p)}
+                          className="mt-1 text-xs text-primary hover:underline"
+                        >
+                          ✏️ Editar dados
+                        </button>
+                      </>
                     )}
                     <Badge
                       variant={
