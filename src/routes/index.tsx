@@ -1535,3 +1535,40 @@ function ThemeToggle() {
     </Button>
   );
 }
+
+function Greeting({ email }: { email: string }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const h = now.getHours();
+  const saudacao =
+    h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const emoji = h < 12 ? "☀️" : h < 18 ? "🌤️" : "🌙";
+  const data = now.toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+  const hora = now.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  return (
+    <div className="text-xs text-muted-foreground leading-tight">
+      <p>
+        <span className="mr-1">{emoji}</span>
+        <span className="font-medium text-foreground">{saudacao}</span>
+        <span className="mx-1">·</span>
+        <span>{email}</span>
+      </p>
+      <p className="capitalize">
+        {data} <span className="mx-1">·</span>
+        <span className="tabular-nums">{hora}</span>
+      </p>
+    </div>
+  );
+}
