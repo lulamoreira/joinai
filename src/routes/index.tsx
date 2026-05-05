@@ -470,6 +470,7 @@ function Hub({
             <p className="text-xs text-muted-foreground">{email}</p>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {isAdmin && (
               <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
                 👥 Usuários
