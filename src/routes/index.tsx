@@ -407,6 +407,7 @@ function Hub({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const adminActive = isAdmin && !previewUser;
 
   async function load() {
