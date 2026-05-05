@@ -474,6 +474,14 @@ function Hub({
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setProfileOpen(true)}
+              title="Editar meus dados"
+            >
+              👤 <span className="hidden sm:inline ml-1">Meus dados</span>
+            </Button>
             {isAdmin && (
               <Button
                 variant={previewUser ? "default" : "ghost"}
