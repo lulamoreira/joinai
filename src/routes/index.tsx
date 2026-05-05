@@ -406,6 +406,8 @@ function Hub({
   const [creating, setCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
+  const [previewUser, setPreviewUser] = useState(false);
+  const adminActive = isAdmin && !previewUser;
 
   async function load() {
     const { data, error } = await supabase
@@ -473,6 +475,16 @@ function Hub({
           <div className="flex items-center gap-2">
             <ThemeToggle />
             {isAdmin && (
+              <Button
+                variant={previewUser ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setPreviewUser((v) => !v)}
+                title="Ver como um usuário comum veria a tela"
+              >
+                {previewUser ? "👁️ Saindo do preview" : "👁️ Preview usuário"}
+              </Button>
+            )}
+            {adminActive && (
               <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
                 👥 Usuários
               </Button>
@@ -483,6 +495,18 @@ function Hub({
           </div>
         </div>
       </header>
+
+      {previewUser && (
+        <div className="bg-primary/10 border-b border-primary/30 text-center text-xs py-2 text-foreground">
+          👁️ Modo preview: você está vendo a tela como um usuário comum.{" "}
+          <button
+            onClick={() => setPreviewUser(false)}
+            className="underline font-medium"
+          >
+            Sair do preview
+          </button>
+        </div>
+      )}
 
       <main className="container mx-auto px-4 py-8 space-y-6">
         <div className="flex flex-wrap gap-2">
@@ -503,7 +527,7 @@ function Hub({
 
         {filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">
-            {isAdmin
+            {adminActive
               ? "Nenhum app por aqui ainda. Clique em + para adicionar."
               : "Nenhum app liberado para você ainda."}
           </div>
@@ -513,12 +537,12 @@ function Hub({
             onReorder={handleReorder}
             onEdit={setEditing}
             onDelete={setDeleteId}
-            canManage={isAdmin}
+            canManage={adminActive}
           />
         )}
       </main>
 
-      {isAdmin && (
+      {adminActive && (
         <button
           onClick={() => setCreating(true)}
           className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
