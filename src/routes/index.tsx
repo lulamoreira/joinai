@@ -459,18 +459,33 @@ function Hub({
   }
 
   async function handleReorder(reordered: App[]) {
-    const updated = reordered.map((a, idx) => ({ ...a, sort_order: idx }));
-    const byId = new Map(updated.map((a) => [a.id, a]));
-    setApps((prev) => prev.map((a) => byId.get(a.id) ?? a));
+    // `reordered` is the (possibly filtered) list in its new visual order.
+    // Splice it back into the full apps list, keeping out-of-view items in
+    // their slots, then reassign sort_order sequentially.
+    const reorderedIds = new Set(reordered.map((a) => a.id));
+    const queue = [...reordered];
+    const merged = apps.map((a) =>
+      reorderedIds.has(a.id) ? (queue.shift() ?? a) : a,
+    );
+    const nextFull = merged.map((a, idx) => ({ ...a, sort_order: idx }));
+
+    // Optimistic UI update — must replace the whole array so React re-renders
+    // the cards in the new order immediately.
+    setApps(nextFull);
+
+    // Persist only items whose sort_order actually changed
+    const prevById = new Map(apps.map((a) => [a.id, a.sort_order]));
+    const changed = nextFull.filter((a) => prevById.get(a.id) !== a.sort_order);
+    if (changed.length === 0) return;
 
     const results = await Promise.all(
-      updated.map((a) =>
+      changed.map((a) =>
         supabase.from("apps").update({ sort_order: a.sort_order }).eq("id", a.id),
       ),
     );
     const failed = results.find((r) => r.error);
     if (failed?.error) {
-      toast.error("Falha ao salvar ordem");
+      toast.error(`Falha ao salvar ordem: ${failed.error.message}`);
       load();
     }
   }
