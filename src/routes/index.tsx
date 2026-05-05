@@ -1486,3 +1486,28 @@ function RequestsPanel() {
     </div>
   );
 }
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme();
+  const options: { value: Theme; label: string; icon: string }[] = [
+    { value: "light", label: "Claro", icon: "☀️" },
+    { value: "dark", label: "Escuro", icon: "🌙" },
+    { value: "candy", label: "Multicor", icon: "🌈" },
+  ];
+  const current = options.find((o) => o.value === theme) ?? options[1];
+  function cycle() {
+    const idx = options.findIndex((o) => o.value === theme);
+    setTheme(options[(idx + 1) % options.length].value);
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={cycle}
+      title={`Tema: ${current.label} (clique para alternar)`}
+      aria-label={`Tema atual: ${current.label}`}
+    >
+      <span className="text-base">{current.icon}</span>
+      <span className="hidden sm:inline ml-1">{current.label}</span>
+    </Button>
+  );
+}
