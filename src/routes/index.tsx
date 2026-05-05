@@ -824,6 +824,8 @@ function SortableCard({
 type Profile = {
   user_id: string;
   email: string;
+  full_name: string | null;
+  phone: string | null;
   status: "pending" | "approved" | "denied";
   access_mode: "all" | "specific";
   created_at: string;
@@ -941,7 +943,13 @@ function UsersSheet({
               <Card key={p.user_id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium truncate">{p.email}</p>
+                    <p className="font-medium truncate">
+                      {p.full_name || <span className="text-muted-foreground italic">Sem nome</span>}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">{p.email}</p>
+                    {p.phone && (
+                      <p className="text-xs text-muted-foreground">📞 {p.phone}</p>
+                    )}
                     <Badge
                       variant={
                         p.status === "approved"
