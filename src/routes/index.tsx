@@ -408,6 +408,7 @@ function Hub({
   const [usersOpen, setUsersOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
 
   async function load() {
@@ -471,7 +472,7 @@ function Hub({
             <h1 className="text-xl font-bold flex items-center gap-2">
               <span>🚀</span> Hub Produção
             </h1>
-            <Greeting email={email} />
+            <Greeting email={email} reloadKey={profileVersion} />
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -593,7 +594,11 @@ function Hub({
         <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
       )}
 
-      <MyProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <MyProfileDialog
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onSaved={() => setProfileVersion((v) => v + 1)}
+      />
     </div>
   );
 }
@@ -1547,8 +1552,22 @@ function ThemeToggle() {
   );
 }
 
-function Greeting({ email }: { email: string }) {
+function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number }) {
   const [now, setNow] = useState(() => new Date());
+  const { user } = useAuth();
+  const [firstName, setFirstName] = useState<string>("");
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const fn = (data?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
+        setFirstName(fn);
+      });
+  }, [user, reloadKey]);
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
@@ -1569,14 +1588,17 @@ function Greeting({ email }: { email: string }) {
     second: "2-digit",
   });
   return (
-    <div className="text-xs text-muted-foreground leading-tight">
-      <p>
-        <span className="mr-1">{emoji}</span>
-        <span className="font-medium text-foreground">{saudacao}</span>
-        <span className="mx-1">·</span>
-        <span>{email}</span>
+    <div className="text-muted-foreground leading-tight mt-1">
+      <p className="flex items-baseline gap-2 flex-wrap">
+        <span className="text-base">{emoji}</span>
+        <span className="italic font-semibold text-foreground text-2xl sm:text-3xl">
+          {saudacao}
+          {firstName ? `, ${firstName}` : ""}
+        </span>
+        <span className="text-xs">·</span>
+        <span className="text-xs">{email}</span>
       </p>
-      <p className="capitalize">
+      <p className="capitalize text-xs mt-0.5">
         {data} <span className="mx-1">·</span>
         <span className="tabular-nums">{hora}</span>
       </p>
@@ -1584,7 +1606,15 @@ function Greeting({ email }: { email: string }) {
   );
 }
 
-function MyProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MyProfileDialog({
+  open,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
   const { user } = useAuth();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -1633,6 +1663,7 @@ function MyProfileDialog({ open, onClose }: { open: boolean; onClose: () => void
     if (error) toast.error(error.message);
     else {
       toast.success("Dados atualizados");
+      onSaved?.();
       onClose();
     }
   }
