@@ -408,6 +408,7 @@ function Hub({
   const [usersOpen, setUsersOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
 
   async function load() {
@@ -471,7 +472,7 @@ function Hub({
             <h1 className="text-xl font-bold flex items-center gap-2">
               <span>🚀</span> Hub Produção
             </h1>
-            <Greeting email={email} />
+            <Greeting email={email} reloadKey={profileVersion} />
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -593,7 +594,11 @@ function Hub({
         <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
       )}
 
-      <MyProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <MyProfileDialog
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onSaved={() => setProfileVersion((v) => v + 1)}
+      />
     </div>
   );
 }
