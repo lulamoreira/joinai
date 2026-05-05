@@ -51,6 +51,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -91,6 +92,9 @@ function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [inviteCode, setInviteCode] = useState("");
+  const [requestOpen, setRequestOpen] = useState(false);
 
   async function loginGoogle() {
     setBusy(true);
@@ -106,9 +110,39 @@ function LoginScreen() {
   async function submitEmail(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) toast.error(error.message);
+    if (mode === "login") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) toast.error(error.message);
+      setBusy(false);
+      return;
+    }
+    // signup com código de convite
+    const code = inviteCode.trim();
+    if (!code) {
+      toast.error("Informe o código de convite");
+      setBusy(false);
+      return;
+    }
+    const { data: check, error: vErr } = await supabase.rpc("validate_invite_code", {
+      _code: code,
+      _email: email,
+    });
+    if (vErr || !(check as { valid: boolean })?.valid) {
+      toast.error((check as { reason?: string })?.reason ?? vErr?.message ?? "Convite inválido");
+      setBusy(false);
+      return;
+    }
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: { invite_code: code },
+      },
+    });
     setBusy(false);
+    if (error) toast.error(error.message);
+    else toast.success("Conta criada! Você já pode entrar.");
   }
 
   return (
@@ -128,7 +162,7 @@ function LoginScreen() {
           disabled={busy}
         >
           <GoogleIcon />
-          Entrar com Google
+          {mode === "login" ? "Entrar com Google" : "Cadastrar com Google"}
         </Button>
 
         <div className="flex items-center gap-3">
@@ -138,6 +172,18 @@ function LoginScreen() {
         </div>
 
         <form onSubmit={submitEmail} className="space-y-4">
+          {mode === "signup" && (
+            <div className="space-y-2">
+              <Label htmlFor="invite">Código de convite</Label>
+              <Input
+                id="invite"
+                required
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="Cole o código recebido"
+              />
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -160,15 +206,105 @@ function LoginScreen() {
             />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
-            Entrar
+            {mode === "login" ? "Entrar" : "Criar conta"}
           </Button>
         </form>
 
-        <p className="text-center text-xs text-muted-foreground">
-          Acesso somente por convite. Solicite ao administrador.
-        </p>
+        <div className="text-center text-xs text-muted-foreground space-y-2">
+          <p>
+            {mode === "login" ? "Tem um código de convite?" : "Já tem conta?"}{" "}
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => setMode(mode === "login" ? "signup" : "login")}
+            >
+              {mode === "login" ? "Cadastrar com convite" : "Entrar"}
+            </button>
+          </p>
+          <p>
+            Não tem convite?{" "}
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => setRequestOpen(true)}
+            >
+              Solicitar acesso ao administrador
+            </button>
+          </p>
+        </div>
       </Card>
+      <RequestInviteDialog open={requestOpen} onClose={() => setRequestOpen(false)} />
     </div>
+  );
+}
+
+function RequestInviteDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.from("invite_requests").insert({
+      name: name.trim(),
+      email: email.trim(),
+      reason: reason.trim(),
+    });
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Solicitação enviada! O administrador irá avaliar.");
+      setName("");
+      setEmail("");
+      setReason("");
+      onClose();
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Solicitar acesso</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="r-name">Seu nome</Label>
+            <Input id="r-name" required value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="r-email">Email</Label>
+            <Input
+              id="r-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="r-reason">Motivo (opcional)</Label>
+            <Textarea
+              id="r-reason"
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Conte brevemente por que precisa de acesso"
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={busy}>
+              Enviar solicitação
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
