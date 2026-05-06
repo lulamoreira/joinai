@@ -41,8 +41,8 @@ function formatPhoneBR(value: string): string {
 }
 
 function buildInviteLink(code: string): string {
-  if (typeof window === "undefined") return `?invite=${code}`;
-  return `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
+  const PUBLISHED = "https://hubproducao.lovable.app";
+  return `${PUBLISHED}/?invite=${encodeURIComponent(code)}`;
 }
 
 async function copyToClipboard(text: string, successMsg = "Copiado") {
