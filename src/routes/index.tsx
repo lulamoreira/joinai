@@ -39,6 +39,38 @@ function formatPhoneBR(value: string): string {
     return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
+
+function buildInviteLink(code: string): string {
+  if (typeof window === "undefined") return `?invite=${code}`;
+  return `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
+}
+
+async function copyToClipboard(text: string, successMsg = "Copiado") {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      toast.success(successMsg);
+      return;
+    }
+  } catch {
+    // fall through to fallback
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (ok) toast.success(successMsg);
+    else toast.error("Não foi possível copiar. Copie manualmente: " + text);
+  } catch {
+    toast.error("Não foi possível copiar. Copie manualmente: " + text);
+  }
+}
 import {
   DndContext,
   closestCenter,
