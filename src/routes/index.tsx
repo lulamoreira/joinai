@@ -1820,3 +1820,175 @@ function MyProfileDialog({
     </Dialog>
   );
 }
+
+/* ---------------- CALCULATOR ---------------- */
+
+function CalculatorButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen(true)}
+        title="Calculadora"
+      >
+        🧮 <span className="hidden sm:inline ml-1">Calculadora</span>
+      </Button>
+      <CalculatorDialog open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+function CalculatorDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [display, setDisplay] = useState("0");
+  const [previous, setPrevious] = useState<number | null>(null);
+  const [operator, setOperator] = useState<string | null>(null);
+  const [waitingNew, setWaitingNew] = useState(false);
+
+  function inputDigit(d: string) {
+    if (waitingNew) {
+      setDisplay(d);
+      setWaitingNew(false);
+    } else {
+      setDisplay(display === "0" ? d : display + d);
+    }
+  }
+
+  function inputDot() {
+    if (waitingNew) {
+      setDisplay("0.");
+      setWaitingNew(false);
+      return;
+    }
+    if (!display.includes(".")) setDisplay(display + ".");
+  }
+
+  function clearAll() {
+    setDisplay("0");
+    setPrevious(null);
+    setOperator(null);
+    setWaitingNew(false);
+  }
+
+  function toggleSign() {
+    if (display === "0") return;
+    setDisplay(display.startsWith("-") ? display.slice(1) : "-" + display);
+  }
+
+  function percent() {
+    const v = parseFloat(display);
+    if (!isNaN(v)) setDisplay(String(v / 100));
+  }
+
+  function compute(a: number, b: number, op: string): number {
+    switch (op) {
+      case "+": return a + b;
+      case "−": return a - b;
+      case "×": return a * b;
+      case "÷": return b === 0 ? NaN : a / b;
+      default: return b;
+    }
+  }
+
+  function chooseOp(op: string) {
+    const current = parseFloat(display);
+    if (previous !== null && operator && !waitingNew) {
+      const result = compute(previous, current, operator);
+      const formatted = Number.isFinite(result) ? String(+result.toFixed(10)) : "Erro";
+      setDisplay(formatted);
+      setPrevious(Number.isFinite(result) ? result : null);
+    } else {
+      setPrevious(current);
+    }
+    setOperator(op);
+    setWaitingNew(true);
+  }
+
+  function equals() {
+    if (previous === null || operator === null) return;
+    const current = parseFloat(display);
+    const result = compute(previous, current, operator);
+    setDisplay(Number.isFinite(result) ? String(+result.toFixed(10)) : "Erro");
+    setPrevious(null);
+    setOperator(null);
+    setWaitingNew(true);
+  }
+
+  function backspace() {
+    if (waitingNew) return;
+    setDisplay(display.length <= 1 || (display.length === 2 && display.startsWith("-")) ? "0" : display.slice(0, -1));
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key >= "0" && e.key <= "9") inputDigit(e.key);
+      else if (e.key === ".") inputDot();
+      else if (e.key === "+") chooseOp("+");
+      else if (e.key === "-") chooseOp("−");
+      else if (e.key === "*") chooseOp("×");
+      else if (e.key === "/") { e.preventDefault(); chooseOp("÷"); }
+      else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); equals(); }
+      else if (e.key === "Backspace") backspace();
+      else if (e.key === "Escape") clearAll();
+      else if (e.key === "%") percent();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, display, previous, operator, waitingNew]);
+
+  const buttons: Array<{ label: string; onClick: () => void; variant?: "default" | "secondary" | "outline" | "ghost"; className?: string }> = [
+    { label: "C", onClick: clearAll, variant: "secondary" },
+    { label: "±", onClick: toggleSign, variant: "secondary" },
+    { label: "%", onClick: percent, variant: "secondary" },
+    { label: "÷", onClick: () => chooseOp("÷"), variant: "default" },
+    { label: "7", onClick: () => inputDigit("7"), variant: "outline" },
+    { label: "8", onClick: () => inputDigit("8"), variant: "outline" },
+    { label: "9", onClick: () => inputDigit("9"), variant: "outline" },
+    { label: "×", onClick: () => chooseOp("×"), variant: "default" },
+    { label: "4", onClick: () => inputDigit("4"), variant: "outline" },
+    { label: "5", onClick: () => inputDigit("5"), variant: "outline" },
+    { label: "6", onClick: () => inputDigit("6"), variant: "outline" },
+    { label: "−", onClick: () => chooseOp("−"), variant: "default" },
+    { label: "1", onClick: () => inputDigit("1"), variant: "outline" },
+    { label: "2", onClick: () => inputDigit("2"), variant: "outline" },
+    { label: "3", onClick: () => inputDigit("3"), variant: "outline" },
+    { label: "+", onClick: () => chooseOp("+"), variant: "default" },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-xs">
+        <DialogHeader>
+          <DialogTitle>🧮 Calculadora</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="rounded-md border bg-muted px-4 py-3 text-right font-mono text-3xl truncate">
+            {display}
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {buttons.map((b) => (
+              <Button key={b.label} variant={b.variant} onClick={b.onClick} className="h-12 text-lg">
+                {b.label}
+              </Button>
+            ))}
+            <Button variant="outline" onClick={() => inputDigit("0")} className="h-12 text-lg col-span-2">
+              0
+            </Button>
+            <Button variant="outline" onClick={inputDot} className="h-12 text-lg">
+              .
+            </Button>
+            <Button onClick={equals} className="h-12 text-lg">
+              =
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground text-center">
+            Dica: use o teclado (0-9, + − × ÷, Enter, Esc, ⌫)
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
