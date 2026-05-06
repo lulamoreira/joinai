@@ -110,6 +110,16 @@ function LoginScreen() {
   const [phone, setPhone] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("invite") || params.get("convite");
+    if (code) {
+      setInviteCode(code.trim());
+      setMode("signup");
+    }
+  }, []);
+
   async function loginGoogle() {
     setBusy(true);
     const result = await lovable.auth.signInWithOAuth("google", {
