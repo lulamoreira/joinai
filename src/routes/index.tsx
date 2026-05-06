@@ -39,6 +39,38 @@ function formatPhoneBR(value: string): string {
     return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
+
+function buildInviteLink(code: string): string {
+  if (typeof window === "undefined") return `?invite=${code}`;
+  return `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
+}
+
+async function copyToClipboard(text: string, successMsg = "Copiado") {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      toast.success(successMsg);
+      return;
+    }
+  } catch {
+    // fall through to fallback
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (ok) toast.success(successMsg);
+    else toast.error("Não foi possível copiar. Copie manualmente: " + text);
+  } catch {
+    toast.error("Não foi possível copiar. Copie manualmente: " + text);
+  }
+}
 import {
   DndContext,
   closestCenter,
@@ -109,6 +141,16 @@ function LoginScreen() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("invite") || params.get("convite");
+    if (code) {
+      setInviteCode(code.trim());
+      setMode("signup");
+    }
+  }, []);
 
   async function loginGoogle() {
     setBusy(true);
@@ -1452,12 +1494,43 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(inv.code);
-                        toast.success("Código copiado");
-                      }}
+                      onClick={() => copyToClipboard(inv.code, "Código copiado")}
                     >
                       Copiar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => copyToClipboard(buildInviteLink(inv.code), "Link copiado")}
+                    >
+                      Copiar link
+                    </Button>
+                    {inv.email && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          const subject = encodeURIComponent("Seu convite para o Hub Produção");
+                          const body = encodeURIComponent(
+                            `Olá!\n\nVocê foi convidado para acessar o Hub Produção.\n\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}\n\nExpira em ${new Date(inv.expires_at).toLocaleString()}.`
+                          );
+                          window.open(`mailto:${inv.email}?subject=${subject}&body=${body}`);
+                        }}
+                      >
+                        Enviar email
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        const text = encodeURIComponent(
+                          `Você foi convidado para o Hub Produção.\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}`
+                        );
+                        window.open(`https://wa.me/?text=${text}`, "_blank");
+                      }}
+                    >
+                      WhatsApp
                     </Button>
                     {!inv.revoked_at && (
                       <Button size="sm" variant="secondary" onClick={() => revoke(inv.id)}>
