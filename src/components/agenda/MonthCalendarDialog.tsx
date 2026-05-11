@@ -11,6 +11,8 @@ import {
   groupByDay,
   ymd,
   formatRangeBR,
+  FERIADOS,
+  getFeriado,
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
@@ -47,6 +49,7 @@ export function MonthCalendarDialog({
 
   const selectedKey = selected ? ymd(selected) : "";
   const dayList = grouped.get(selectedKey) ?? [];
+  const selectedFeriado = selectedKey ? getFeriado(selectedKey) : null;
   const selectedMd = selected
     ? `${String(selected.getMonth() + 1).padStart(2, "0")}-${String(selected.getDate()).padStart(2, "0")}`
     : "";
@@ -72,6 +75,15 @@ export function MonthCalendarDialog({
     });
   }, [team, selected]);
 
+  const feriadoDates = useMemo(
+    () =>
+      FERIADOS.map((f) => {
+        const [y, mo, d] = f.data.split("-").map(Number);
+        return new Date(y, mo - 1, d);
+      }),
+    [],
+  );
+
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
@@ -84,10 +96,15 @@ export function MonthCalendarDialog({
               mode="single"
               selected={selected}
               onSelect={setSelected}
-              modifiers={{ comp: withItems, birthday: birthdayDates }}
+              modifiers={{
+                comp: withItems,
+                birthday: birthdayDates,
+                feriado: feriadoDates,
+              }}
               modifiersClassNames={{
                 comp: "relative font-bold text-primary after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1 after:h-1 after:rounded-full after:bg-primary",
                 birthday: "ring-2 ring-amber-400/60",
+                feriado: "bg-muted text-foreground",
               }}
               className="p-3 pointer-events-auto"
             />
@@ -109,6 +126,11 @@ export function MonthCalendarDialog({
                 {selectedBirthdays
                   .map((m) => m.full_name?.trim() || m.email)
                   .join(", ")}
+              </div>
+            )}
+            {selectedFeriado && (
+              <div className="border border-border bg-muted/50 rounded-md p-2 text-sm">
+                🇧🇷 {selectedFeriado}
               </div>
             )}
             {dayList.length === 0 ? (
