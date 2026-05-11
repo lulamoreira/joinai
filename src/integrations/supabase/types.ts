@@ -258,6 +258,36 @@ export type Database = {
         }
         Relationships: []
       }
+      links_rapidos: {
+        Row: {
+          categoria: string
+          created_at: string
+          icone_emoji: string
+          id: string
+          nome: string
+          sort_order: number
+          url: string
+        }
+        Insert: {
+          categoria: string
+          created_at?: string
+          icone_emoji?: string
+          id?: string
+          nome: string
+          sort_order?: number
+          url: string
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          icone_emoji?: string
+          id?: string
+          nome?: string
+          sort_order?: number
+          url?: string
+        }
+        Relationships: []
+      }
       notificacao_config: {
         Row: {
           dias_antecedencia: number
