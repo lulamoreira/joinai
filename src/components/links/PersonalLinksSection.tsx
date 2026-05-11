@@ -169,14 +169,7 @@ function PersonalLinkDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(v) => {
-        if (v) {
-          setNome(editing?.nome ?? "");
-          setUrl(editing?.url ?? "");
-          setEmoji(editing?.icone_emoji ?? "🔗");
-          setCategoria(editing?.categoria ?? "Pessoal");
-        } else onClose();
-      }}
+      onOpenChange={(v) => { if (!v) onClose(); }}
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
