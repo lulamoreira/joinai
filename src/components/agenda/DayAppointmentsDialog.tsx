@@ -17,12 +17,14 @@ import {
   MONTHS_SHORT,
   type Compromisso,
 } from "./utils";
+import type { TeamMember } from "@/components/team/useTeamPresence";
 
 type Props = {
   open: boolean;
   date: Date | null;
   items: Compromisso[];
   currentEmail: string;
+  team?: TeamMember[];
   onClose: () => void;
   onAdd: (d: Date) => void;
   onEdit: (c: Compromisso) => void;
@@ -34,6 +36,7 @@ export function DayAppointmentsDialog({
   date,
   items,
   currentEmail,
+  team = [],
   onClose,
   onAdd,
   onEdit,
@@ -47,6 +50,14 @@ export function DayAppointmentsDialog({
 
   if (!date) return null;
 
+  const mdKey = `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const birthdays = team.filter(
+    (m) =>
+      m.exibir_aniversario &&
+      m.data_nascimento &&
+      m.data_nascimento.slice(5) === mdKey,
+  );
+
   const title = `${WEEKDAYS_SHORT[date.getDay()]}, ${String(date.getDate()).padStart(2, "0")} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
 
   return (
@@ -55,6 +66,12 @@ export function DayAppointmentsDialog({
         <DialogHeader>
           <DialogTitle>📅 Compromissos · {title}</DialogTitle>
         </DialogHeader>
+        {birthdays.length > 0 && (
+          <div className="border border-primary/40 bg-primary/5 rounded-md p-2 text-sm">
+            🎂 Aniversário:{" "}
+            {birthdays.map((m) => m.full_name?.trim() || m.email).join(", ")}
+          </div>
+        )}
         {dayItems.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6 text-center">
             Nenhum compromisso neste dia.
