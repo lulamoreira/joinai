@@ -469,6 +469,7 @@ export function AppointmentDialog({
                     checked={todos || participantes.includes(u.email)}
                     onCheckedChange={() => toggleParticipante(u.email)}
                   />
+                  <StatusDot status={u.user_status} />
                   <Label
                     htmlFor={`p-${u.email}`}
                     className={`cursor-pointer text-sm ${todos ? "opacity-50" : ""}`}
