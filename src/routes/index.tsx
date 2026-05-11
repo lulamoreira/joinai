@@ -32,6 +32,8 @@ import { AgendaSection } from "@/components/agenda/AgendaSection";
 import { NotificationBell } from "@/components/agenda/NotificationBell";
 import { useAgenda } from "@/components/agenda/useAgenda";
 import { MuralBar } from "@/components/mural/MuralBar";
+import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
+import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 
@@ -552,7 +554,10 @@ function Hub({
             <h1 className="text-xl font-bold flex items-center gap-2">
               <span>🚀</span> Hub Produção
             </h1>
-            <Greeting email={email} reloadKey={profileVersion} />
+            <div className="flex items-center gap-3 flex-wrap">
+              <Greeting email={email} reloadKey={profileVersion} />
+              <WeatherWidget />
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -604,6 +609,7 @@ function Hub({
       <main className="container mx-auto px-4 py-8 space-y-6">
         <AgendaSection />
         <MuralBar />
+        <LinksRapidosSection isAdmin={isAdmin} />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
