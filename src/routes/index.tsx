@@ -1322,31 +1322,31 @@ function UsersSheet({
                       </div>
                     )}
                     <div className="space-y-1.5 pt-3 border-t border-border">
-                      <p className="text-xs text-muted-foreground">Seções visíveis:</p>
+                      <p className="text-xs text-muted-foreground">Seções permitidas:</p>
                       <label className="flex items-center justify-between text-sm py-1">
                         <span>📅 Agenda Corporativa</span>
                         <Switch
-                          checked={p.mostrar_agenda}
+                          checked={p.permitir_agenda}
                           onCheckedChange={(v) =>
-                            setVisibility(p.user_id, "mostrar_agenda", v)
+                            setVisibility(p.user_id, "permitir_agenda", v)
                           }
                         />
                       </label>
                       <label className="flex items-center justify-between text-sm py-1">
                         <span>📌 Mural de Comunicados</span>
                         <Switch
-                          checked={p.mostrar_mural}
+                          checked={p.permitir_mural}
                           onCheckedChange={(v) =>
-                            setVisibility(p.user_id, "mostrar_mural", v)
+                            setVisibility(p.user_id, "permitir_mural", v)
                           }
                         />
                       </label>
                       <label className="flex items-center justify-between text-sm py-1">
                         <span>⚡ Links Rápidos</span>
                         <Switch
-                          checked={p.mostrar_links}
+                          checked={p.permitir_links}
                           onCheckedChange={(v) =>
-                            setVisibility(p.user_id, "mostrar_links", v)
+                            setVisibility(p.user_id, "permitir_links", v)
                           }
                         />
                       </label>
