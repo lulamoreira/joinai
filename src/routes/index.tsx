@@ -1200,6 +1200,64 @@ function SortableCard({
   );
 }
 
+function PersonalCard({
+  link,
+  onEdit,
+  onDelete,
+}: {
+  link: PersonalLink;
+  onEdit: (link: PersonalLink) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <Card className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors relative">
+      <div className="flex items-start justify-between">
+        <div className="text-4xl leading-none">
+          <AppIcon url={link.url} emoji={link.icone_emoji} />
+        </div>
+        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/15">
+          ⭐ Pessoal
+        </Badge>
+      </div>
+      <div className="space-y-1">
+        <h3 className="font-semibold">{link.nome}</h3>
+        {link.descricao && (
+          <p className="text-sm text-muted-foreground line-clamp-2">{link.descricao}</p>
+        )}
+      </div>
+      <div className="flex items-center gap-2 mt-auto pt-2">
+        <Button
+          className="flex-1"
+          onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
+        >
+          Abrir
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => onEdit(link)} aria-label="Editar">
+          ✏️
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => onDelete(link.id)} aria-label="Excluir">
+          🗑️
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function AddPersonalCardTile({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-xl border-2 border-dashed border-border hover:border-primary hover:bg-accent/50 transition-colors flex flex-col items-center justify-center gap-2 p-5 min-h-[200px] text-muted-foreground hover:text-foreground"
+      aria-label="Adicionar card pessoal"
+    >
+      <span className="text-5xl leading-none">+</span>
+      <span className="text-sm font-medium">Novo card pessoal</span>
+      <span className="text-xs">só você verá</span>
+    </button>
+  );
+}
+
 /* ---------------- USERS MANAGEMENT ---------------- */
 
 type Profile = {
