@@ -55,6 +55,38 @@ function CompanyHubTitle() {
   return <>{name ? `Hub ${name}` : "Hub"}</>;
 }
 
+function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { name, save } = useCompanyName();
+  const [val, setVal] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) setVal(name); }, [open, name]);
+  async function submit() {
+    setBusy(true);
+    const ok = await save(val);
+    setBusy(false);
+    if (ok) { toast.success("Nome da empresa atualizado"); onClose(); }
+    else toast.error("Não foi possível salvar");
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Nome da empresa</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-2 py-2">
+          <Label htmlFor="cname">Aparece como “Hub {val.trim() || "(vazio)"}” no cabeçalho.</Label>
+          <Input id="cname" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Ex.: Produção" maxLength={60} />
+          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “Hub”.</p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Salvando…" : "Salvar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
 function formatPhoneBR(value: string): string {
   const d = value.replace(/\D/g, "").slice(0, 11);
