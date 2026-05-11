@@ -43,8 +43,6 @@ import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
-import { MessageSquare } from "lucide-react";
-
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
@@ -53,7 +51,7 @@ function HeaderNotificationBell() {
 
 function CompanyHubTitle() {
   const { name } = useCompanyName();
-  return <>{name ? `Hub ${name}` : "Hub"}</>;
+  return <>{name ? `JoinAI · ${name}` : "JoinAI"}</>;
 }
 
 function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -65,19 +63,19 @@ function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => vo
     setBusy(true);
     const ok = await save(val);
     setBusy(false);
-    if (ok) { toast.success("Nome da empresa atualizado"); onClose(); }
+    if (ok) { toast.success("Empresa atualizada"); onClose(); }
     else toast.error("Não foi possível salvar");
   }
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Nome da empresa</DialogTitle>
+          <DialogTitle>Sua empresa</DialogTitle>
         </DialogHeader>
         <div className="space-y-2 py-2">
-          <Label htmlFor="cname">Aparece como “Hub {val.trim() || "(vazio)"}” no cabeçalho.</Label>
+          <Label htmlFor="cname">Aparece como “JoinAI · {val.trim() || "(vazio)"}” no cabeçalho.</Label>
           <Input id="cname" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Ex.: Produção" maxLength={60} />
-          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “Hub”.</p>
+          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “JoinAI”.</p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
@@ -209,6 +207,7 @@ function LoginScreen() {
   const [inviteCode, setInviteCode] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [company, setCompany] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
 
   useEffect(() => {
@@ -250,6 +249,7 @@ function LoginScreen() {
     }
     const name = fullName.trim();
     const tel = phone.trim();
+    const comp = company.trim();
     if (name.length < 3 || !name.includes(" ")) {
       toast.error("Informe nome e sobrenome");
       setBusy(false);
@@ -275,7 +275,7 @@ function LoginScreen() {
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { invite_code: code, full_name: name, phone: tel },
+        data: { invite_code: code, full_name: name, phone: tel, company: comp },
       },
     });
     setBusy(false);
@@ -345,6 +345,16 @@ function LoginScreen() {
                   value={phone}
                   onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                   placeholder="(11) 99999-9999"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="company">Empresa <span className="text-muted-foreground font-normal">(opcional)</span></Label>
+                <Input
+                  id="company"
+                  maxLength={60}
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Nome da sua empresa"
                 />
               </div>
             </>
@@ -667,104 +677,52 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Enviar recado rápido"
-              aria-label="Enviar recado rápido"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("hub:recado-send"))
-              }
-            >
-              <MessageSquare className="w-5 h-5" />
-            </Button>
-            <CalculatorButton />
-            <div className="hidden md:flex items-center gap-1">
-              <ThemeToggle />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setProfileOpen(true)}
-                title="Editar meus dados"
-              >
-                👤 <span className="ml-1">Meus dados</span>
-              </Button>
-              {isAdmin && (
-                <Button
-                  variant={previewUser ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setPreviewUser((v) => !v)}
-                  title="Ver como um usuário comum veria a tela"
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Menu">
+                  <MoreVertical className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+                  👤 Meus dados
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    window.dispatchEvent(new CustomEvent("hub:recado-send"))
+                  }
                 >
-                  {previewUser ? "👁️ Sair do preview" : "👁️ Preview"}
-                </Button>
-              )}
-              {adminActive && (
-                <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
-                  👥 Usuários
-                </Button>
-              )}
-              {adminActive && (
-                <Button variant="ghost" size="sm" onClick={() => setBulkEditOpen(true)}>
-                  ✏️ Editar apps
-                </Button>
-              )}
-              {adminActive && (
-                <Button variant="ghost" size="sm" onClick={() => setCompanyOpen(true)} title="Nome da empresa">
-                  🏢 Empresa
-                </Button>
-              )}
-              <Button variant="ghost" size="sm" onClick={onLogout}>
-                Sair
-              </Button>
-            </div>
-            <div className="md:hidden">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label="Menu">
-                    <MoreVertical className="w-5 h-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
-                    👤 Meus dados
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      window.dispatchEvent(new CustomEvent("hub:recado-send"))
-                    }
-                  >
-                    💬 Recado rápido
-                  </DropdownMenuItem>
-                  <ThemeMenuItem />
-                  <CalculatorMenuItem />
-                  {isAdmin && (
+                  💬 Recado rápido
+                </DropdownMenuItem>
+                <ThemeMenuItem />
+                <CalculatorMenuItem />
+                <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
+                  🏢 Minha empresa
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
                       {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
                     </DropdownMenuItem>
-                  )}
-                  {adminActive && (
-                    <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
-                      👥 Usuários
-                    </DropdownMenuItem>
-                  )}
-                  {adminActive && (
-                    <DropdownMenuItem onSelect={() => setBulkEditOpen(true)}>
-                      ✏️ Editar apps em massa
-                    </DropdownMenuItem>
-                  )}
-                  {adminActive && (
-                    <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
-                      🏢 Nome da empresa
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={onLogout}>Sair</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                    {adminActive && (
+                      <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
+                        👥 Usuários
+                      </DropdownMenuItem>
+                    )}
+                    {adminActive && (
+                      <DropdownMenuItem onSelect={() => setBulkEditOpen(true)}>
+                        ✏️ Editar apps em massa
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={onLogout}>Sair</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
@@ -893,9 +851,7 @@ function Hub({
           onSaved={load}
         />
       )}
-      {isAdmin && (
-        <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
-      )}
+      <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
 
       <MyProfileDialog
         open={profileOpen}
@@ -1997,9 +1953,9 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          const subject = encodeURIComponent("Seu convite para o Hub Produção");
+                          const subject = encodeURIComponent("Seu convite para o JoinAI");
                           const body = encodeURIComponent(
-                            `Olá!\n\nVocê foi convidado para acessar o Hub Produção.\n\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}\n\nExpira em ${new Date(inv.expires_at).toLocaleString()}.`
+                            `Olá!\n\nVocê foi convidado para acessar o JoinAI.\n\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}\n\nExpira em ${new Date(inv.expires_at).toLocaleString()}.`
                           );
                           window.open(`mailto:${inv.email}?subject=${subject}&body=${body}`);
                         }}
@@ -2012,7 +1968,7 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                       variant="ghost"
                       onClick={() => {
                         const text = encodeURIComponent(
-                          `Você foi convidado para o Hub Produção.\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}`
+                          `Você foi convidado para o JoinAI.\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}`
                         );
                         window.open(`https://wa.me/?text=${text}`, "_blank");
                       }}
