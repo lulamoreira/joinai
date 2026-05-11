@@ -337,6 +337,7 @@ export type Database = {
         Row: {
           categoria: string
           created_at: string
+          descricao: string
           icone_emoji: string
           id: string
           nome: string
@@ -348,6 +349,7 @@ export type Database = {
         Insert: {
           categoria?: string
           created_at?: string
+          descricao?: string
           icone_emoji?: string
           id?: string
           nome: string
@@ -359,6 +361,7 @@ export type Database = {
         Update: {
           categoria?: string
           created_at?: string
+          descricao?: string
           icone_emoji?: string
           id?: string
           nome?: string
