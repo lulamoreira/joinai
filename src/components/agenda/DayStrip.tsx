@@ -91,14 +91,18 @@ export function DayStrip({
           const isWeekend = dow === 0 || dow === 6;
           const hasItems = list.length > 0;
 
-          const base = "snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors";
+          const base =
+            "snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors";
           let stateClasses = "bg-card border-border hover:border-primary/40";
           if (isToday) {
-            stateClasses = "bg-accent border-primary ring-2 ring-primary/40";
-          } else if (hasItems) {
-            stateClasses = "bg-primary/15 border-primary/60 hover:border-primary";
+            stateClasses =
+              "bg-green-200 dark:bg-green-800 border-primary ring-2 ring-primary/40";
           } else if (isWeekend) {
-            stateClasses = "bg-muted/60 border-border/60 text-muted-foreground hover:border-primary/40";
+            stateClasses =
+              "bg-accent text-accent-foreground border-accent hover:border-primary/40";
+          } else if (hasItems) {
+            stateClasses =
+              "bg-primary/15 border-primary/60 hover:border-primary";
           }
 
           return (
@@ -109,15 +113,21 @@ export function DayStrip({
             >
               <div
                 className={`text-[10px] uppercase ${
-                  isWeekend && !isToday ? "text-destructive/80 font-semibold" : "text-muted-foreground"
+                  isWeekend && !isToday
+                    ? "text-accent-foreground/80 font-semibold"
+                    : "text-muted-foreground"
                 }`}
               >
                 {WEEKDAYS_SHORT[d.getDay()]}
                 {showMonth ? ` · ${MONTHS_SHORT[d.getMonth()]}` : ""}
               </div>
               <div
-                className={`text-2xl font-bold leading-tight ${
-                  hasItems && !isToday ? "text-primary" : ""
+                className={`font-bold leading-tight ${
+                  isToday
+                    ? "text-3xl"
+                    : "text-2xl"
+                } ${
+                  hasItems && !isToday && !isWeekend ? "text-primary" : ""
                 }`}
               >
                 {d.getDate()}
