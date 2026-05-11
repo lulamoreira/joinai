@@ -1747,6 +1747,8 @@ function MyProfileDialog({
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
+  const [exibirAniversario, setExibirAniversario] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -1755,7 +1757,7 @@ function MyProfileDialog({
     setLoading(true);
     supabase
       .from("profiles")
-      .select("full_name, phone, email")
+      .select("full_name, phone, email, data_nascimento, exibir_aniversario")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -1764,6 +1766,8 @@ function MyProfileDialog({
           setFullName(data?.full_name ?? "");
           setPhone(data?.phone ?? "");
           setEmail(data?.email ?? user.email ?? "");
+          setDataNascimento(data?.data_nascimento ?? "");
+          setExibirAniversario(data?.exibir_aniversario ?? true);
         }
         setLoading(false);
       });
@@ -1785,7 +1789,12 @@ function MyProfileDialog({
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ full_name: name, phone: tel || null })
+      .update({
+        full_name: name,
+        phone: tel || null,
+        data_nascimento: dataNascimento || null,
+        exibir_aniversario: exibirAniversario,
+      })
       .eq("user_id", user.id);
     setSaving(false);
     if (error) toast.error(error.message);
