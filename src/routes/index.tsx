@@ -36,6 +36,7 @@ import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
+import { useMyVisibility } from "@/lib/useMyVisibility";
 
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
@@ -961,6 +962,9 @@ type Profile = {
   phone: string | null;
   status: "pending" | "approved" | "denied";
   access_mode: "all" | "specific";
+  mostrar_agenda: boolean;
+  mostrar_mural: boolean;
+  mostrar_links: boolean;
   created_at: string;
 };
 
