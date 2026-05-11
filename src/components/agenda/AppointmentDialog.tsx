@@ -24,6 +24,7 @@ import {
   type Compromisso,
   type Recorrencia,
 } from "./utils";
+import { StatusDot } from "@/components/team/UserStatusBadge";
 
 const Schema = z
   .object({
@@ -83,7 +84,7 @@ export function AppointmentDialog({
   const [horaFim, setHoraFim] = useState("");
   const [todos, setTodos] = useState(false);
   const [participantes, setParticipantes] = useState<string[]>([]);
-  const [emails, setEmails] = useState<{ email: string; full_name: string | null }[]>([]);
+  const [emails, setEmails] = useState<{ email: string; full_name: string | null; user_status: string | null }[]>([]);
   const [recorrente, setRecorrente] = useState(false);
   const [recTipo, setRecTipo] = useState<Recorrencia["tipo"]>("semanal");
   const [recDias, setRecDias] = useState<number[]>([]);
@@ -97,7 +98,7 @@ export function AppointmentDialog({
     (async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("email, full_name")
+        .select("email, full_name, user_status")
         .eq("status", "approved")
         .order("full_name", { ascending: true });
       setEmails((data ?? []) as any);
