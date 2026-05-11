@@ -1849,22 +1849,30 @@ function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number 
     second: "2-digit",
   });
   return (
-    <div className="text-muted-foreground leading-tight mt-1">
-      <p className="flex items-baseline gap-2 flex-wrap">
-        <span className="text-base">{emoji}</span>
-        <span className="italic font-semibold text-foreground text-2xl sm:text-3xl">
+    <div className="leading-tight">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-2xl sm:text-3xl" aria-hidden>
+          {emoji}
+        </span>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           {saudacao}
           {firstName ? `, ${firstName}` : ""}
-        </span>
+        </h2>
         {isBirthdayToday(birthday) && (
-          <span title="Feliz aniversário!" className="text-xl">🎂</span>
+          <span title="Feliz aniversário!" className="text-2xl">
+            🎂
+          </span>
         )}
-        <span className="text-xs">·</span>
-        <span className="text-xs">{email}</span>
-      </p>
-      <p className="capitalize text-xs mt-0.5">
-        {data} <span className="mx-1">·</span>
-        <span className="tabular-nums">{hora}</span>
+      </div>
+      <div className="mt-1 flex items-center gap-x-2 gap-y-1 flex-wrap text-xs text-muted-foreground capitalize">
+        <span>{data}</span>
+        <span aria-hidden>·</span>
+        <span className="tabular-nums normal-case">{hora}</span>
+        <span aria-hidden>·</span>
+        <WeatherWidget />
+      </div>
+      <p className="mt-0.5 text-[11px] text-muted-foreground/70 truncate normal-case">
+        {email}
       </p>
     </div>
   );
