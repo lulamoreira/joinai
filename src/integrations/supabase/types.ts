@@ -68,6 +68,44 @@ export type Database = {
         }
         Relationships: []
       }
+      compromisso_presencas: {
+        Row: {
+          compromisso_id: string
+          confirmado: boolean
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          updated_at: string
+          user_email: string
+        }
+        Insert: {
+          compromisso_id: string
+          confirmado?: boolean
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_email: string
+        }
+        Update: {
+          compromisso_id?: string
+          confirmado?: boolean
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compromisso_presencas_compromisso_id_fkey"
+            columns: ["compromisso_id"]
+            isOneToOne: false
+            referencedRelation: "compromissos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       compromissos: {
         Row: {
           created_at: string
