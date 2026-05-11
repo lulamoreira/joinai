@@ -69,21 +69,39 @@ export function DayStrip({
           const list = grouped.get(key) ?? [];
           const isToday = key === todayKey;
           const showMonth = d.getDate() === 1 || d === days[0];
+          const dow = d.getDay();
+          const isWeekend = dow === 0 || dow === 6;
+          const hasItems = list.length > 0;
+
+          const base = "snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors";
+          let stateClasses = "bg-card border-border hover:border-primary/40";
+          if (isToday) {
+            stateClasses = "bg-accent border-primary ring-2 ring-primary/40";
+          } else if (hasItems) {
+            stateClasses = "bg-primary/15 border-primary/60 hover:border-primary";
+          } else if (isWeekend) {
+            stateClasses = "bg-muted/60 border-border/60 text-muted-foreground hover:border-primary/40";
+          }
+
           return (
             <div
               key={key}
-              className={`snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors ${
-                isToday
-                  ? "bg-accent border-primary ring-2 ring-primary/40"
-                  : "bg-card border-border hover:border-primary/40"
-              }`}
+              className={`${base} ${stateClasses}`}
               onClick={() => onSelectDay(d)}
             >
-              <div className="text-[10px] uppercase text-muted-foreground">
+              <div
+                className={`text-[10px] uppercase ${
+                  isWeekend && !isToday ? "text-destructive/80 font-semibold" : "text-muted-foreground"
+                }`}
+              >
                 {WEEKDAYS_SHORT[d.getDay()]}
                 {showMonth ? ` · ${MONTHS_SHORT[d.getMonth()]}` : ""}
               </div>
-              <div className="text-2xl font-bold leading-tight">
+              <div
+                className={`text-2xl font-bold leading-tight ${
+                  hasItems && !isToday ? "text-primary" : ""
+                }`}
+              >
                 {d.getDate()}
               </div>
               <div className="flex items-center gap-1 h-3 mt-1">
