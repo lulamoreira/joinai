@@ -574,9 +574,9 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
+            <CalculatorButton />
             <div className="hidden md:flex items-center gap-1">
               <ThemeToggle />
-              <CalculatorButton />
               <Button
                 variant="ghost"
                 size="sm"
