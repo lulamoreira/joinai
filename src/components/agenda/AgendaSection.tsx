@@ -3,6 +3,7 @@ import { DayStrip } from "./DayStrip";
 import { AppointmentDialog, type AppointmentSavePayload } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
 import { MonthCalendarDialog } from "./MonthCalendarDialog";
+import { DayAppointmentsDialog } from "./DayAppointmentsDialog";
 import { useAgenda } from "./useAgenda";
 import type { Compromisso } from "./utils";
 import {
@@ -33,6 +34,8 @@ export function AgendaSection() {
   const [nextOpen, setNextOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Compromisso | null>(null);
+  const [dayOpen, setDayOpen] = useState(false);
+  const [daySelected, setDaySelected] = useState<Date | null>(null);
 
   function openCreate(date: Date | null) {
     setEditing(null);
@@ -46,6 +49,12 @@ export function AgendaSection() {
     setAppointmentOpen(true);
     setNextOpen(false);
     setCalOpen(false);
+    setDayOpen(false);
+  }
+
+  function openDay(d: Date) {
+    setDaySelected(d);
+    setDayOpen(true);
   }
 
   function handleDelete(c: Compromisso) {
@@ -84,11 +93,24 @@ export function AgendaSection() {
       <DayStrip
         items={items}
         onAddForDate={(d) => openCreate(d)}
-        onSelectDay={(d) => openCreate(d)}
+        onSelectDay={(d) => openDay(d)}
         onHoje={() => {}}
         onNovaData={() => openCreate(null)}
         onProximos={() => setNextOpen(true)}
         onCalendario={() => setCalOpen(true)}
+      />
+      <DayAppointmentsDialog
+        open={dayOpen}
+        date={daySelected}
+        items={items}
+        currentEmail={currentEmail}
+        onClose={() => setDayOpen(false)}
+        onAdd={(d) => {
+          setDayOpen(false);
+          openCreate(d);
+        }}
+        onEdit={openEdit}
+        onDelete={handleDelete}
       />
       <AppointmentDialog
         open={appointmentOpen}

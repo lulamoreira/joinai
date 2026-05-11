@@ -105,6 +105,12 @@ export function isUserConcerned(c: Compromisso, email: string): boolean {
   return c.todos || c.participantes.includes(email);
 }
 
+export function capitalizeTitle(s: string): string {
+  const t = (s ?? "").trim();
+  if (!t) return t;
+  return t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
+}
+
 export function toLocalDateInput(d: Date): string {
   return ymd(d);
 }

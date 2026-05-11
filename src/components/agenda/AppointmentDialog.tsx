@@ -19,6 +19,7 @@ import {
   toLocalDateInput,
   toLocalTimeInput,
   expandRecurrence,
+  capitalizeTitle,
   WEEKDAYS_SHORT,
   type Compromisso,
   type Recorrencia,
@@ -234,7 +235,7 @@ export function AppointmentDialog({
 
     setSaving(true);
     const ok = await onSave({
-      titulo: titulo.trim(),
+      titulo: capitalizeTitle(titulo),
       descricao: descricao.trim() || null,
       participantes: todos ? [] : participantes,
       todos,
