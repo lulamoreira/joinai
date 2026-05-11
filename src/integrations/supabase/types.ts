@@ -369,6 +369,50 @@ export type Database = {
         }
         Relationships: []
       }
+      recados: {
+        Row: {
+          conteudo: string
+          created_at: string
+          de_email: string
+          de_nome: string | null
+          id: string
+          lido_em: string | null
+          para_email: string
+          para_user_id: string
+          resposta_de: string | null
+        }
+        Insert: {
+          conteudo: string
+          created_at?: string
+          de_email: string
+          de_nome?: string | null
+          id?: string
+          lido_em?: string | null
+          para_email: string
+          para_user_id: string
+          resposta_de?: string | null
+        }
+        Update: {
+          conteudo?: string
+          created_at?: string
+          de_email?: string
+          de_nome?: string | null
+          id?: string
+          lido_em?: string | null
+          para_email?: string
+          para_user_id?: string
+          resposta_de?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recados_resposta_de_fkey"
+            columns: ["resposta_de"]
+            isOneToOne: false
+            referencedRelation: "recados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_app_access: {
         Row: {
           app_id: string
