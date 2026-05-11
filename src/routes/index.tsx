@@ -2134,6 +2134,8 @@ function MyProfileDialog({
           setPermitirAgenda((row?.permitir_agenda as boolean) ?? true);
           setPermitirMural((row?.permitir_mural as boolean) ?? true);
           setPermitirLinks((row?.permitir_links as boolean) ?? true);
+          const cm = (row?.calendar_mode as string) ?? "calendario";
+          if (cm === "folhinha" || cm === "calendario") setCalendarMode(cm);
         }
         setLoading(false);
       });
@@ -2163,6 +2165,7 @@ function MyProfileDialog({
         mostrar_agenda: mostrarAgenda,
         mostrar_mural: mostrarMural,
         mostrar_links: mostrarLinks,
+        calendar_mode: calendarMode,
       })
       .eq("user_id", user.id);
     setSaving(false);
