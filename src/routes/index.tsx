@@ -37,6 +37,8 @@ import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
+import { RecadosHost } from "@/components/recados/RecadosHost";
+import { MessageSquare } from "lucide-react";
 
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
@@ -574,6 +576,17 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Enviar recado rápido"
+              aria-label="Enviar recado rápido"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("hub:recado-send"))
+              }
+            >
+              <MessageSquare className="w-5 h-5" />
+            </Button>
             <CalculatorButton />
             <div className="hidden md:flex items-center gap-1">
               <ThemeToggle />
@@ -616,6 +629,13 @@ function Hub({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
                     👤 Meus dados
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      window.dispatchEvent(new CustomEvent("hub:recado-send"))
+                    }
+                  >
+                    💬 Recado rápido
                   </DropdownMenuItem>
                   <ThemeMenuItem />
                   <CalculatorMenuItem />
@@ -744,6 +764,7 @@ function Hub({
         onClose={() => setProfileOpen(false)}
         onSaved={() => setProfileVersion((v) => v + 1)}
       />
+      <RecadosHost />
     </div>
   );
 }
