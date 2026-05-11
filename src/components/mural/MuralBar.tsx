@@ -91,6 +91,7 @@ export function MuralBar() {
         open={allOpen}
         onClose={() => setAllOpen(false)}
         items={items}
+        onChanged={reload}
       />
     </>
   );
