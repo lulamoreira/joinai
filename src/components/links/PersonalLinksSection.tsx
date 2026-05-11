@@ -113,7 +113,7 @@ export function PersonalLinksSection() {
   );
 }
 
-function PersonalLinkDialog({
+export function PersonalLinkDialog({
   open,
   editing,
   onClose,

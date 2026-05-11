@@ -35,7 +35,8 @@ import { useAgenda } from "@/components/agenda/useAgenda";
 import { useCalendarMode } from "@/components/agenda/useCalendarMode";
 import { MuralBar } from "@/components/mural/MuralBar";
 import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
-import { PersonalLinksSection } from "@/components/links/PersonalLinksSection";
+import { PersonalLinkDialog } from "@/components/links/PersonalLinksSection";
+import { usePersonalLinks, type PersonalLink } from "@/components/links/usePersonalLinks";
 import { useCompanyName } from "@/lib/useCompanyName";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
@@ -540,6 +541,11 @@ function Hub({
   const showMural = visibility.permitir_mural && visibility.mostrar_mural;
   const showLinks = visibility.permitir_links && visibility.mostrar_links;
 
+  const { items: personalLinks, reload: reloadPersonal } = usePersonalLinks();
+  const [personalDialogOpen, setPersonalDialogOpen] = useState(false);
+  const [editingPersonal, setEditingPersonal] = useState<PersonalLink | null>(null);
+  const [deletePersonalId, setDeletePersonalId] = useState<string | null>(null);
+
   async function load() {
     const { data, error } = await supabase
       .from("apps")
@@ -581,12 +587,27 @@ function Hub({
   const categories = useMemo(() => {
     const set = new Set<string>();
     apps.forEach((a) => set.add(a.category));
-    return ["Todos", ...Array.from(set)];
-  }, [apps]);
+    const cats = ["Todos", ...Array.from(set)];
+    if (personalLinks.length > 0 && !cats.includes("Pessoal")) cats.push("Pessoal");
+    return cats;
+  }, [apps, personalLinks]);
 
   const filtered = useMemo(
-    () => (activeCategory === "Todos" ? apps : apps.filter((a) => a.category === activeCategory)),
+    () =>
+      activeCategory === "Todos"
+        ? apps
+        : activeCategory === "Pessoal"
+          ? []
+          : apps.filter((a) => a.category === activeCategory),
     [apps, activeCategory],
+  );
+
+  const filteredPersonal = useMemo(
+    () =>
+      activeCategory === "Todos" || activeCategory === "Pessoal"
+        ? personalLinks
+        : [],
+    [personalLinks, activeCategory],
   );
 
   async function handleDelete() {
@@ -770,7 +791,6 @@ function Hub({
         {showAgenda && <AgendaSection />}
         {showMural && <MuralBar />}
         {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
-        <PersonalLinksSection />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -787,7 +807,7 @@ function Hub({
           ))}
         </div>
 
-        {filtered.length === 0 ? (
+        {filtered.length === 0 && filteredPersonal.length === 0 && !email ? (
           <div className="text-center py-20 text-muted-foreground">
             {adminActive
               ? "Nenhum app por aqui ainda. Clique em + para adicionar."
@@ -800,6 +820,23 @@ function Hub({
             onEdit={setEditing}
             onDelete={setDeleteId}
             canManage={adminActive}
+            extras={
+              <>
+                {filteredPersonal.map((l) => (
+                  <PersonalCard
+                    key={l.id}
+                    link={l}
+                    onEdit={(p) => { setEditingPersonal(p); setPersonalDialogOpen(true); }}
+                    onDelete={(id) => setDeletePersonalId(id)}
+                  />
+                ))}
+                {email && (
+                  <AddPersonalCardTile
+                    onClick={() => { setEditingPersonal(null); setPersonalDialogOpen(true); }}
+                  />
+                )}
+              </>
+            }
           />
         )}
       </main>
@@ -866,6 +903,36 @@ function Hub({
         onSaved={() => setProfileVersion((v) => v + 1)}
       />
       <RecadosHost />
+
+      <PersonalLinkDialog
+        open={personalDialogOpen}
+        editing={editingPersonal}
+        onClose={() => { setPersonalDialogOpen(false); setEditingPersonal(null); }}
+        onSaved={() => { setPersonalDialogOpen(false); setEditingPersonal(null); reloadPersonal(); }}
+      />
+
+      <AlertDialog open={!!deletePersonalId} onOpenChange={(o) => !o && setDeletePersonalId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir card pessoal?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!deletePersonalId) return;
+                const { error } = await supabase.from("personal_links").delete().eq("id", deletePersonalId);
+                if (error) toast.error(error.message);
+                else { toast.success("Card excluído"); reloadPersonal(); }
+                setDeletePersonalId(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -1016,12 +1083,14 @@ function SortableGrid({
   onEdit,
   onDelete,
   canManage,
+  extras,
 }: {
   items: App[];
   onReorder: (items: App[]) => void;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
   canManage: boolean;
+  extras?: React.ReactNode;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -1051,6 +1120,7 @@ function SortableGrid({
               canManage={canManage}
             />
           ))}
+          {extras}
         </div>
       </SortableContext>
     </DndContext>
@@ -1127,6 +1197,64 @@ function SortableCard({
         )}
       </div>
     </Card>
+  );
+}
+
+function PersonalCard({
+  link,
+  onEdit,
+  onDelete,
+}: {
+  link: PersonalLink;
+  onEdit: (link: PersonalLink) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <Card className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors relative">
+      <div className="flex items-start justify-between">
+        <div className="text-4xl leading-none">
+          <AppIcon url={link.url} emoji={link.icone_emoji} />
+        </div>
+        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/15">
+          ⭐ Pessoal
+        </Badge>
+      </div>
+      <div className="space-y-1">
+        <h3 className="font-semibold">{link.nome}</h3>
+        {link.descricao && (
+          <p className="text-sm text-muted-foreground line-clamp-2">{link.descricao}</p>
+        )}
+      </div>
+      <div className="flex items-center gap-2 mt-auto pt-2">
+        <Button
+          className="flex-1"
+          onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
+        >
+          Abrir
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => onEdit(link)} aria-label="Editar">
+          ✏️
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => onDelete(link.id)} aria-label="Excluir">
+          🗑️
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function AddPersonalCardTile({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-xl border-2 border-dashed border-border hover:border-primary hover:bg-accent/50 transition-colors flex flex-col items-center justify-center gap-2 p-5 min-h-[200px] text-muted-foreground hover:text-foreground"
+      aria-label="Adicionar card pessoal"
+    >
+      <span className="text-5xl leading-none">+</span>
+      <span className="text-sm font-medium">Novo card pessoal</span>
+      <span className="text-xs">só você verá</span>
+    </button>
   );
 }
 
