@@ -1,12 +1,24 @@
+export type Recorrencia = {
+  tipo: "diario" | "semanal" | "mensal";
+  dias_semana: number[];
+  fim_tipo: "semanas" | "meses" | "data";
+  fim_valor: number;
+  fim_data: string | null;
+};
+
 export type Compromisso = {
   id: string;
   titulo: string;
   descricao: string | null;
   data_hora: string;
+  data_hora_fim: string | null;
   participantes: string[];
   todos: boolean;
   criado_por: string;
   created_at: string;
+  dia_inteiro: boolean;
+  recorrencia: Recorrencia | null;
+  recorrencia_grupo: string | null;
 };
 
 export const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -41,10 +53,20 @@ export function generate15Days(start: Date = new Date()): Date[] {
 export function groupByDay(items: Compromisso[]): Map<string, Compromisso[]> {
   const map = new Map<string, Compromisso[]>();
   for (const c of items) {
-    const key = ymd(new Date(c.data_hora));
-    const arr = map.get(key) ?? [];
-    arr.push(c);
-    map.set(key, arr);
+    const start = startOfDay(new Date(c.data_hora));
+    const end = c.data_hora_fim
+      ? startOfDay(new Date(c.data_hora_fim))
+      : start;
+    let cursor = new Date(start);
+    // Cap span to avoid runaway loops
+    let safety = 366;
+    while (cursor.getTime() <= end.getTime() && safety-- > 0) {
+      const key = ymd(cursor);
+      const arr = map.get(key) ?? [];
+      arr.push(c);
+      map.set(key, arr);
+      cursor = addDays(cursor, 1);
+    }
   }
   for (const arr of map.values()) {
     arr.sort((a, b) => a.data_hora.localeCompare(b.data_hora));
@@ -99,4 +121,124 @@ export function combineDateTime(date: string, time: string): string {
   const [hh, mm] = time.split(":").map(Number);
   const local = new Date(y, (m ?? 1) - 1, d ?? 1, hh ?? 0, mm ?? 0, 0, 0);
   return local.toISOString();
+}
+
+export function formatDateBR(iso: string): string {
+  const d = new Date(iso);
+  const day = String(d.getDate()).padStart(2, "0");
+  const mo = MONTHS_SHORT[d.getMonth()];
+  return `${day} ${mo}`;
+}
+
+export function formatRangeBR(c: Compromisso): string {
+  const start = new Date(c.data_hora);
+  const startDay = formatDateBR(c.data_hora);
+  if (!c.data_hora_fim) {
+    if (c.dia_inteiro) return `${startDay} · Dia inteiro`;
+    return `${startDay} ${formatTimeBR(c.data_hora)}`;
+  }
+  const end = new Date(c.data_hora_fim);
+  const sameDay =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate();
+  if (c.dia_inteiro) {
+    return sameDay
+      ? `${startDay} · Dia inteiro`
+      : `${startDay} → ${formatDateBR(c.data_hora_fim)} · Dia inteiro`;
+  }
+  if (sameDay) {
+    return `${startDay} ${formatTimeBR(c.data_hora)} → ${formatTimeBR(c.data_hora_fim)}`;
+  }
+  return `${startDay} ${formatTimeBR(c.data_hora)} → ${formatDateBR(c.data_hora_fim)} ${formatTimeBR(c.data_hora_fim)}`;
+}
+
+/**
+ * Expand a recurrence config into a list of [startISO, endISO|null] pairs.
+ * Caller provides initial start/end (already combined ISO) used as the first occurrence.
+ */
+export function expandRecurrence(params: {
+  startDate: string; // YYYY-MM-DD
+  startTime: string | null; // HH:MM or null
+  endDate: string | null; // YYYY-MM-DD or null (per-occurrence end same date if null)
+  endTime: string | null;
+  rec: Recorrencia;
+}): { start: string; end: string | null }[] {
+  const { startDate, startTime, endDate, endTime, rec } = params;
+  const occurrences: { start: string; end: string | null }[] = [];
+
+  const baseStart = parseLocalDate(startDate);
+  const buildPair = (occStart: Date) => {
+    const sIso = combineDateTime(
+      ymd(occStart),
+      startTime ?? "00:00",
+    );
+    let eIso: string | null = null;
+    if (endDate) {
+      // shift end by same delta as occurrence shift
+      const deltaDays = Math.round(
+        (occStart.getTime() - baseStart.getTime()) / (1000 * 60 * 60 * 24),
+      );
+      const eDate = parseLocalDate(endDate);
+      eDate.setDate(eDate.getDate() + deltaDays);
+      eIso = combineDateTime(ymd(eDate), endTime ?? startTime ?? "23:59");
+    } else if (endTime) {
+      eIso = combineDateTime(ymd(occStart), endTime);
+    }
+    return { start: sIso, end: eIso };
+  };
+
+  // Determine cutoff
+  const cutoff = computeRecurrenceCutoff(baseStart, rec);
+
+  if (rec.tipo === "diario") {
+    let cur = new Date(baseStart);
+    let safety = 800;
+    while (cur.getTime() <= cutoff.getTime() && safety-- > 0) {
+      occurrences.push(buildPair(cur));
+      cur = addDays(cur, 1);
+    }
+  } else if (rec.tipo === "semanal") {
+    const days = rec.dias_semana.length
+      ? rec.dias_semana
+      : [baseStart.getDay()];
+    let cur = new Date(baseStart);
+    let safety = 800;
+    while (cur.getTime() <= cutoff.getTime() && safety-- > 0) {
+      if (days.includes(cur.getDay()) && cur.getTime() >= baseStart.getTime()) {
+        occurrences.push(buildPair(cur));
+      }
+      cur = addDays(cur, 1);
+    }
+  } else if (rec.tipo === "mensal") {
+    let cur = new Date(baseStart);
+    let safety = 60;
+    while (cur.getTime() <= cutoff.getTime() && safety-- > 0) {
+      occurrences.push(buildPair(cur));
+      const next = new Date(cur);
+      next.setMonth(next.getMonth() + 1);
+      cur = next;
+    }
+  }
+  return occurrences;
+}
+
+function parseLocalDate(date: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, (m ?? 1) - 1, d ?? 1, 0, 0, 0, 0);
+}
+
+function computeRecurrenceCutoff(start: Date, rec: Recorrencia): Date {
+  if (rec.fim_tipo === "data" && rec.fim_data) {
+    return parseLocalDate(rec.fim_data);
+  }
+  if (rec.fim_tipo === "semanas") {
+    return addDays(start, Math.max(1, rec.fim_valor) * 7);
+  }
+  if (rec.fim_tipo === "meses") {
+    const e = new Date(start);
+    e.setMonth(e.getMonth() + Math.max(1, rec.fim_valor));
+    return e;
+  }
+  return addDays(start, 28);
 }

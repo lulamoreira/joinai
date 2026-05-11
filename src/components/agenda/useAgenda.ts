@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Compromisso } from "./utils";
 
+export type CreateInput = Omit<Compromisso, "id" | "created_at" | "criado_por">;
+
 export function useAgenda() {
   const [items, setItems] = useState<Compromisso[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,19 +77,25 @@ export function useAgenda() {
   }, [load]);
 
   const createCompromisso = useCallback(
-    async (input: Omit<Compromisso, "id" | "created_at" | "criado_por">) => {
+    async (rows: CreateInput | CreateInput[]) => {
       if (!currentEmail) {
         toast.error("Sessão expirada");
         return false;
       }
+      const list = Array.isArray(rows) ? rows : [rows];
+      if (list.length === 0) return false;
       const { error } = await supabase
         .from("compromissos")
-        .insert({ ...input, criado_por: currentEmail });
+        .insert(list.map((r) => ({ ...r, criado_por: currentEmail })));
       if (error) {
         toast.error(`Erro ao criar: ${error.message}`);
         return false;
       }
-      toast.success("Compromisso criado");
+      toast.success(
+        list.length > 1
+          ? `${list.length} compromissos criados`
+          : "Compromisso criado",
+      );
       return true;
     },
     [currentEmail],
@@ -119,6 +127,19 @@ export function useAgenda() {
     return true;
   }, []);
 
+  const deleteSeries = useCallback(async (grupo: string) => {
+    const { error } = await supabase
+      .from("compromissos")
+      .delete()
+      .eq("recorrencia_grupo", grupo);
+    if (error) {
+      toast.error(`Erro ao excluir série: ${error.message}`);
+      return false;
+    }
+    toast.success("Série excluída");
+    return true;
+  }, []);
+
   return {
     items,
     loading,
@@ -127,5 +148,6 @@ export function useAgenda() {
     createCompromisso,
     updateCompromisso,
     deleteCompromisso,
+    deleteSeries,
   };
 }

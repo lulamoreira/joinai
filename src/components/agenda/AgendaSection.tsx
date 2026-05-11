@@ -1,10 +1,21 @@
 import { useState } from "react";
 import { DayStrip } from "./DayStrip";
-import { AppointmentDialog } from "./AppointmentDialog";
+import { AppointmentDialog, type AppointmentSavePayload } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
 import { MonthCalendarDialog } from "./MonthCalendarDialog";
 import { useAgenda } from "./useAgenda";
 import type { Compromisso } from "./utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 
 export function AgendaSection() {
   const {
@@ -13,6 +24,7 @@ export function AgendaSection() {
     createCompromisso,
     updateCompromisso,
     deleteCompromisso,
+    deleteSeries,
   } = useAgenda();
 
   const [appointmentOpen, setAppointmentOpen] = useState(false);
@@ -20,6 +32,7 @@ export function AgendaSection() {
   const [editing, setEditing] = useState<Compromisso | null>(null);
   const [nextOpen, setNextOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Compromisso | null>(null);
 
   function openCreate(date: Date | null) {
     setEditing(null);
@@ -35,22 +48,35 @@ export function AgendaSection() {
     setCalOpen(false);
   }
 
-  async function handleDelete(c: Compromisso) {
-    if (!confirm(`Excluir "${c.titulo}"?`)) return;
-    await deleteCompromisso(c.id);
+  function handleDelete(c: Compromisso) {
+    setDeleteTarget(c);
   }
 
-  async function handleSave(input: {
-    titulo: string;
-    descricao: string | null;
-    data_hora: string;
-    participantes: string[];
-    todos: boolean;
-  }) {
+  async function handleSave(payload: AppointmentSavePayload) {
     if (editing) {
-      return await updateCompromisso(editing.id, input);
+      const occ = payload.occurrences[0];
+      return await updateCompromisso(editing.id, {
+        titulo: payload.titulo,
+        descricao: payload.descricao,
+        participantes: payload.participantes,
+        todos: payload.todos,
+        dia_inteiro: payload.dia_inteiro,
+        data_hora: occ.data_hora,
+        data_hora_fim: occ.data_hora_fim,
+      });
     }
-    return await createCompromisso(input);
+    const rows = payload.occurrences.map((o) => ({
+      titulo: payload.titulo,
+      descricao: payload.descricao,
+      participantes: payload.participantes,
+      todos: payload.todos,
+      dia_inteiro: payload.dia_inteiro,
+      data_hora: o.data_hora,
+      data_hora_fim: o.data_hora_fim,
+      recorrencia: payload.recorrencia,
+      recorrencia_grupo: payload.recorrencia_grupo,
+    }));
+    return await createCompromisso(rows);
   }
 
   return (
@@ -87,6 +113,47 @@ export function AgendaSection() {
         onEdit={openEdit}
         onDelete={handleDelete}
       />
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(v) => !v && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir compromisso</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget?.recorrencia_grupo
+                ? "Este compromisso faz parte de uma série. O que deseja excluir?"
+                : `Excluir "${deleteTarget?.titulo}"?`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-wrap gap-2">
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            {deleteTarget?.recorrencia_grupo && (
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  if (deleteTarget?.recorrencia_grupo) {
+                    await deleteSeries(deleteTarget.recorrencia_grupo);
+                  }
+                  setDeleteTarget(null);
+                }}
+              >
+                Excluir toda a série
+              </Button>
+            )}
+            <AlertDialogAction
+              onClick={async () => {
+                if (deleteTarget) await deleteCompromisso(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+            >
+              {deleteTarget?.recorrencia_grupo
+                ? "Só este"
+                : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

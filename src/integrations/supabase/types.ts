@@ -55,9 +55,13 @@ export type Database = {
           created_at: string
           criado_por: string
           data_hora: string
+          data_hora_fim: string | null
           descricao: string | null
+          dia_inteiro: boolean
           id: string
           participantes: string[]
+          recorrencia: Json | null
+          recorrencia_grupo: string | null
           titulo: string
           todos: boolean
         }
@@ -65,9 +69,13 @@ export type Database = {
           created_at?: string
           criado_por: string
           data_hora: string
+          data_hora_fim?: string | null
           descricao?: string | null
+          dia_inteiro?: boolean
           id?: string
           participantes?: string[]
+          recorrencia?: Json | null
+          recorrencia_grupo?: string | null
           titulo: string
           todos?: boolean
         }
@@ -75,9 +83,13 @@ export type Database = {
           created_at?: string
           criado_por?: string
           data_hora?: string
+          data_hora_fim?: string | null
           descricao?: string | null
+          dia_inteiro?: boolean
           id?: string
           participantes?: string[]
+          recorrencia?: Json | null
+          recorrencia_grupo?: string | null
           titulo?: string
           todos?: boolean
         }

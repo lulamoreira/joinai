@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { formatDateTimeBR, isUserConcerned, type Compromisso } from "./utils";
+import { formatRangeBR, isUserConcerned, type Compromisso } from "./utils";
 
 type Props = {
   open: boolean;
@@ -57,9 +57,12 @@ export function NextTenDialog({
                   className="border border-border rounded-md p-3 bg-card"
                 >
                   <div className="text-xs text-muted-foreground">
-                    {formatDateTimeBR(c.data_hora)}
+                    {formatRangeBR(c)}
                   </div>
-                  <div className="font-semibold">{c.titulo}</div>
+                  <div className="font-semibold flex items-center gap-1">
+                    {c.recorrencia_grupo && <span title="Recorrente">🔁</span>}
+                    {c.titulo}
+                  </div>
                   <div className="text-xs text-muted-foreground mt-1">
                     {c.todos
                       ? "Todos"
