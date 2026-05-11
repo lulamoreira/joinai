@@ -35,6 +35,8 @@ import { useAgenda } from "@/components/agenda/useAgenda";
 import { useCalendarMode } from "@/components/agenda/useCalendarMode";
 import { MuralBar } from "@/components/mural/MuralBar";
 import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
+import { PersonalLinksSection } from "@/components/links/PersonalLinksSection";
+import { useCompanyName } from "@/lib/useCompanyName";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
