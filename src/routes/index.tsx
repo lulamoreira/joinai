@@ -727,6 +727,7 @@ function Hub({
         {showAgenda && <AgendaSection />}
         {showMural && <MuralBar />}
         {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
+        {showLinks && <PersonalLinksSection />}
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
