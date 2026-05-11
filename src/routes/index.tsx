@@ -1677,16 +1677,20 @@ function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number 
   const [now, setNow] = useState(() => new Date());
   const { user } = useAuth();
   const [firstName, setFirstName] = useState<string>("");
+  const [birthday, setBirthday] = useState<string | null>(null);
   useEffect(() => {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("full_name")
+      .select("full_name, data_nascimento, exibir_aniversario")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
         const fn = (data?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
         setFirstName(fn);
+        setBirthday(
+          data?.exibir_aniversario === false ? null : data?.data_nascimento ?? null,
+        );
       });
   }, [user, reloadKey]);
   useEffect(() => {
@@ -1716,6 +1720,9 @@ function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number 
           {saudacao}
           {firstName ? `, ${firstName}` : ""}
         </span>
+        {isBirthdayToday(birthday) && (
+          <span title="Feliz aniversário!" className="text-xl">🎂</span>
+        )}
         <span className="text-xs">·</span>
         <span className="text-xs">{email}</span>
       </p>
