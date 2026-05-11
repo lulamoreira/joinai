@@ -19,6 +19,11 @@ import {
   daysUntilBirthday,
   formatBirthdayBR,
 } from "@/components/team/status";
+import {
+  formatRelative,
+  useComunicados,
+} from "@/components/mural/useComunicados";
+import { isUnread, useComunicadosRead } from "@/components/mural/useComunicadosRead";
 
 type Props = {
   items: Compromisso[];
@@ -28,6 +33,8 @@ type Props = {
 export function NotificationBell({ items, currentEmail }: Props) {
   const { dias, save } = useNotificationConfig(currentEmail);
   const { members } = useTeamPresence();
+  const { items: comunicados } = useComunicados();
+  const { lastReadAt } = useComunicadosRead(currentEmail);
   const [now, setNow] = useState<number>(() => Date.now());
   const [configOpen, setConfigOpen] = useState(false);
 
@@ -60,7 +67,16 @@ export function NotificationBell({ items, currentEmail }: Props) {
       .sort((a, b) => a.days - b.days);
   }, [members, currentEmail, dias]);
 
-  const count = upcoming.length + birthdays.length;
+  const unreadComunicados = useMemo(() => {
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return comunicados.filter(
+      (c) =>
+        isUnread(c.created_at, lastReadAt) &&
+        new Date(c.created_at).getTime() >= sevenDaysAgo,
+    );
+  }, [comunicados, lastReadAt]);
+
+  const count = upcoming.length + birthdays.length + unreadComunicados.length;
 
   return (
     <>
@@ -85,7 +101,9 @@ export function NotificationBell({ items, currentEmail }: Props) {
             <div className="font-semibold text-sm">Próximos {dias} dias</div>
           </div>
           <div className="max-h-80 overflow-y-auto">
-            {upcoming.length === 0 && birthdays.length === 0 ? (
+            {upcoming.length === 0 &&
+            birthdays.length === 0 &&
+            unreadComunicados.length === 0 ? (
               <p className="p-4 text-xs text-muted-foreground text-center">
                 Nenhum compromisso ou aniversário no período.
               </p>
@@ -120,6 +138,19 @@ export function NotificationBell({ items, currentEmail }: Props) {
                         : c.participantes.length
                           ? c.participantes.join(", ")
                           : "—"}
+                    </div>
+                  </li>
+                ))}
+                {unreadComunicados.length > 0 && (
+                  <li className="px-3 py-1.5 bg-muted/40 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                    📌 Comunicados recentes
+                  </li>
+                )}
+                {unreadComunicados.map((c) => (
+                  <li key={`com-${c.id}`} className="p-3">
+                    <div className="font-medium text-sm">{c.titulo}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {c.criado_por} · {formatRelative(c.created_at)}
                     </div>
                   </li>
                 ))}

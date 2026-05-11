@@ -31,7 +31,7 @@ import { toast } from "sonner";
 import { AgendaSection } from "@/components/agenda/AgendaSection";
 import { NotificationBell } from "@/components/agenda/NotificationBell";
 import { useAgenda } from "@/components/agenda/useAgenda";
-import { MuralSection } from "@/components/mural/MuralSection";
+import { MuralBar } from "@/components/mural/MuralBar";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 
@@ -603,7 +603,7 @@ function Hub({
 
       <main className="container mx-auto px-4 py-8 space-y-6">
         <AgendaSection />
-        <MuralSection isAdmin={isAdmin} />
+        <MuralBar />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
