@@ -1840,6 +1840,23 @@ function MyProfileDialog({
                 placeholder="(11) 99999-9999"
               />
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-birth">Data de nascimento</Label>
+              <Input
+                id="my-birth"
+                type="date"
+                value={dataNascimento}
+                onChange={(e) => setDataNascimento(e.target.value)}
+              />
+              <label className="flex items-center gap-2 text-xs text-muted-foreground pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={exibirAniversario}
+                  onChange={(e) => setExibirAniversario(e.target.checked)}
+                />
+                Exibir aniversário para a equipe
+              </label>
+            </div>
           </div>
         )}
         <DialogFooter>
