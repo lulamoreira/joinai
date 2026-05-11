@@ -608,7 +608,7 @@ function Hub({
         >
           <h1 className="text-base sm:text-xl font-bold flex items-center gap-2 min-w-0">
             <span aria-hidden>🚀</span>
-            <span className="truncate">Hub Produção</span>
+            <span className="truncate"><CompanyHubTitle /></span>
           </h1>
           <div className="flex items-center gap-1">
             <UserStatusBadge />
