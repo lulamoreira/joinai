@@ -95,6 +95,33 @@ export type Database = {
         }
         Relationships: []
       }
+      comunicados: {
+        Row: {
+          conteudo: string
+          created_at: string
+          criado_por: string
+          fixado: boolean
+          id: string
+          titulo: string
+        }
+        Insert: {
+          conteudo: string
+          created_at?: string
+          criado_por: string
+          fixado?: boolean
+          id?: string
+          titulo: string
+        }
+        Update: {
+          conteudo?: string
+          created_at?: string
+          criado_por?: string
+          fixado?: boolean
+          id?: string
+          titulo?: string
+        }
+        Relationships: []
+      }
       invite_redemptions: {
         Row: {
           email: string
@@ -215,35 +242,47 @@ export type Database = {
         Row: {
           access_mode: Database["public"]["Enums"]["access_mode"]
           created_at: string
+          data_nascimento: string | null
           email: string
+          exibir_aniversario: boolean
           full_name: string | null
           id: string
           phone: string | null
           status: Database["public"]["Enums"]["profile_status"]
+          status_updated_at: string
           updated_at: string
           user_id: string
+          user_status: string
         }
         Insert: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           created_at?: string
+          data_nascimento?: string | null
           email: string
+          exibir_aniversario?: boolean
           full_name?: string | null
           id?: string
           phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
+          status_updated_at?: string
           updated_at?: string
           user_id: string
+          user_status?: string
         }
         Update: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           created_at?: string
+          data_nascimento?: string | null
           email?: string
+          exibir_aniversario?: boolean
           full_name?: string | null
           id?: string
           phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
+          status_updated_at?: string
           updated_at?: string
           user_id?: string
+          user_status?: string
         }
         Relationships: []
       }
