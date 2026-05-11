@@ -24,6 +24,7 @@ import {
   useComunicados,
 } from "@/components/mural/useComunicados";
 import { isUnread, useComunicadosRead } from "@/components/mural/useComunicadosRead";
+import { useRecados } from "@/components/recados/useRecados";
 
 type Props = {
   items: Compromisso[];
@@ -35,6 +36,7 @@ export function NotificationBell({ items, currentEmail }: Props) {
   const { members } = useTeamPresence();
   const { items: comunicados } = useComunicados();
   const { lastReadAt } = useComunicadosRead(currentEmail);
+  const { items: recados } = useRecados();
   const [now, setNow] = useState<number>(() => Date.now());
   const [configOpen, setConfigOpen] = useState(false);
 
@@ -76,7 +78,16 @@ export function NotificationBell({ items, currentEmail }: Props) {
     );
   }, [comunicados, lastReadAt]);
 
-  const count = upcoming.length + birthdays.length + unreadComunicados.length;
+  const unreadRecados = useMemo(
+    () => recados.filter((r) => !r.lido_em),
+    [recados],
+  );
+
+  const count =
+    upcoming.length +
+    birthdays.length +
+    unreadComunicados.length +
+    unreadRecados.length;
 
   return (
     <>
@@ -103,12 +114,38 @@ export function NotificationBell({ items, currentEmail }: Props) {
           <div className="max-h-80 overflow-y-auto">
             {upcoming.length === 0 &&
             birthdays.length === 0 &&
-            unreadComunicados.length === 0 ? (
+            unreadComunicados.length === 0 &&
+            unreadRecados.length === 0 ? (
               <p className="p-4 text-xs text-muted-foreground text-center">
                 Nenhum compromisso ou aniversário no período.
               </p>
             ) : (
               <ul className="divide-y divide-border">
+                {unreadRecados.length > 0 && (
+                  <li className="px-3 py-1.5 bg-destructive/10 text-[11px] font-semibold text-destructive uppercase tracking-wide">
+                    💬 Recados não lidos
+                  </li>
+                )}
+                {unreadRecados.map((r) => (
+                  <li
+                    key={`rec-${r.id}`}
+                    className="p-3 bg-destructive/5 hover:bg-destructive/10 cursor-pointer"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("hub:recado-open", {
+                          detail: { id: r.id },
+                        }),
+                      )
+                    }
+                  >
+                    <div className="font-medium text-sm">
+                      {r.de_nome ?? r.de_email}
+                    </div>
+                    <div className="text-xs text-muted-foreground line-clamp-2">
+                      {r.conteudo}
+                    </div>
+                  </li>
+                ))}
                 {birthdays.map((b) => {
                   const nome = b.member.full_name?.trim() || b.member.email;
                   const dataFmt = formatBirthdayBR(b.member.data_nascimento!);
