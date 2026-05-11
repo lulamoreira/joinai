@@ -7,6 +7,7 @@ import {
   ymd,
   WEEKDAYS_SHORT,
   MONTHS_SHORT,
+  getFeriado,
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
@@ -90,6 +91,7 @@ export function DayStrip({
           const dow = d.getDay();
           const isWeekend = dow === 0 || dow === 6;
           const hasItems = list.length > 0;
+          const feriado = getFeriado(key);
 
           const base =
             "snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors";
@@ -100,6 +102,9 @@ export function DayStrip({
           } else if (isWeekend) {
             stateClasses =
               "bg-accent text-accent-foreground border-accent hover:border-primary/40";
+          } else if (feriado) {
+            stateClasses =
+              "bg-muted border-border hover:border-primary/40";
           } else if (hasItems) {
             stateClasses =
               "bg-primary/15 border-primary/60 hover:border-primary";
@@ -110,6 +115,7 @@ export function DayStrip({
               key={key}
               className={`${base} ${stateClasses}`}
               onClick={() => onSelectDay(d)}
+              title={feriado ?? undefined}
             >
               <div
                 className={`text-[10px] uppercase ${
@@ -132,6 +138,14 @@ export function DayStrip({
               >
                 {d.getDate()}
               </div>
+              {feriado && (
+                <div
+                  className="text-[9px] leading-tight truncate text-muted-foreground"
+                  title={feriado}
+                >
+                  🇧🇷 {feriado}
+                </div>
+              )}
               <div className="flex items-center gap-1 h-3 mt-1">
                 {list.slice(0, 3).map((c) => (
                   <span
