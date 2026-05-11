@@ -541,6 +541,11 @@ function Hub({
   const showMural = visibility.permitir_mural && visibility.mostrar_mural;
   const showLinks = visibility.permitir_links && visibility.mostrar_links;
 
+  const { items: personalLinks, reload: reloadPersonal } = usePersonalLinks();
+  const [personalDialogOpen, setPersonalDialogOpen] = useState(false);
+  const [editingPersonal, setEditingPersonal] = useState<PersonalLink | null>(null);
+  const [deletePersonalId, setDeletePersonalId] = useState<string | null>(null);
+
   async function load() {
     const { data, error } = await supabase
       .from("apps")
@@ -582,12 +587,27 @@ function Hub({
   const categories = useMemo(() => {
     const set = new Set<string>();
     apps.forEach((a) => set.add(a.category));
-    return ["Todos", ...Array.from(set)];
-  }, [apps]);
+    const cats = ["Todos", ...Array.from(set)];
+    if (personalLinks.length > 0 && !cats.includes("Pessoal")) cats.push("Pessoal");
+    return cats;
+  }, [apps, personalLinks]);
 
   const filtered = useMemo(
-    () => (activeCategory === "Todos" ? apps : apps.filter((a) => a.category === activeCategory)),
+    () =>
+      activeCategory === "Todos"
+        ? apps
+        : activeCategory === "Pessoal"
+          ? []
+          : apps.filter((a) => a.category === activeCategory),
     [apps, activeCategory],
+  );
+
+  const filteredPersonal = useMemo(
+    () =>
+      activeCategory === "Todos" || activeCategory === "Pessoal"
+        ? personalLinks
+        : [],
+    [personalLinks, activeCategory],
   );
 
   async function handleDelete() {
@@ -788,7 +808,7 @@ function Hub({
           ))}
         </div>
 
-        {filtered.length === 0 ? (
+        {filtered.length === 0 && filteredPersonal.length === 0 && !user ? (
           <div className="text-center py-20 text-muted-foreground">
             {adminActive
               ? "Nenhum app por aqui ainda. Clique em + para adicionar."
@@ -801,6 +821,23 @@ function Hub({
             onEdit={setEditing}
             onDelete={setDeleteId}
             canManage={adminActive}
+            extras={
+              <>
+                {filteredPersonal.map((l) => (
+                  <PersonalCard
+                    key={l.id}
+                    link={l}
+                    onEdit={(p) => { setEditingPersonal(p); setPersonalDialogOpen(true); }}
+                    onDelete={(id) => setDeletePersonalId(id)}
+                  />
+                ))}
+                {user && (
+                  <AddPersonalCardTile
+                    onClick={() => { setEditingPersonal(null); setPersonalDialogOpen(true); }}
+                  />
+                )}
+              </>
+            }
           />
         )}
       </main>
@@ -867,6 +904,36 @@ function Hub({
         onSaved={() => setProfileVersion((v) => v + 1)}
       />
       <RecadosHost />
+
+      <PersonalLinkDialog
+        open={personalDialogOpen}
+        editing={editingPersonal}
+        onClose={() => { setPersonalDialogOpen(false); setEditingPersonal(null); }}
+        onSaved={() => { setPersonalDialogOpen(false); setEditingPersonal(null); reloadPersonal(); }}
+      />
+
+      <AlertDialog open={!!deletePersonalId} onOpenChange={(o) => !o && setDeletePersonalId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir card pessoal?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!deletePersonalId) return;
+                const { error } = await supabase.from("personal_links").delete().eq("id", deletePersonalId);
+                if (error) toast.error(error.message);
+                else { toast.success("Card excluído"); reloadPersonal(); }
+                setDeletePersonalId(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
