@@ -50,6 +50,11 @@ function HeaderNotificationBell() {
   return <NotificationBell items={items} currentEmail={currentEmail} />;
 }
 
+function CompanyHubTitle() {
+  const { name } = useCompanyName();
+  return <>{name ? `Hub ${name}` : "Hub"}</>;
+}
+
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
 function formatPhoneBR(value: string): string {
   const d = value.replace(/\D/g, "").slice(0, 11);
