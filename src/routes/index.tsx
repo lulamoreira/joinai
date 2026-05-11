@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { AgendaSection } from "@/components/agenda/AgendaSection";
 import { NotificationBell } from "@/components/agenda/NotificationBell";
 import { useAgenda } from "@/components/agenda/useAgenda";
+import { useCalendarMode } from "@/components/agenda/useCalendarMode";
 import { MuralBar } from "@/components/mural/MuralBar";
 import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
