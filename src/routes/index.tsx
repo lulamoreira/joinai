@@ -679,104 +679,52 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Enviar recado rápido"
-              aria-label="Enviar recado rápido"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("hub:recado-send"))
-              }
-            >
-              <MessageSquare className="w-5 h-5" />
-            </Button>
-            <CalculatorButton />
-            <div className="hidden md:flex items-center gap-1">
-              <ThemeToggle />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setProfileOpen(true)}
-                title="Editar meus dados"
-              >
-                👤 <span className="ml-1">Meus dados</span>
-              </Button>
-              {isAdmin && (
-                <Button
-                  variant={previewUser ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setPreviewUser((v) => !v)}
-                  title="Ver como um usuário comum veria a tela"
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Menu">
+                  <MoreVertical className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+                  👤 Meus dados
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    window.dispatchEvent(new CustomEvent("hub:recado-send"))
+                  }
                 >
-                  {previewUser ? "👁️ Sair do preview" : "👁️ Preview"}
-                </Button>
-              )}
-              {adminActive && (
-                <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
-                  👥 Usuários
-                </Button>
-              )}
-              {adminActive && (
-                <Button variant="ghost" size="sm" onClick={() => setBulkEditOpen(true)}>
-                  ✏️ Editar apps
-                </Button>
-              )}
-              {adminActive && (
-                <Button variant="ghost" size="sm" onClick={() => setCompanyOpen(true)} title="Nome da empresa">
-                  🏢 Empresa
-                </Button>
-              )}
-              <Button variant="ghost" size="sm" onClick={onLogout}>
-                Sair
-              </Button>
-            </div>
-            <div className="md:hidden">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label="Menu">
-                    <MoreVertical className="w-5 h-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
-                    👤 Meus dados
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() =>
-                      window.dispatchEvent(new CustomEvent("hub:recado-send"))
-                    }
-                  >
-                    💬 Recado rápido
-                  </DropdownMenuItem>
-                  <ThemeMenuItem />
-                  <CalculatorMenuItem />
-                  {isAdmin && (
+                  💬 Recado rápido
+                </DropdownMenuItem>
+                <ThemeMenuItem />
+                <CalculatorMenuItem />
+                <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
+                  🏢 Minha empresa
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
                       {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
                     </DropdownMenuItem>
-                  )}
-                  {adminActive && (
-                    <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
-                      👥 Usuários
-                    </DropdownMenuItem>
-                  )}
-                  {adminActive && (
-                    <DropdownMenuItem onSelect={() => setBulkEditOpen(true)}>
-                      ✏️ Editar apps em massa
-                    </DropdownMenuItem>
-                  )}
-                  {adminActive && (
-                    <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
-                      🏢 Nome da empresa
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={onLogout}>Sair</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                    {adminActive && (
+                      <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
+                        👥 Usuários
+                      </DropdownMenuItem>
+                    )}
+                    {adminActive && (
+                      <DropdownMenuItem onSelect={() => setBulkEditOpen(true)}>
+                        ✏️ Editar apps em massa
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={onLogout}>Sair</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
