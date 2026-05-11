@@ -101,7 +101,7 @@ export function DayStrip({
               "bg-green-200 dark:bg-green-800 border-primary ring-2 ring-primary/40";
           } else if (isWeekend) {
             stateClasses =
-              "bg-accent text-accent-foreground border-accent hover:border-primary/40";
+              "bg-primary text-primary-foreground border-primary hover:brightness-110";
           } else if (feriado) {
             stateClasses =
               "bg-muted border-border hover:border-primary/40";
@@ -120,7 +120,7 @@ export function DayStrip({
               <div
                 className={`text-[10px] uppercase ${
                   isWeekend && !isToday
-                    ? "text-accent-foreground/80 font-semibold"
+                    ? "text-primary-foreground/85 font-semibold"
                     : "text-muted-foreground"
                 }`}
               >
@@ -133,7 +133,11 @@ export function DayStrip({
                     ? "text-3xl"
                     : "text-2xl"
                 } ${
-                  hasItems && !isToday && !isWeekend ? "text-primary" : ""
+                  isWeekend && !isToday
+                    ? "text-primary-foreground"
+                    : hasItems && !isToday
+                      ? "text-primary"
+                      : ""
                 }`}
               >
                 {d.getDate()}
