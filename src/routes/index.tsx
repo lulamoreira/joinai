@@ -122,6 +122,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical } from "lucide-react";
+import { BulkEditAppsDialog } from "@/components/admin/BulkEditAppsDialog";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
