@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -118,20 +118,14 @@ function PersonalLinkDialog({
   const [categoria, setCategoria] = useState("Pessoal");
   const [busy, setBusy] = useState(false);
 
-  // reset when opens
-  useState(() => {
+  useEffect(() => {
     if (open) {
       setNome(editing?.nome ?? "");
       setUrl(editing?.url ?? "");
       setEmoji(editing?.icone_emoji ?? "🔗");
       setCategoria(editing?.categoria ?? "Pessoal");
     }
-  });
-
-  // Sync state on open/editing change
-  if (open) {
-    // noop; effect-equivalent pattern for dialogs handled below
-  }
+  }, [open, editing]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
