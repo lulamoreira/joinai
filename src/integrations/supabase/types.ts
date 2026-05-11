@@ -95,6 +95,41 @@ export type Database = {
         }
         Relationships: []
       }
+      comunicado_respostas: {
+        Row: {
+          autor_email: string
+          comunicado_id: string
+          conteudo: string
+          created_at: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          autor_email: string
+          comunicado_id: string
+          conteudo: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          autor_email?: string
+          comunicado_id?: string
+          conteudo?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comunicado_respostas_comunicado_id_fkey"
+            columns: ["comunicado_id"]
+            isOneToOne: false
+            referencedRelation: "comunicados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comunicados: {
         Row: {
           conteudo: string
