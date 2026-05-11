@@ -2004,8 +2004,7 @@ function MyProfileDialog({
   const [permitirLinks, setPermitirLinks] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const { mode: calendarMode, setMode: setCalendarMode } =
-    useCalendarModeForSettings();
+  const { mode: calendarMode, setMode: setCalendarMode } = useCalendarMode();
 
   useEffect(() => {
     if (!open || !user) return;
