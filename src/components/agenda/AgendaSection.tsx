@@ -91,7 +91,7 @@ export function AgendaSection() {
   }
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4">
+    <section className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-sm">
       <DayStrip
         items={items}
         team={members}
