@@ -279,7 +279,7 @@ function LoginScreen() {
     });
     setBusy(false);
     if (error) toast.error(error.message);
-    else toast.success("Conta criada! Você já pode entrar.");
+    else toast.success("Conta criada! Entrando…");
   }
 
   return (
