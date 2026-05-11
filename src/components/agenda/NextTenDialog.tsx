@@ -7,6 +7,9 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatRangeBR, isUserConcerned, type Compromisso } from "./utils";
+import { usePresencas } from "./usePresencas";
+import { PresencaControl } from "./PresencaControl";
+import { useTeamPresence } from "@/components/team/useTeamPresence";
 
 type Props = {
   open: boolean;
@@ -36,6 +39,10 @@ export function NextTenDialog({
       .sort((a, b) => a.data_hora.localeCompare(b.data_hora))
       .slice(0, 10);
   }, [items, currentEmail]);
+  const ids = useMemo(() => list.map((c) => c.id), [list]);
+  const { items: presencas, toggle } = usePresencas(ids);
+  const { members } = useTeamPresence();
+  const totalAll = members.length;
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -88,6 +95,20 @@ export function NextTenDialog({
                       </Button>
                     </div>
                   )}
+                  <PresencaControl
+                    compromisso={c}
+                    currentEmail={currentEmail}
+                    presencas={presencas}
+                    onToggle={async (cc) => {
+                      const cur = presencas.find(
+                        (p) =>
+                          p.compromisso_id === cc.id &&
+                          p.user_email === currentEmail,
+                      );
+                      await toggle(cc.id, currentEmail, cur);
+                    }}
+                    totalParticipantes={c.todos ? totalAll : c.participantes.length}
+                  />
                 </li>
               );
             })}

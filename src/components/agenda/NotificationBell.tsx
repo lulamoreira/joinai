@@ -25,6 +25,8 @@ import {
 } from "@/components/mural/useComunicados";
 import { isUnread, useComunicadosRead } from "@/components/mural/useComunicadosRead";
 import { useRecados } from "@/components/recados/useRecados";
+import { usePresencas } from "./usePresencas";
+import { PresencaControl } from "./PresencaControl";
 
 type Props = {
   items: Compromisso[];
@@ -57,6 +59,10 @@ export function NotificationBell({ items, currentEmail }: Props) {
       })
       .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   }, [items, currentEmail, dias, now]);
+
+  const upcomingIds = useMemo(() => upcoming.map((c) => c.id), [upcoming]);
+  const { items: presencas, toggle } = usePresencas(upcomingIds);
+  const totalAll = members.length;
 
   const birthdays = useMemo(() => {
     return members
@@ -162,7 +168,26 @@ export function NotificationBell({ items, currentEmail }: Props) {
                 })}
                 {upcoming.map((c) => (
                   <li key={c.id} className="p-3">
-                    <div className="font-medium text-sm">{c.titulo}</div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-medium text-sm">{c.titulo}</div>
+                      <PresencaControl
+                        compromisso={c}
+                        currentEmail={currentEmail}
+                        presencas={presencas}
+                        onToggle={async (cc) => {
+                          const cur = presencas.find(
+                            (p) =>
+                              p.compromisso_id === cc.id &&
+                              p.user_email === currentEmail,
+                          );
+                          await toggle(cc.id, currentEmail, cur);
+                        }}
+                        totalParticipantes={
+                          c.todos ? totalAll : c.participantes.length
+                        }
+                        compact
+                      />
+                    </div>
                     <div className="text-xs text-muted-foreground">
                       {formatDateTimeBR(c.data_hora)} ·{" "}
                       <span className="text-primary font-medium">
