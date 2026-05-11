@@ -1896,6 +1896,12 @@ function MyProfileDialog({
   const [email, setEmail] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [exibirAniversario, setExibirAniversario] = useState(true);
+  const [mostrarAgenda, setMostrarAgenda] = useState(true);
+  const [mostrarMural, setMostrarMural] = useState(true);
+  const [mostrarLinks, setMostrarLinks] = useState(true);
+  const [permitirAgenda, setPermitirAgenda] = useState(true);
+  const [permitirMural, setPermitirMural] = useState(true);
+  const [permitirLinks, setPermitirLinks] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -1904,17 +1910,24 @@ function MyProfileDialog({
     setLoading(true);
     supabase
       .from("profiles")
-      .select("full_name, phone, email, data_nascimento, exibir_aniversario")
+      .select("*")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) toast.error(error.message);
         else {
-          setFullName(data?.full_name ?? "");
-          setPhone(data?.phone ?? "");
-          setEmail(data?.email ?? user.email ?? "");
-          setDataNascimento(data?.data_nascimento ?? "");
-          setExibirAniversario(data?.exibir_aniversario ?? true);
+          const row = data as Record<string, unknown> | null;
+          setFullName((row?.full_name as string) ?? "");
+          setPhone((row?.phone as string) ?? "");
+          setEmail((row?.email as string) ?? user.email ?? "");
+          setDataNascimento((row?.data_nascimento as string) ?? "");
+          setExibirAniversario((row?.exibir_aniversario as boolean) ?? true);
+          setMostrarAgenda((row?.mostrar_agenda as boolean) ?? true);
+          setMostrarMural((row?.mostrar_mural as boolean) ?? true);
+          setMostrarLinks((row?.mostrar_links as boolean) ?? true);
+          setPermitirAgenda((row?.permitir_agenda as boolean) ?? true);
+          setPermitirMural((row?.permitir_mural as boolean) ?? true);
+          setPermitirLinks((row?.permitir_links as boolean) ?? true);
         }
         setLoading(false);
       });
@@ -1941,6 +1954,9 @@ function MyProfileDialog({
         phone: tel || null,
         data_nascimento: dataNascimento || null,
         exibir_aniversario: exibirAniversario,
+        mostrar_agenda: mostrarAgenda,
+        mostrar_mural: mostrarMural,
+        mostrar_links: mostrarLinks,
       })
       .eq("user_id", user.id);
     setSaving(false);
