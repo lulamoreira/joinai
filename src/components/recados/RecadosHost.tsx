@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useRecados, type Recado } from "./useRecados";
 import { RecadoSendDialog } from "./RecadoSendDialog";
 import { useAuth } from "@/lib/auth";
+import { useTeamPresence } from "@/components/team/useTeamPresence";
 
 function fmt(ts: string) {
   try {
@@ -159,11 +160,6 @@ export function RecadosHost() {
   );
 }
 
-/**
- * Helper that listens for `hub:recado-resolve-recipient` and looks the user up in
- * the team list (via useTeamPresence) so we get the proper user_id for replies.
- */
-import { useTeamPresence } from "@/components/team/useTeamPresence";
 function RecipientResolverBridge({
   onResolved,
 }: {
