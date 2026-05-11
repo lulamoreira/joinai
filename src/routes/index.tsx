@@ -1778,6 +1778,37 @@ function ThemeToggle() {
   );
 }
 
+function ThemeMenuItem() {
+  const { theme, setTheme } = useTheme();
+  const options: { value: Theme; label: string; icon: string }[] = [
+    { value: "light", label: "Claro", icon: "☀️" },
+    { value: "dark", label: "Escuro", icon: "🌙" },
+    { value: "candy", label: "Multicor", icon: "🌈" },
+    { value: "calm", label: "Calmo", icon: "🍃" },
+  ];
+  const idx = options.findIndex((o) => o.value === theme);
+  const next = options[(idx + 1) % options.length];
+  const current = options[idx] ?? options[1];
+  return (
+    <DropdownMenuItem onSelect={() => setTheme(next.value)}>
+      {current.icon} Tema: {current.label}
+    </DropdownMenuItem>
+  );
+}
+
+function CalculatorMenuItem() {
+  return (
+    <DropdownMenuItem
+      onSelect={(e) => {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("hub:open-calculator"));
+      }}
+    >
+      🧮 Calculadora
+    </DropdownMenuItem>
+  );
+}
+
 function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number }) {
   const [now, setNow] = useState(() => new Date());
   const { user } = useAuth();
