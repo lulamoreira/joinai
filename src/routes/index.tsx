@@ -1711,6 +1711,47 @@ function InvitesPanel({ apps }: { apps: App[] }) {
               })}
             </div>
           )}
+          <div className="space-y-2 pt-2 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              O que o usuário verá ao entrar
+            </p>
+            <label className="flex items-center justify-between text-sm">
+              <span>📅 Agenda Corporativa</span>
+              <Switch checked={showAgenda} onCheckedChange={setShowAgenda} />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span>📌 Mural de Comunicados</span>
+              <Switch checked={showMural} onCheckedChange={setShowMural} />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span>⚡ Links Rápidos</span>
+              <Switch checked={showLinks} onCheckedChange={setShowLinks} />
+            </label>
+            {showAgenda && (
+              <div className="space-y-1 pt-1">
+                <Label className="text-xs">Visão do calendário</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCalMode("calendario")}
+                    className={`text-left rounded-md border p-2 text-sm transition-colors ${calMode === "calendario" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+                  >
+                    <div className="font-medium">🗓️ Calendário</div>
+                    <div className="text-xs text-muted-foreground">Mês compacto + lista do dia.</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCalMode("folhinha")}
+                    className={`text-left rounded-md border p-2 text-sm transition-colors ${calMode === "folhinha" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+                  >
+                    <div className="font-medium">📄 Folhinha</div>
+                    <div className="text-xs text-muted-foreground">Grade do mês com eventos.</div>
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">O usuário pode trocar depois em “Meus dados”.</p>
+              </div>
+            )}
+          </div>
           <Button type="submit" className="w-full" disabled={busy}>
             Gerar convite
           </Button>
