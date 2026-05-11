@@ -50,6 +50,39 @@ export type Database = {
         }
         Relationships: []
       }
+      compromissos: {
+        Row: {
+          created_at: string
+          criado_por: string
+          data_hora: string
+          descricao: string | null
+          id: string
+          participantes: string[]
+          titulo: string
+          todos: boolean
+        }
+        Insert: {
+          created_at?: string
+          criado_por: string
+          data_hora: string
+          descricao?: string | null
+          id?: string
+          participantes?: string[]
+          titulo: string
+          todos?: boolean
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string
+          data_hora?: string
+          descricao?: string | null
+          id?: string
+          participantes?: string[]
+          titulo?: string
+          todos?: boolean
+        }
+        Relationships: []
+      }
       invite_redemptions: {
         Row: {
           email: string
@@ -148,6 +181,21 @@ export type Database = {
           max_uses?: number
           revoked_at?: string | null
           uses_count?: number
+        }
+        Relationships: []
+      }
+      notificacao_config: {
+        Row: {
+          dias_antecedencia: number
+          user_email: string
+        }
+        Insert: {
+          dias_antecedencia?: number
+          user_email: string
+        }
+        Update: {
+          dias_antecedencia?: number
+          user_email?: string
         }
         Relationships: []
       }

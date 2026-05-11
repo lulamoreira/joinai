@@ -1,0 +1,114 @@
+import { useEffect, useMemo, useState } from "react";
+import { Bell, Settings } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  formatDateTimeBR,
+  formatRelativeDays,
+  isUserConcerned,
+  type Compromisso,
+} from "./utils";
+import { NotificationConfigDialog } from "./NotificationConfigDialog";
+import { useNotificationConfig } from "./useNotificationConfig";
+
+type Props = {
+  items: Compromisso[];
+  currentEmail: string;
+};
+
+export function NotificationBell({ items, currentEmail }: Props) {
+  const { dias, save } = useNotificationConfig(currentEmail);
+  const [now, setNow] = useState<number>(() => Date.now());
+  const [configOpen, setConfigOpen] = useState(false);
+
+  useEffect(() => {
+    const onFocus = () => setNow(Date.now());
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
+  const upcoming = useMemo(() => {
+    if (!currentEmail) return [];
+    const limit = now + dias * 24 * 60 * 60 * 1000;
+    return items
+      .filter((c) => {
+        if (!isUserConcerned(c, currentEmail)) return false;
+        const t = new Date(c.data_hora).getTime();
+        return t >= now && t <= limit;
+      })
+      .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
+  }, [items, currentEmail, dias, now]);
+
+  const count = upcoming.length;
+
+  return (
+    <>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative"
+            title="Notificações"
+          >
+            <Bell className="w-5 h-5" />
+            {count > 0 && (
+              <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                {count}
+              </span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-80 p-0">
+          <div className="p-3 border-b border-border">
+            <div className="font-semibold text-sm">Próximos {dias} dias</div>
+          </div>
+          <div className="max-h-80 overflow-y-auto">
+            {upcoming.length === 0 ? (
+              <p className="p-4 text-xs text-muted-foreground text-center">
+                Nenhum compromisso no período.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {upcoming.map((c) => (
+                  <li key={c.id} className="p-3">
+                    <div className="font-medium text-sm">{c.titulo}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {formatDateTimeBR(c.data_hora)} ·{" "}
+                      <span className="text-primary font-medium">
+                        {formatRelativeDays(c.data_hora)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {c.todos
+                        ? "Todos"
+                        : c.participantes.length
+                          ? c.participantes.join(", ")
+                          : "—"}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <button
+            onClick={() => setConfigOpen(true)}
+            className="w-full p-2 text-xs text-muted-foreground hover:bg-accent border-t border-border flex items-center justify-center gap-1"
+          >
+            <Settings className="w-3 h-3" /> Configurar avisos
+          </button>
+        </PopoverContent>
+      </Popover>
+      <NotificationConfigDialog
+        open={configOpen}
+        onClose={() => setConfigOpen(false)}
+        initialDays={dias}
+        onSave={save}
+      />
+    </>
+  );
+}

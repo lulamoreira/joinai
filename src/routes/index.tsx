@@ -28,6 +28,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { AgendaSection } from "@/components/agenda/AgendaSection";
+import { NotificationBell } from "@/components/agenda/NotificationBell";
+import { useAgenda } from "@/components/agenda/useAgenda";
+
+function HeaderNotificationBell() {
+  const { items, currentEmail } = useAgenda();
+  if (!currentEmail) return null;
+  return <NotificationBell items={items} currentEmail={currentEmail} />;
+}
 
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
 function formatPhoneBR(value: string): string {
@@ -544,6 +553,7 @@ function Hub({
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <HeaderNotificationBell />
             <CalculatorButton />
             <Button
               variant="ghost"
@@ -588,6 +598,7 @@ function Hub({
       )}
 
       <main className="container mx-auto px-4 py-8 space-y-6">
+        <AgendaSection />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
