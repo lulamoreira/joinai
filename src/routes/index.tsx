@@ -488,9 +488,9 @@ function Hub({
   const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
   const visibility = useMyVisibility();
-  const showAgenda = visibility.mostrar_agenda;
-  const showMural = visibility.mostrar_mural;
-  const showLinks = visibility.mostrar_links;
+  const showAgenda = visibility.permitir_agenda && visibility.mostrar_agenda;
+  const showMural = visibility.permitir_mural && visibility.mostrar_mural;
+  const showLinks = visibility.permitir_links && visibility.mostrar_links;
 
   async function load() {
     const { data, error } = await supabase
@@ -1018,6 +1018,9 @@ type Profile = {
   mostrar_agenda: boolean;
   mostrar_mural: boolean;
   mostrar_links: boolean;
+  permitir_agenda: boolean;
+  permitir_mural: boolean;
+  permitir_links: boolean;
   created_at: string;
 };
 
@@ -1079,7 +1082,7 @@ function UsersSheet({
 
   async function setVisibility(
     userId: string,
-    field: "mostrar_agenda" | "mostrar_mural" | "mostrar_links",
+    field: "permitir_agenda" | "permitir_mural" | "permitir_links",
     value: boolean,
   ) {
     const { error } = await supabase
@@ -1319,31 +1322,31 @@ function UsersSheet({
                       </div>
                     )}
                     <div className="space-y-1.5 pt-3 border-t border-border">
-                      <p className="text-xs text-muted-foreground">Seções visíveis:</p>
+                      <p className="text-xs text-muted-foreground">Seções permitidas:</p>
                       <label className="flex items-center justify-between text-sm py-1">
                         <span>📅 Agenda Corporativa</span>
                         <Switch
-                          checked={p.mostrar_agenda}
+                          checked={p.permitir_agenda}
                           onCheckedChange={(v) =>
-                            setVisibility(p.user_id, "mostrar_agenda", v)
+                            setVisibility(p.user_id, "permitir_agenda", v)
                           }
                         />
                       </label>
                       <label className="flex items-center justify-between text-sm py-1">
                         <span>📌 Mural de Comunicados</span>
                         <Switch
-                          checked={p.mostrar_mural}
+                          checked={p.permitir_mural}
                           onCheckedChange={(v) =>
-                            setVisibility(p.user_id, "mostrar_mural", v)
+                            setVisibility(p.user_id, "permitir_mural", v)
                           }
                         />
                       </label>
                       <label className="flex items-center justify-between text-sm py-1">
                         <span>⚡ Links Rápidos</span>
                         <Switch
-                          checked={p.mostrar_links}
+                          checked={p.permitir_links}
                           onCheckedChange={(v) =>
-                            setVisibility(p.user_id, "mostrar_links", v)
+                            setVisibility(p.user_id, "permitir_links", v)
                           }
                         />
                       </label>
@@ -1893,6 +1896,12 @@ function MyProfileDialog({
   const [email, setEmail] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [exibirAniversario, setExibirAniversario] = useState(true);
+  const [mostrarAgenda, setMostrarAgenda] = useState(true);
+  const [mostrarMural, setMostrarMural] = useState(true);
+  const [mostrarLinks, setMostrarLinks] = useState(true);
+  const [permitirAgenda, setPermitirAgenda] = useState(true);
+  const [permitirMural, setPermitirMural] = useState(true);
+  const [permitirLinks, setPermitirLinks] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -1901,17 +1910,24 @@ function MyProfileDialog({
     setLoading(true);
     supabase
       .from("profiles")
-      .select("full_name, phone, email, data_nascimento, exibir_aniversario")
+      .select("*")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) toast.error(error.message);
         else {
-          setFullName(data?.full_name ?? "");
-          setPhone(data?.phone ?? "");
-          setEmail(data?.email ?? user.email ?? "");
-          setDataNascimento(data?.data_nascimento ?? "");
-          setExibirAniversario(data?.exibir_aniversario ?? true);
+          const row = data as Record<string, unknown> | null;
+          setFullName((row?.full_name as string) ?? "");
+          setPhone((row?.phone as string) ?? "");
+          setEmail((row?.email as string) ?? user.email ?? "");
+          setDataNascimento((row?.data_nascimento as string) ?? "");
+          setExibirAniversario((row?.exibir_aniversario as boolean) ?? true);
+          setMostrarAgenda((row?.mostrar_agenda as boolean) ?? true);
+          setMostrarMural((row?.mostrar_mural as boolean) ?? true);
+          setMostrarLinks((row?.mostrar_links as boolean) ?? true);
+          setPermitirAgenda((row?.permitir_agenda as boolean) ?? true);
+          setPermitirMural((row?.permitir_mural as boolean) ?? true);
+          setPermitirLinks((row?.permitir_links as boolean) ?? true);
         }
         setLoading(false);
       });
@@ -1938,6 +1954,9 @@ function MyProfileDialog({
         phone: tel || null,
         data_nascimento: dataNascimento || null,
         exibir_aniversario: exibirAniversario,
+        mostrar_agenda: mostrarAgenda,
+        mostrar_mural: mostrarMural,
+        mostrar_links: mostrarLinks,
       })
       .eq("user_id", user.id);
     setSaving(false);
@@ -1999,6 +2018,51 @@ function MyProfileDialog({
                   onChange={(e) => setExibirAniversario(e.target.checked)}
                 />
                 Exibir aniversário para a equipe
+              </label>
+            </div>
+            <div className="space-y-1.5 pt-2 border-t border-border">
+              <Label>Seções visíveis para você</Label>
+              <p className="text-xs text-muted-foreground">
+                Escolha o que aparece na sua tela. Itens bloqueados pelo administrador ficam desativados.
+              </p>
+              <label className="flex items-center justify-between text-sm py-1">
+                <span className={permitirAgenda ? "" : "text-muted-foreground"}>
+                  📅 Agenda Corporativa
+                  {!permitirAgenda && (
+                    <span className="ml-1 text-[10px] uppercase">(bloqueado)</span>
+                  )}
+                </span>
+                <Switch
+                  checked={permitirAgenda && mostrarAgenda}
+                  disabled={!permitirAgenda}
+                  onCheckedChange={setMostrarAgenda}
+                />
+              </label>
+              <label className="flex items-center justify-between text-sm py-1">
+                <span className={permitirMural ? "" : "text-muted-foreground"}>
+                  📌 Mural de Comunicados
+                  {!permitirMural && (
+                    <span className="ml-1 text-[10px] uppercase">(bloqueado)</span>
+                  )}
+                </span>
+                <Switch
+                  checked={permitirMural && mostrarMural}
+                  disabled={!permitirMural}
+                  onCheckedChange={setMostrarMural}
+                />
+              </label>
+              <label className="flex items-center justify-between text-sm py-1">
+                <span className={permitirLinks ? "" : "text-muted-foreground"}>
+                  ⚡ Links Rápidos
+                  {!permitirLinks && (
+                    <span className="ml-1 text-[10px] uppercase">(bloqueado)</span>
+                  )}
+                </span>
+                <Switch
+                  checked={permitirLinks && mostrarLinks}
+                  disabled={!permitirLinks}
+                  onCheckedChange={setMostrarLinks}
+                />
               </label>
             </div>
           </div>

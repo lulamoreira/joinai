@@ -6,12 +6,18 @@ export type Visibility = {
   mostrar_agenda: boolean;
   mostrar_mural: boolean;
   mostrar_links: boolean;
+  permitir_agenda: boolean;
+  permitir_mural: boolean;
+  permitir_links: boolean;
 };
 
 const DEFAULTS: Visibility = {
   mostrar_agenda: true,
   mostrar_mural: true,
   mostrar_links: true,
+  permitir_agenda: true,
+  permitir_mural: true,
+  permitir_links: true,
 };
 
 export function useMyVisibility(): Visibility {
@@ -35,6 +41,9 @@ export function useMyVisibility(): Visibility {
           mostrar_agenda: row.mostrar_agenda ?? true,
           mostrar_mural: row.mostrar_mural ?? true,
           mostrar_links: row.mostrar_links ?? true,
+          permitir_agenda: row.permitir_agenda ?? true,
+          permitir_mural: row.permitir_mural ?? true,
+          permitir_links: row.permitir_links ?? true,
         });
       }
     }
