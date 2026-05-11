@@ -478,6 +478,10 @@ function Hub({
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
+  const visibility = useMyVisibility();
+  const showAgenda = adminActive || visibility.mostrar_agenda;
+  const showMural = adminActive || visibility.mostrar_mural;
+  const showLinks = adminActive || visibility.mostrar_links;
 
   async function load() {
     const { data, error } = await supabase
@@ -608,9 +612,9 @@ function Hub({
       )}
 
       <main className="container mx-auto px-4 py-8 space-y-6">
-        <AgendaSection />
-        <MuralBar />
-        <LinksRapidosSection isAdmin={isAdmin} />
+        {showAgenda && <AgendaSection />}
+        {showMural && <MuralBar />}
+        {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
