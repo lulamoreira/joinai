@@ -488,9 +488,9 @@ function Hub({
   const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
   const visibility = useMyVisibility();
-  const showAgenda = adminActive || visibility.mostrar_agenda;
-  const showMural = adminActive || visibility.mostrar_mural;
-  const showLinks = adminActive || visibility.mostrar_links;
+  const showAgenda = visibility.mostrar_agenda;
+  const showMural = visibility.mostrar_mural;
+  const showLinks = visibility.mostrar_links;
 
   async function load() {
     const { data, error } = await supabase
