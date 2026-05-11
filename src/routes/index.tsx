@@ -28,6 +28,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { AgendaSection } from "@/components/agenda/AgendaSection";
+import { NotificationBell } from "@/components/agenda/NotificationBell";
+import { useAgenda } from "@/components/agenda/useAgenda";
 
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
 function formatPhoneBR(value: string): string {
