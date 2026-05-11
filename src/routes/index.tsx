@@ -32,6 +32,12 @@ import { AgendaSection } from "@/components/agenda/AgendaSection";
 import { NotificationBell } from "@/components/agenda/NotificationBell";
 import { useAgenda } from "@/components/agenda/useAgenda";
 
+function HeaderNotificationBell() {
+  const { items, currentEmail } = useAgenda();
+  if (!currentEmail) return null;
+  return <NotificationBell items={items} currentEmail={currentEmail} />;
+}
+
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
 function formatPhoneBR(value: string): string {
   const d = value.replace(/\D/g, "").slice(0, 11);
