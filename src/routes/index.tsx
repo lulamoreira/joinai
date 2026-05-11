@@ -209,6 +209,7 @@ function LoginScreen() {
   const [inviteCode, setInviteCode] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [company, setCompany] = useState("");
   const [requestOpen, setRequestOpen] = useState(false);
 
   useEffect(() => {
@@ -250,6 +251,7 @@ function LoginScreen() {
     }
     const name = fullName.trim();
     const tel = phone.trim();
+    const comp = company.trim();
     if (name.length < 3 || !name.includes(" ")) {
       toast.error("Informe nome e sobrenome");
       setBusy(false);
@@ -275,7 +277,7 @@ function LoginScreen() {
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { invite_code: code, full_name: name, phone: tel },
+        data: { invite_code: code, full_name: name, phone: tel, company: comp },
       },
     });
     setBusy(false);
@@ -345,6 +347,16 @@ function LoginScreen() {
                   value={phone}
                   onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                   placeholder="(11) 99999-9999"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="company">Empresa <span className="text-muted-foreground font-normal">(opcional)</span></Label>
+                <Input
+                  id="company"
+                  maxLength={60}
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Nome da sua empresa"
                 />
               </div>
             </>
