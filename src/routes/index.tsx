@@ -1675,19 +1675,45 @@ function InvitesPanel({ apps }: { apps: App[] }) {
               />
             </div>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm">Liberar todos os apps</span>
-            <Switch
-              checked={mode === "all"}
-              onCheckedChange={(v) => setMode(v ? "all" : "specific")}
-            />
-          </div>
-          {mode === "specific" && (
-            <div className="space-y-1 max-h-40 overflow-y-auto border border-border rounded p-2">
-              {apps.length === 0 && (
-                <p className="text-xs text-muted-foreground">Nenhum app cadastrado</p>
-              )}
-              {apps.map((a) => {
+          <div className="space-y-2 pt-2 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              Cards de aplicativos visíveis ao entrar
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Liberar todos os apps</span>
+              <Switch
+                checked={mode === "all"}
+                onCheckedChange={(v) => setMode(v ? "all" : "specific")}
+              />
+            </div>
+            {mode === "specific" && (
+              <>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {selectedApps.size} de {apps.length} selecionados
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="text-primary hover:underline"
+                      onClick={() => setSelectedApps(new Set(apps.map((a) => a.id)))}
+                    >
+                      Selecionar todos
+                    </button>
+                    <button
+                      type="button"
+                      className="text-muted-foreground hover:underline"
+                      onClick={() => setSelectedApps(new Set())}
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1 max-h-48 overflow-y-auto border border-border rounded p-2">
+                  {apps.length === 0 && (
+                    <p className="text-xs text-muted-foreground">Nenhum app cadastrado</p>
+                  )}
+                  {apps.map((a) => {
                 const checked = selectedApps.has(a.id);
                 return (
                   <label key={a.id} className="flex items-center justify-between text-sm py-1">
@@ -1708,9 +1734,11 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                     />
                   </label>
                 );
-              })}
-            </div>
-          )}
+                  })}
+                </div>
+              </>
+            )}
+          </div>
           <div className="space-y-2 pt-2 border-t border-border">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               O que o usuário verá ao entrar
