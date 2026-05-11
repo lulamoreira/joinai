@@ -315,6 +315,9 @@ export type Database = {
           mostrar_agenda: boolean
           mostrar_links: boolean
           mostrar_mural: boolean
+          permitir_agenda: boolean
+          permitir_links: boolean
+          permitir_mural: boolean
           phone: string | null
           status: Database["public"]["Enums"]["profile_status"]
           status_updated_at: string
@@ -333,6 +336,9 @@ export type Database = {
           mostrar_agenda?: boolean
           mostrar_links?: boolean
           mostrar_mural?: boolean
+          permitir_agenda?: boolean
+          permitir_links?: boolean
+          permitir_mural?: boolean
           phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           status_updated_at?: string
@@ -351,6 +357,9 @@ export type Database = {
           mostrar_agenda?: boolean
           mostrar_links?: boolean
           mostrar_mural?: boolean
+          permitir_agenda?: boolean
+          permitir_links?: boolean
+          permitir_mural?: boolean
           phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           status_updated_at?: string
