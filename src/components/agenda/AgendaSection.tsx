@@ -3,8 +3,10 @@ import { DayStrip } from "./DayStrip";
 import { AppointmentDialog, type AppointmentSavePayload } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
 import { MonthCalendarDialog } from "./MonthCalendarDialog";
+import { FolhinhaDialog } from "./FolhinhaDialog";
 import { DayAppointmentsDialog } from "./DayAppointmentsDialog";
 import { useAgenda } from "./useAgenda";
+import { useCalendarMode } from "./useCalendarMode";
 import type { Compromisso } from "./utils";
 import { useTeamPresence } from "@/components/team/useTeamPresence";
 import {
@@ -29,12 +31,14 @@ export function AgendaSection() {
     deleteSeries,
   } = useAgenda();
   const { members } = useTeamPresence();
+  const { mode: calendarMode } = useCalendarMode();
 
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [initialDate, setInitialDate] = useState<Date | null>(null);
   const [editing, setEditing] = useState<Compromisso | null>(null);
   const [nextOpen, setNextOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
+  const [folhinhaOpen, setFolhinhaOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Compromisso | null>(null);
   const [dayOpen, setDayOpen] = useState(false);
   const [daySelected, setDaySelected] = useState<Date | null>(null);
@@ -51,6 +55,7 @@ export function AgendaSection() {
     setAppointmentOpen(true);
     setNextOpen(false);
     setCalOpen(false);
+    setFolhinhaOpen(false);
     setDayOpen(false);
   }
 
@@ -100,7 +105,9 @@ export function AgendaSection() {
         onHoje={() => {}}
         onNovaData={() => openCreate(null)}
         onProximos={() => setNextOpen(true)}
-        onCalendario={() => setCalOpen(true)}
+        onCalendario={() =>
+          calendarMode === "folhinha" ? setFolhinhaOpen(true) : setCalOpen(true)
+        }
       />
       <DayAppointmentsDialog
         open={dayOpen}
@@ -139,6 +146,16 @@ export function AgendaSection() {
         team={members}
         onEdit={openEdit}
         onDelete={handleDelete}
+      />
+      <FolhinhaDialog
+        open={folhinhaOpen}
+        onClose={() => setFolhinhaOpen(false)}
+        items={items}
+        team={members}
+        onSelectDay={(d) => {
+          setFolhinhaOpen(false);
+          openDay(d);
+        }}
       />
       <AlertDialog
         open={!!deleteTarget}
