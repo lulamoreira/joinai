@@ -376,6 +376,7 @@ export type Database = {
         Row: {
           access_mode: Database["public"]["Enums"]["access_mode"]
           calendar_mode: string
+          company: string | null
           created_at: string
           data_nascimento: string | null
           email: string
@@ -398,6 +399,7 @@ export type Database = {
         Insert: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           calendar_mode?: string
+          company?: string | null
           created_at?: string
           data_nascimento?: string | null
           email: string
@@ -420,6 +422,7 @@ export type Database = {
         Update: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           calendar_mode?: string
+          company?: string | null
           created_at?: string
           data_nascimento?: string | null
           email?: string
