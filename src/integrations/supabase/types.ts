@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string | null
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: string | null
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string | null
+        }
+        Relationships: []
+      }
       apps: {
         Row: {
           category: string
@@ -220,6 +238,7 @@ export type Database = {
         Row: {
           access_mode: Database["public"]["Enums"]["access_mode"]
           app_ids: string[]
+          calendar_mode: string
           code: string
           created_at: string
           created_by: string
@@ -227,12 +246,16 @@ export type Database = {
           expires_at: string
           id: string
           max_uses: number
+          mostrar_agenda: boolean
+          mostrar_links: boolean
+          mostrar_mural: boolean
           revoked_at: string | null
           uses_count: number
         }
         Insert: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           app_ids?: string[]
+          calendar_mode?: string
           code: string
           created_at?: string
           created_by: string
@@ -240,12 +263,16 @@ export type Database = {
           expires_at: string
           id?: string
           max_uses?: number
+          mostrar_agenda?: boolean
+          mostrar_links?: boolean
+          mostrar_mural?: boolean
           revoked_at?: string | null
           uses_count?: number
         }
         Update: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
           app_ids?: string[]
+          calendar_mode?: string
           code?: string
           created_at?: string
           created_by?: string
@@ -253,6 +280,9 @@ export type Database = {
           expires_at?: string
           id?: string
           max_uses?: number
+          mostrar_agenda?: boolean
+          mostrar_links?: boolean
+          mostrar_mural?: boolean
           revoked_at?: string | null
           uses_count?: number
         }
@@ -303,9 +333,46 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_links: {
+        Row: {
+          categoria: string
+          created_at: string
+          icone_emoji: string
+          id: string
+          nome: string
+          sort_order: number
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          categoria?: string
+          created_at?: string
+          icone_emoji?: string
+          id?: string
+          nome: string
+          sort_order?: number
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          icone_emoji?: string
+          id?: string
+          nome?: string
+          sort_order?: number
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           access_mode: Database["public"]["Enums"]["access_mode"]
+          calendar_mode: string
           created_at: string
           data_nascimento: string | null
           email: string
@@ -327,6 +394,7 @@ export type Database = {
         }
         Insert: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
+          calendar_mode?: string
           created_at?: string
           data_nascimento?: string | null
           email: string
@@ -348,6 +416,7 @@ export type Database = {
         }
         Update: {
           access_mode?: Database["public"]["Enums"]["access_mode"]
+          calendar_mode?: string
           created_at?: string
           data_nascimento?: string | null
           email?: string
