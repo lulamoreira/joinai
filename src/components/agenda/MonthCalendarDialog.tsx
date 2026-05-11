@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
   groupByDay,
   ymd,
-  formatTimeBR,
+  formatRangeBR,
   type Compromisso,
 } from "./utils";
 
@@ -91,9 +91,12 @@ export function MonthCalendarDialog({
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-xs text-muted-foreground">
-                            {formatTimeBR(c.data_hora)}
+                            {formatRangeBR(c)}
                           </div>
-                          <div className="font-semibold text-sm">{c.titulo}</div>
+                          <div className="font-semibold text-sm flex items-center gap-1">
+                            {c.recorrencia_grupo && <span title="Recorrente">🔁</span>}
+                            {c.titulo}
+                          </div>
                           <div className="text-xs text-muted-foreground">
                             {c.todos
                               ? "Todos"
