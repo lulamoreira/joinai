@@ -791,7 +791,6 @@ function Hub({
         {showAgenda && <AgendaSection />}
         {showMural && <MuralBar />}
         {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
-        <PersonalLinksSection />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -808,7 +807,7 @@ function Hub({
           ))}
         </div>
 
-        {filtered.length === 0 && filteredPersonal.length === 0 && !user ? (
+        {filtered.length === 0 && filteredPersonal.length === 0 && !email ? (
           <div className="text-center py-20 text-muted-foreground">
             {adminActive
               ? "Nenhum app por aqui ainda. Clique em + para adicionar."
@@ -831,7 +830,7 @@ function Hub({
                     onDelete={(id) => setDeletePersonalId(id)}
                   />
                 ))}
-                {user && (
+                {email && (
                   <AddPersonalCardTile
                     onClick={() => { setEditingPersonal(null); setPersonalDialogOpen(true); }}
                   />
