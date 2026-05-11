@@ -6,12 +6,15 @@ export function useCompanyName() {
   const [loading, setLoading] = useState(true);
 
   async function load() {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth.user?.id;
+    if (!uid) { setName(""); setLoading(false); return; }
     const { data } = await supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "company_name")
+      .from("profiles")
+      .select("company")
+      .eq("user_id", uid)
       .maybeSingle();
-    setName((data?.value ?? "").trim());
+    setName(((data?.company as string | null) ?? "").trim());
     setLoading(false);
   }
 
@@ -20,10 +23,10 @@ export function useCompanyName() {
     let ch: ReturnType<typeof supabase.channel> | null = null;
     try {
       ch = supabase
-        .channel("app-settings-feed")
+        .channel("my-profile-company-feed")
         .on(
           "postgres_changes",
-          { event: "*", schema: "public", table: "app_settings" },
+          { event: "*", schema: "public", table: "profiles" },
           () => load(),
         )
         .subscribe();
@@ -37,9 +40,13 @@ export function useCompanyName() {
 
   async function save(next: string) {
     const v = next.trim();
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth.user?.id;
+    if (!uid) return false;
     const { error } = await supabase
-      .from("app_settings")
-      .upsert({ key: "company_name", value: v, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      .from("profiles")
+      .update({ company: v || null })
+      .eq("user_id", uid);
     if (!error) setName(v);
     return !error;
   }
