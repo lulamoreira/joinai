@@ -2012,6 +2012,11 @@ function MyProfileDialog({
 
 function CalculatorButton() {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const h = () => setOpen(true);
+    window.addEventListener("hub:open-calculator", h);
+    return () => window.removeEventListener("hub:open-calculator", h);
+  }, []);
   return (
     <>
       <Button
