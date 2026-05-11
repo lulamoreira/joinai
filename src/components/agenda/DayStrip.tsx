@@ -178,7 +178,11 @@ export function DayStrip({
                   e.stopPropagation();
                   onAddForDate(d);
                 }}
-                className="mt-1 w-full flex items-center justify-center rounded text-xs py-0.5 hover:bg-primary/10 text-muted-foreground hover:text-primary"
+                className={`mt-1 w-full flex items-center justify-center rounded text-xs py-0.5 ${
+                  isWeekend && !isToday
+                    ? "text-primary-foreground/85 hover:bg-primary-foreground/15"
+                    : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                }`}
                 title="Adicionar compromisso"
               >
                 <Plus className="w-3 h-3" />
