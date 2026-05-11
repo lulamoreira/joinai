@@ -604,6 +604,7 @@ function Hub({
 
       <main className="container mx-auto px-4 py-8 space-y-6">
         <AgendaSection />
+        <MuralSection isAdmin={isAdmin} />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
