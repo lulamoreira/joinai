@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { AppIcon } from "@/components/AppIcon";
+import { AppFavicon } from "@/components/AppFavicon";
 import {
   Dialog,
   DialogContent,
@@ -1124,9 +1125,7 @@ function SortableCard({
               ⋮⋮
             </button>
           )}
-          <div className="text-4xl leading-none">
-            <AppIcon url={app.url} emoji={app.icon_emoji} />
-          </div>
+          <AppFavicon url={app.url} emoji={app.icon_emoji} alt={app.name} />
         </div>
         <Badge variant="secondary">{app.category}</Badge>
       </div>
@@ -1168,9 +1167,7 @@ function PersonalCard({
   return (
     <Card className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors relative">
       <div className="flex items-start justify-between">
-        <div className="text-4xl leading-none">
-          <AppIcon url={link.url} emoji={link.icone_emoji} />
-        </div>
+        <AppFavicon url={link.url} emoji={link.icone_emoji} alt={link.nome} />
         <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/15">
           ⭐ Pessoal
         </Badge>
