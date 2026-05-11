@@ -508,6 +508,30 @@ function Hub({
     load();
   }, []);
 
+  // Realtime: react to admin changes on apps + per-user access without reload
+  useEffect(() => {
+    const channel = supabase
+      .channel("hub-apps-feed")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "apps" },
+        () => load(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "user_app_access" },
+        () => load(),
+      )
+      .subscribe();
+    return () => {
+      try {
+        supabase.removeChannel(channel);
+      } catch {
+        /* noop */
+      }
+    };
+  }, []);
+
   const categories = useMemo(() => {
     const set = new Set<string>();
     apps.forEach((a) => set.add(a.category));
