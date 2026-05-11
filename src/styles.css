@@ -196,3 +196,159 @@
     color: var(--color-foreground);
   }
 }
+
+/* =============================================================
+ * Calm theme — Calm Design with sculpted depth (layered shadows)
+ * Pure visual layer, no logic changes.
+ * ============================================================= */
+.calm {
+  --background: oklch(0.97 0.012 240);
+  --foreground: oklch(0.28 0.03 255);
+  --card: oklch(0.995 0.004 240);
+  --card-foreground: oklch(0.28 0.03 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.28 0.03 255);
+  --primary: oklch(0.62 0.11 240);
+  --primary-foreground: oklch(0.99 0.005 240);
+  --secondary: oklch(0.94 0.012 240);
+  --secondary-foreground: oklch(0.3 0.03 255);
+  --muted: oklch(0.95 0.008 240);
+  --muted-foreground: oklch(0.5 0.02 255);
+  --accent: oklch(0.92 0.025 230);
+  --accent-foreground: oklch(0.3 0.04 250);
+  --destructive: oklch(0.62 0.18 25);
+  --destructive-foreground: oklch(0.99 0.005 240);
+  --border: oklch(0.93 0.01 240);
+  --input: oklch(0.96 0.008 240);
+  --ring: oklch(0.62 0.11 240);
+
+  /* Layered shadow tokens — soft, derived from background hue */
+  --calm-shadow-color: 220 30% 55%;
+  --calm-shadow-sm:
+    0 1px 2px hsl(var(--calm-shadow-color) / 0.06),
+    0 2px 4px -1px hsl(var(--calm-shadow-color) / 0.04);
+  --calm-shadow-md:
+    0 2px 4px hsl(var(--calm-shadow-color) / 0.05),
+    0 6px 12px -2px hsl(var(--calm-shadow-color) / 0.08),
+    0 12px 24px -6px hsl(var(--calm-shadow-color) / 0.06);
+  --calm-shadow-lg:
+    0 4px 8px hsl(var(--calm-shadow-color) / 0.06),
+    0 12px 24px -4px hsl(var(--calm-shadow-color) / 0.10),
+    0 24px 48px -12px hsl(var(--calm-shadow-color) / 0.14);
+  --calm-shadow-hover:
+    0 4px 8px hsl(var(--calm-shadow-color) / 0.07),
+    0 16px 32px -6px hsl(var(--calm-shadow-color) / 0.14),
+    0 28px 56px -12px hsl(var(--calm-shadow-color) / 0.10);
+}
+
+/* Dark variant of Calmo: deep desaturated blue-gray */
+.calm.dark,
+.dark.calm {
+  --background: oklch(0.20 0.018 255);
+  --foreground: oklch(0.95 0.008 240);
+  --card: oklch(0.245 0.022 255);
+  --card-foreground: oklch(0.95 0.008 240);
+  --popover: oklch(0.27 0.025 255);
+  --popover-foreground: oklch(0.95 0.008 240);
+  --primary: oklch(0.72 0.12 245);
+  --primary-foreground: oklch(0.18 0.02 255);
+  --secondary: oklch(0.27 0.022 255);
+  --secondary-foreground: oklch(0.95 0.008 240);
+  --muted: oklch(0.27 0.02 255);
+  --muted-foreground: oklch(0.72 0.02 250);
+  --accent: oklch(0.32 0.035 250);
+  --accent-foreground: oklch(0.96 0.008 240);
+  --border: oklch(0.32 0.02 255);
+  --input: oklch(0.30 0.022 255);
+  --ring: oklch(0.72 0.12 245);
+
+  --calm-shadow-color: 230 40% 5%;
+}
+
+/* Flat, plain background — no patterns, no gradients */
+.calm body {
+  background-color: var(--color-background);
+  background-image: none;
+}
+
+/* Separation by shadow, not by lines: soften borders */
+.calm * {
+  border-color: color-mix(in oklab, var(--border) 60%, transparent);
+}
+
+/* Cards & tables: subtle floating elevation */
+.calm [data-slot="card"],
+.calm .bg-card {
+  box-shadow: var(--calm-shadow-md);
+  border-color: transparent;
+  transition:
+    box-shadow 220ms ease,
+    transform 220ms ease;
+}
+
+.calm table {
+  box-shadow: var(--calm-shadow-sm);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Hover lift on interactive surfaces */
+.calm a[class*="bg-card"]:hover,
+.calm button[class*="bg-card"]:hover,
+.calm [data-slot="card"]:hover,
+.calm .bg-card:hover {
+  box-shadow: var(--calm-shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* Buttons: soft elevation + interactive lift */
+.calm [data-slot="button"]:not([data-variant="ghost"]):not([data-variant="link"]) {
+  box-shadow: var(--calm-shadow-sm);
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+.calm [data-slot="button"]:not([data-variant="ghost"]):not([data-variant="link"]):hover {
+  box-shadow: var(--calm-shadow-md);
+  transform: translateY(-1px);
+}
+.calm [data-slot="button"]:active {
+  transform: translateY(0);
+  box-shadow: var(--calm-shadow-sm);
+}
+
+/* High-elevation surfaces: popovers, menus, dialogs, tooltips, sheets */
+.calm [data-slot="popover-content"],
+.calm [data-slot="dropdown-menu-content"],
+.calm [data-slot="select-content"],
+.calm [data-slot="dialog-content"],
+.calm [data-slot="alert-dialog-content"],
+.calm [data-slot="sheet-content"],
+.calm [data-slot="tooltip-content"],
+.calm [data-slot="command"],
+.calm [data-slot="hover-card-content"],
+.calm [data-slot="menubar-content"],
+.calm [data-slot="context-menu-content"] {
+  box-shadow: var(--calm-shadow-lg);
+  border-color: transparent;
+}
+
+/* Inputs: inset-feel without harsh borders */
+.calm input,
+.calm textarea,
+.calm select,
+.calm [data-slot="input"],
+.calm [data-slot="textarea"] {
+  border-color: transparent;
+  background-color: var(--input);
+  box-shadow: inset 0 1px 2px hsl(var(--calm-shadow-color) / 0.08);
+}
+.calm input:focus-visible,
+.calm textarea:focus-visible,
+.calm [data-slot="input"]:focus-visible,
+.calm [data-slot="textarea"]:focus-visible {
+  box-shadow:
+    inset 0 1px 2px hsl(var(--calm-shadow-color) / 0.06),
+    0 0 0 3px color-mix(in oklab, var(--ring) 25%, transparent);
+}

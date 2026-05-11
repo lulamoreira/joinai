@@ -1646,6 +1646,7 @@ function ThemeToggle() {
     { value: "light", label: "Claro", icon: "☀️" },
     { value: "dark", label: "Escuro", icon: "🌙" },
     { value: "candy", label: "Multicor", icon: "🌈" },
+    { value: "calm", label: "Calmo", icon: "🍃" },
   ];
   const current = options.find((o) => o.value === theme) ?? options[1];
   function cycle() {
