@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { AppIcon } from "@/components/AppIcon";
 import {
   Dialog,
   DialogContent,
@@ -1040,7 +1041,9 @@ function SortableCard({
               ⋮⋮
             </button>
           )}
-          <div className="text-4xl">{app.icon_emoji}</div>
+          <div className="text-4xl leading-none">
+            <AppIcon url={app.url} emoji={app.icon_emoji} />
+          </div>
         </div>
         <Badge variant="secondary">{app.category}</Badge>
       </div>
@@ -1401,7 +1404,9 @@ function UsersSheet({
                               className="flex items-center justify-between text-sm py-1"
                             >
                               <span className="flex items-center gap-2">
-                                <span>{a.icon_emoji}</span>
+                                <span className="text-lg leading-none">
+                                  <AppIcon url={a.url} emoji={a.icon_emoji} />
+                                </span>
                                 {a.name}
                               </span>
                               <Switch
@@ -1622,7 +1627,9 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                 return (
                   <label key={a.id} className="flex items-center justify-between text-sm py-1">
                     <span className="flex items-center gap-2">
-                      <span>{a.icon_emoji}</span>
+                      <span className="text-lg leading-none">
+                        <AppIcon url={a.url} emoji={a.icon_emoji} />
+                      </span>
                       {a.name}
                     </span>
                     <Switch
