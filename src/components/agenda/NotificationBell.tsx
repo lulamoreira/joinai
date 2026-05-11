@@ -14,6 +14,11 @@ import {
 } from "./utils";
 import { NotificationConfigDialog } from "./NotificationConfigDialog";
 import { useNotificationConfig } from "./useNotificationConfig";
+import { useTeamPresence } from "@/components/team/useTeamPresence";
+import {
+  daysUntilBirthday,
+  formatBirthdayBR,
+} from "@/components/team/status";
 
 type Props = {
   items: Compromisso[];
@@ -22,6 +27,7 @@ type Props = {
 
 export function NotificationBell({ items, currentEmail }: Props) {
   const { dias, save } = useNotificationConfig(currentEmail);
+  const { members } = useTeamPresence();
   const [now, setNow] = useState<number>(() => Date.now());
   const [configOpen, setConfigOpen] = useState(false);
 
@@ -43,7 +49,18 @@ export function NotificationBell({ items, currentEmail }: Props) {
       .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   }, [items, currentEmail, dias, now]);
 
-  const count = upcoming.length;
+  const birthdays = useMemo(() => {
+    return members
+      .filter((m) => m.exibir_aniversario && m.data_nascimento && m.email !== currentEmail)
+      .map((m) => ({
+        member: m,
+        days: daysUntilBirthday(m.data_nascimento) ?? Infinity,
+      }))
+      .filter((b) => b.days <= dias)
+      .sort((a, b) => a.days - b.days);
+  }, [members, currentEmail, dias]);
+
+  const count = upcoming.length + birthdays.length;
 
   return (
     <>
@@ -68,12 +85,26 @@ export function NotificationBell({ items, currentEmail }: Props) {
             <div className="font-semibold text-sm">Próximos {dias} dias</div>
           </div>
           <div className="max-h-80 overflow-y-auto">
-            {upcoming.length === 0 ? (
+            {upcoming.length === 0 && birthdays.length === 0 ? (
               <p className="p-4 text-xs text-muted-foreground text-center">
-                Nenhum compromisso no período.
+                Nenhum compromisso ou aniversário no período.
               </p>
             ) : (
               <ul className="divide-y divide-border">
+                {birthdays.map((b) => {
+                  const nome = b.member.full_name?.trim() || b.member.email;
+                  const dataFmt = formatBirthdayBR(b.member.data_nascimento!);
+                  return (
+                    <li key={`bd-${b.member.user_id}`} className="p-3 bg-primary/5">
+                      <div className="font-medium text-sm">
+                        🎂{" "}
+                        {b.days === 0
+                          ? `Hoje é aniversário de ${nome}!`
+                          : `Aniversário de ${nome} em ${b.days} dia${b.days > 1 ? "s" : ""} (${dataFmt})`}
+                      </div>
+                    </li>
+                  );
+                })}
                 {upcoming.map((c) => (
                   <li key={c.id} className="p-3">
                     <div className="font-medium text-sm">{c.titulo}</div>

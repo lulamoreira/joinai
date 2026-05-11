@@ -6,6 +6,7 @@ import { MonthCalendarDialog } from "./MonthCalendarDialog";
 import { DayAppointmentsDialog } from "./DayAppointmentsDialog";
 import { useAgenda } from "./useAgenda";
 import type { Compromisso } from "./utils";
+import { useTeamPresence } from "@/components/team/useTeamPresence";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +28,7 @@ export function AgendaSection() {
     deleteCompromisso,
     deleteSeries,
   } = useAgenda();
+  const { members } = useTeamPresence();
 
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [initialDate, setInitialDate] = useState<Date | null>(null);
@@ -92,6 +94,7 @@ export function AgendaSection() {
     <section className="bg-card border border-border rounded-lg p-4">
       <DayStrip
         items={items}
+        team={members}
         onAddForDate={(d) => openCreate(d)}
         onSelectDay={(d) => openDay(d)}
         onHoje={() => {}}
@@ -104,6 +107,7 @@ export function AgendaSection() {
         date={daySelected}
         items={items}
         currentEmail={currentEmail}
+        team={members}
         onClose={() => setDayOpen(false)}
         onAdd={(d) => {
           setDayOpen(false);
@@ -132,6 +136,7 @@ export function AgendaSection() {
         onClose={() => setCalOpen(false)}
         items={items}
         currentEmail={currentEmail}
+        team={members}
         onEdit={openEdit}
         onDelete={handleDelete}
       />

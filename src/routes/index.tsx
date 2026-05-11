@@ -31,6 +31,9 @@ import { toast } from "sonner";
 import { AgendaSection } from "@/components/agenda/AgendaSection";
 import { NotificationBell } from "@/components/agenda/NotificationBell";
 import { useAgenda } from "@/components/agenda/useAgenda";
+import { MuralSection } from "@/components/mural/MuralSection";
+import { UserStatusBadge } from "@/components/team/UserStatusBadge";
+import { isBirthdayToday } from "@/components/team/status";
 
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
@@ -553,6 +556,7 @@ function Hub({
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <UserStatusBadge />
             <HeaderNotificationBell />
             <CalculatorButton />
             <Button
@@ -599,6 +603,7 @@ function Hub({
 
       <main className="container mx-auto px-4 py-8 space-y-6">
         <AgendaSection />
+        <MuralSection isAdmin={isAdmin} />
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -1671,16 +1676,20 @@ function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number 
   const [now, setNow] = useState(() => new Date());
   const { user } = useAuth();
   const [firstName, setFirstName] = useState<string>("");
+  const [birthday, setBirthday] = useState<string | null>(null);
   useEffect(() => {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("full_name")
+      .select("full_name, data_nascimento, exibir_aniversario")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
         const fn = (data?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
         setFirstName(fn);
+        setBirthday(
+          data?.exibir_aniversario === false ? null : data?.data_nascimento ?? null,
+        );
       });
   }, [user, reloadKey]);
   useEffect(() => {
@@ -1710,6 +1719,9 @@ function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number 
           {saudacao}
           {firstName ? `, ${firstName}` : ""}
         </span>
+        {isBirthdayToday(birthday) && (
+          <span title="Feliz aniversário!" className="text-xl">🎂</span>
+        )}
         <span className="text-xs">·</span>
         <span className="text-xs">{email}</span>
       </p>
@@ -1734,6 +1746,8 @@ function MyProfileDialog({
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
+  const [exibirAniversario, setExibirAniversario] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -1742,7 +1756,7 @@ function MyProfileDialog({
     setLoading(true);
     supabase
       .from("profiles")
-      .select("full_name, phone, email")
+      .select("full_name, phone, email, data_nascimento, exibir_aniversario")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -1751,6 +1765,8 @@ function MyProfileDialog({
           setFullName(data?.full_name ?? "");
           setPhone(data?.phone ?? "");
           setEmail(data?.email ?? user.email ?? "");
+          setDataNascimento(data?.data_nascimento ?? "");
+          setExibirAniversario(data?.exibir_aniversario ?? true);
         }
         setLoading(false);
       });
@@ -1772,7 +1788,12 @@ function MyProfileDialog({
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ full_name: name, phone: tel || null })
+      .update({
+        full_name: name,
+        phone: tel || null,
+        data_nascimento: dataNascimento || null,
+        exibir_aniversario: exibirAniversario,
+      })
       .eq("user_id", user.id);
     setSaving(false);
     if (error) toast.error(error.message);
@@ -1817,6 +1838,23 @@ function MyProfileDialog({
                 onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                 placeholder="(11) 99999-9999"
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-birth">Data de nascimento</Label>
+              <Input
+                id="my-birth"
+                type="date"
+                value={dataNascimento}
+                onChange={(e) => setDataNascimento(e.target.value)}
+              />
+              <label className="flex items-center gap-2 text-xs text-muted-foreground pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={exibirAniversario}
+                  onChange={(e) => setExibirAniversario(e.target.checked)}
+                />
+                Exibir aniversário para a equipe
+              </label>
             </div>
           </div>
         )}
