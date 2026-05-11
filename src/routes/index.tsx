@@ -35,6 +35,8 @@ import { useAgenda } from "@/components/agenda/useAgenda";
 import { useCalendarMode } from "@/components/agenda/useCalendarMode";
 import { MuralBar } from "@/components/mural/MuralBar";
 import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
+import { PersonalLinksSection } from "@/components/links/PersonalLinksSection";
+import { useCompanyName } from "@/lib/useCompanyName";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
@@ -46,6 +48,43 @@ function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
   return <NotificationBell items={items} currentEmail={currentEmail} />;
+}
+
+function CompanyHubTitle() {
+  const { name } = useCompanyName();
+  return <>{name ? `Hub ${name}` : "Hub"}</>;
+}
+
+function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { name, save } = useCompanyName();
+  const [val, setVal] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) setVal(name); }, [open, name]);
+  async function submit() {
+    setBusy(true);
+    const ok = await save(val);
+    setBusy(false);
+    if (ok) { toast.success("Nome da empresa atualizado"); onClose(); }
+    else toast.error("Não foi possível salvar");
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Nome da empresa</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-2 py-2">
+          <Label htmlFor="cname">Aparece como “Hub {val.trim() || "(vazio)"}” no cabeçalho.</Label>
+          <Input id="cname" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Ex.: Produção" maxLength={60} />
+          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “Hub”.</p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Salvando…" : "Salvar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
@@ -240,7 +279,7 @@ function LoginScreen() {
     });
     setBusy(false);
     if (error) toast.error(error.message);
-    else toast.success("Conta criada! Você já pode entrar.");
+    else toast.success("Conta criada! Entrando…");
   }
 
   return (
@@ -248,7 +287,9 @@ function LoginScreen() {
       <Card className="w-full max-w-md p-8 space-y-6">
         <div className="text-center space-y-2">
           <div className="text-5xl">🚀</div>
-          <h1 className="text-2xl font-bold">Hub Produção</h1>
+          <h1 className="text-2xl font-bold">
+            <CompanyHubTitle />
+          </h1>
           <p className="text-sm text-muted-foreground">Acesso restrito</p>
         </div>
 
@@ -489,6 +530,7 @@ function Hub({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [companyOpen, setCompanyOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
@@ -599,7 +641,7 @@ function Hub({
         >
           <h1 className="text-base sm:text-xl font-bold flex items-center gap-2 min-w-0">
             <span aria-hidden>🚀</span>
-            <span className="truncate">Hub Produção</span>
+            <span className="truncate"><CompanyHubTitle /></span>
           </h1>
           <div className="flex items-center gap-1">
             <UserStatusBadge />
@@ -646,6 +688,11 @@ function Hub({
                   ✏️ Editar apps
                 </Button>
               )}
+              {adminActive && (
+                <Button variant="ghost" size="sm" onClick={() => setCompanyOpen(true)} title="Nome da empresa">
+                  🏢 Empresa
+                </Button>
+              )}
               <Button variant="ghost" size="sm" onClick={onLogout}>
                 Sair
               </Button>
@@ -687,6 +734,11 @@ function Hub({
                       ✏️ Editar apps em massa
                     </DropdownMenuItem>
                   )}
+                  {adminActive && (
+                    <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
+                      🏢 Nome da empresa
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={onLogout}>Sair</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -718,6 +770,7 @@ function Hub({
         {showAgenda && <AgendaSection />}
         {showMural && <MuralBar />}
         {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
+        {showLinks && <PersonalLinksSection />}
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -802,6 +855,9 @@ function Hub({
           onClose={() => setBulkEditOpen(false)}
           onSaved={load}
         />
+      )}
+      {isAdmin && (
+        <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
       )}
 
       <MyProfileDialog
@@ -1511,6 +1567,10 @@ function InvitesPanel({ apps }: { apps: App[] }) {
   const [days, setDays] = useState(7);
   const [maxUses, setMaxUses] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [showAgenda, setShowAgenda] = useState(true);
+  const [showMural, setShowMural] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
+  const [calMode, setCalMode] = useState<"calendario" | "folhinha">("calendario");
 
   async function load() {
     setLoading(true);
@@ -1541,6 +1601,10 @@ function InvitesPanel({ apps }: { apps: App[] }) {
       expires_at: expires,
       max_uses: maxUses,
       created_by: u.user!.id,
+      mostrar_agenda: showAgenda,
+      mostrar_mural: showMural,
+      mostrar_links: showLinks,
+      calendar_mode: calMode,
     });
     setBusy(false);
     if (error) toast.error(error.message);
@@ -1647,6 +1711,47 @@ function InvitesPanel({ apps }: { apps: App[] }) {
               })}
             </div>
           )}
+          <div className="space-y-2 pt-2 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              O que o usuário verá ao entrar
+            </p>
+            <label className="flex items-center justify-between text-sm">
+              <span>📅 Agenda Corporativa</span>
+              <Switch checked={showAgenda} onCheckedChange={setShowAgenda} />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span>📌 Mural de Comunicados</span>
+              <Switch checked={showMural} onCheckedChange={setShowMural} />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span>⚡ Links Rápidos</span>
+              <Switch checked={showLinks} onCheckedChange={setShowLinks} />
+            </label>
+            {showAgenda && (
+              <div className="space-y-1 pt-1">
+                <Label className="text-xs">Visão do calendário</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCalMode("calendario")}
+                    className={`text-left rounded-md border p-2 text-sm transition-colors ${calMode === "calendario" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+                  >
+                    <div className="font-medium">🗓️ Calendário</div>
+                    <div className="text-xs text-muted-foreground">Mês compacto + lista do dia.</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCalMode("folhinha")}
+                    className={`text-left rounded-md border p-2 text-sm transition-colors ${calMode === "folhinha" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+                  >
+                    <div className="font-medium">📄 Folhinha</div>
+                    <div className="text-xs text-muted-foreground">Grade do mês com eventos.</div>
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">O usuário pode trocar depois em “Meus dados”.</p>
+              </div>
+            )}
+          </div>
           <Button type="submit" className="w-full" disabled={busy}>
             Gerar convite
           </Button>
@@ -2029,6 +2134,8 @@ function MyProfileDialog({
           setPermitirAgenda((row?.permitir_agenda as boolean) ?? true);
           setPermitirMural((row?.permitir_mural as boolean) ?? true);
           setPermitirLinks((row?.permitir_links as boolean) ?? true);
+          const cm = (row?.calendar_mode as string) ?? "calendario";
+          if (cm === "folhinha" || cm === "calendario") setCalendarMode(cm);
         }
         setLoading(false);
       });
@@ -2058,6 +2165,7 @@ function MyProfileDialog({
         mostrar_agenda: mostrarAgenda,
         mostrar_mural: mostrarMural,
         mostrar_links: mostrarLinks,
+        calendar_mode: calendarMode,
       })
       .eq("user_id", user.id);
     setSaving(false);
