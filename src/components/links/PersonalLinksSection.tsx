@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Pencil } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -77,8 +77,25 @@ export function PersonalLinksSection() {
                   size="icon"
                   onClick={() => { setEditing(l); setOpen(true); }}
                   aria-label="Editar"
+                  title="Editar"
                 >
-                  ✏️
+                  <Pencil className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={async () => {
+                    if (!confirm(`Excluir "${l.nome}"?`)) return;
+                    const { error } = await supabase.from("personal_links").delete().eq("id", l.id);
+                    if (error) return toast.error(error.message);
+                    toast.success("Card excluído");
+                    reload();
+                  }}
+                  aria-label="Excluir"
+                  title="Excluir"
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
             </Card>
