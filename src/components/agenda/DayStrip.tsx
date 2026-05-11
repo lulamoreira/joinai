@@ -1,0 +1,118 @@
+import { useRef, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+import {
+  generate15Days,
+  groupByDay,
+  ymd,
+  WEEKDAYS_SHORT,
+  MONTHS_SHORT,
+  type Compromisso,
+} from "./utils";
+
+type Props = {
+  items: Compromisso[];
+  onAddForDate: (d: Date) => void;
+  onSelectDay: (d: Date) => void;
+  onHoje: () => void;
+  onNovaData: () => void;
+  onProximos: () => void;
+  onCalendario: () => void;
+};
+
+export function DayStrip({
+  items,
+  onAddForDate,
+  onSelectDay,
+  onHoje,
+  onNovaData,
+  onProximos,
+  onCalendario,
+}: Props) {
+  const days = useMemo(() => generate15Days(), []);
+  const grouped = useMemo(() => groupByDay(items), [items]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const todayKey = ymd(new Date());
+
+  function handleHoje() {
+    scrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+    onHoje();
+  }
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+          📅 Agenda Corporativa
+        </h2>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button size="sm" variant="outline" onClick={handleHoje}>
+            HOJE
+          </Button>
+          <Button size="sm" variant="outline" onClick={onNovaData}>
+            📅 Nova data
+          </Button>
+          <Button size="sm" variant="outline" onClick={onProximos}>
+            📋 Próximos 10
+          </Button>
+          <Button size="sm" variant="outline" onClick={onCalendario}>
+            🗓️ Calendário
+          </Button>
+        </div>
+      </div>
+      <div
+        ref={scrollRef}
+        className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory"
+      >
+        {days.map((d) => {
+          const key = ymd(d);
+          const list = grouped.get(key) ?? [];
+          const isToday = key === todayKey;
+          const showMonth = d.getDate() === 1 || d === days[0];
+          return (
+            <div
+              key={key}
+              className={`snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors ${
+                isToday
+                  ? "bg-accent border-primary ring-2 ring-primary/40"
+                  : "bg-card border-border hover:border-primary/40"
+              }`}
+              onClick={() => onSelectDay(d)}
+            >
+              <div className="text-[10px] uppercase text-muted-foreground">
+                {WEEKDAYS_SHORT[d.getDay()]}
+                {showMonth ? ` · ${MONTHS_SHORT[d.getMonth()]}` : ""}
+              </div>
+              <div className="text-2xl font-bold leading-tight">
+                {d.getDate()}
+              </div>
+              <div className="flex items-center gap-1 h-3 mt-1">
+                {list.slice(0, 3).map((c) => (
+                  <span
+                    key={c.id}
+                    className="w-1.5 h-1.5 rounded-full bg-primary"
+                  />
+                ))}
+                {list.length > 3 && (
+                  <span className="text-[10px] text-muted-foreground ml-0.5">
+                    +{list.length - 3}
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddForDate(d);
+                }}
+                className="mt-1 w-full flex items-center justify-center rounded text-xs py-0.5 hover:bg-primary/10 text-muted-foreground hover:text-primary"
+                title="Adicionar compromisso"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
