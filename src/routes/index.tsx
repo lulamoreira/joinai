@@ -1218,12 +1218,40 @@ function UsersSheet({
             variant="secondary"
             className="mt-2"
             onClick={async () => {
+              const text = "sincroniza meus apps";
+              let ok = false;
               try {
-                await navigator.clipboard.writeText("sincroniza meus apps");
+                if (navigator.clipboard && window.isSecureContext) {
+                  await navigator.clipboard.writeText(text);
+                  ok = true;
+                }
+              } catch {
+                ok = false;
+              }
+              if (!ok) {
+                try {
+                  const ta = document.createElement("textarea");
+                  ta.value = text;
+                  ta.setAttribute("readonly", "");
+                  ta.style.position = "fixed";
+                  ta.style.top = "0";
+                  ta.style.left = "0";
+                  ta.style.opacity = "0";
+                  document.body.appendChild(ta);
+                  ta.focus();
+                  ta.select();
+                  ta.setSelectionRange(0, text.length);
+                  ok = document.execCommand("copy");
+                  document.body.removeChild(ta);
+                } catch {
+                  ok = false;
+                }
+              }
+              if (ok) {
                 toast.success("Comando copiado!", {
                   description: 'Cole "sincroniza meus apps" no chat do Lovable e envie.',
                 });
-              } catch {
+              } else {
                 toast.error("Não foi possível copiar. Copie manualmente: sincroniza meus apps");
               }
             }}
