@@ -111,6 +111,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { MoreVertical } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -553,51 +562,85 @@ function Hub({
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-border">
-        <div className="container mx-auto flex items-center justify-between py-5 px-4">
-          <div>
-            <h1 className="text-xl font-bold flex items-center gap-2">
-              <span>🚀</span> Hub Produção
-            </h1>
-            <div className="flex items-center gap-3 flex-wrap">
-              <Greeting email={email} reloadKey={profileVersion} />
-              <WeatherWidget />
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/65">
+        <div
+          className="mx-auto max-w-6xl flex items-center justify-between gap-2 px-3 sm:px-4 h-14"
+          style={{ paddingTop: "env(safe-area-inset-top)" }}
+        >
+          <h1 className="text-base sm:text-xl font-bold flex items-center gap-2 min-w-0">
+            <span aria-hidden>🚀</span>
+            <span className="truncate">Hub Produção</span>
+          </h1>
+          <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <CalculatorButton />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setProfileOpen(true)}
-              title="Editar meus dados"
-            >
-              👤 <span className="hidden sm:inline ml-1">Meus dados</span>
-            </Button>
-            {isAdmin && (
+            <div className="hidden md:flex items-center gap-1">
+              <ThemeToggle />
+              <CalculatorButton />
               <Button
-                variant={previewUser ? "default" : "ghost"}
+                variant="ghost"
                 size="sm"
-                onClick={() => setPreviewUser((v) => !v)}
-                title="Ver como um usuário comum veria a tela"
+                onClick={() => setProfileOpen(true)}
+                title="Editar meus dados"
               >
-                {previewUser ? "👁️ Saindo do preview" : "👁️ Preview usuário"}
+                👤 <span className="ml-1">Meus dados</span>
               </Button>
-            )}
-            {adminActive && (
-              <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
-                👥 Usuários
+              {isAdmin && (
+                <Button
+                  variant={previewUser ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setPreviewUser((v) => !v)}
+                  title="Ver como um usuário comum veria a tela"
+                >
+                  {previewUser ? "👁️ Sair do preview" : "👁️ Preview"}
+                </Button>
+              )}
+              {adminActive && (
+                <Button variant="ghost" size="sm" onClick={() => setUsersOpen(true)}>
+                  👥 Usuários
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={onLogout}>
+                Sair
               </Button>
-            )}
-            <Button variant="ghost" size="sm" onClick={onLogout}>
-              Sair
-            </Button>
+            </div>
+            <div className="md:hidden">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label="Menu">
+                    <MoreVertical className="w-5 h-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+                    👤 Meus dados
+                  </DropdownMenuItem>
+                  <ThemeMenuItem />
+                  <CalculatorMenuItem />
+                  {isAdmin && (
+                    <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
+                      {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
+                    </DropdownMenuItem>
+                  )}
+                  {adminActive && (
+                    <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
+                      👥 Usuários
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={onLogout}>Sair</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
       </header>
+
+      <section className="mx-auto max-w-6xl px-3 sm:px-4 pt-4 pb-2">
+        <Greeting email={email} reloadKey={profileVersion} />
+      </section>
 
       {previewUser && (
         <div className="bg-primary/10 border-b border-primary/30 text-center text-xs py-2 text-foreground">
@@ -611,7 +654,9 @@ function Hub({
         </div>
       )}
 
-      <main className="container mx-auto px-4 py-8 space-y-6">
+      <main
+        className="mx-auto max-w-6xl px-3 sm:px-4 pt-2 sm:pt-4 pb-24 space-y-5 sm:space-y-6"
+      >
         {showAgenda && <AgendaSection />}
         {showMural && <MuralBar />}
         {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
@@ -651,7 +696,11 @@ function Hub({
       {adminActive && (
         <button
           onClick={() => setCreating(true)}
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform"
+          className="fixed h-14 w-14 rounded-full bg-primary text-primary-foreground text-3xl shadow-lg hover:scale-105 transition-transform z-40"
+          style={{
+            bottom: "calc(1.25rem + env(safe-area-inset-bottom))",
+            right: "calc(1.25rem + env(safe-area-inset-right))",
+          }}
           aria-label="Adicionar app"
         >
           +
