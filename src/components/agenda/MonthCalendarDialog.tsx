@@ -16,6 +16,8 @@ import {
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
+import { usePresencas } from "./usePresencas";
+import { PresencaControl } from "./PresencaControl";
 
 type Props = {
   open: boolean;
@@ -38,6 +40,12 @@ export function MonthCalendarDialog({
 }: Props) {
   const [selected, setSelected] = useState<Date | undefined>(new Date());
   const grouped = useMemo(() => groupByDay(items), [items]);
+  const visibleIds = useMemo(
+    () => (selected ? (grouped.get(ymd(selected)) ?? []).map((c) => c.id) : []),
+    [grouped, selected],
+  );
+  const { items: presencas, toggle } = usePresencas(visibleIds);
+  const totalAll = team.length;
   const withItems = useMemo(
     () =>
       Array.from(grouped.keys()).map((k) => {
@@ -182,6 +190,20 @@ export function MonthCalendarDialog({
                           </Button>
                         </div>
                       )}
+                      <PresencaControl
+                        compromisso={c}
+                        currentEmail={currentEmail}
+                        presencas={presencas}
+                        onToggle={async (cc) => {
+                          const cur = presencas.find(
+                            (p) =>
+                              p.compromisso_id === cc.id &&
+                              p.user_email === currentEmail,
+                          );
+                          await toggle(cc.id, currentEmail, cur);
+                        }}
+                        totalParticipantes={c.todos ? totalAll : c.participantes.length}
+                      />
                     </li>
                   );
                 })}
