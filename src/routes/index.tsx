@@ -656,6 +656,11 @@ function Hub({
                   ✏️ Editar apps
                 </Button>
               )}
+              {adminActive && (
+                <Button variant="ghost" size="sm" onClick={() => setCompanyOpen(true)} title="Nome da empresa">
+                  🏢 Empresa
+                </Button>
+              )}
               <Button variant="ghost" size="sm" onClick={onLogout}>
                 Sair
               </Button>
@@ -695,6 +700,11 @@ function Hub({
                   {adminActive && (
                     <DropdownMenuItem onSelect={() => setBulkEditOpen(true)}>
                       ✏️ Editar apps em massa
+                    </DropdownMenuItem>
+                  )}
+                  {adminActive && (
+                    <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
+                      🏢 Nome da empresa
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
