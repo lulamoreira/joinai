@@ -2003,6 +2003,8 @@ function MyProfileDialog({
   const [permitirLinks, setPermitirLinks] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { mode: calendarMode, setMode: setCalendarMode } =
+    useCalendarModeForSettings();
 
   useEffect(() => {
     if (!open || !user) return;
@@ -2163,6 +2165,44 @@ function MyProfileDialog({
                   onCheckedChange={setMostrarLinks}
                 />
               </label>
+              {permitirAgenda && mostrarAgenda && (
+                <div className="pt-3 border-t border-border space-y-1.5">
+                  <Label className="text-sm">Visão do calendário</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Escolha como o botão 🗓️ Calendário abre.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setCalendarMode("calendario")}
+                      className={`text-left rounded-md border p-2 text-sm transition-colors ${
+                        calendarMode === "calendario"
+                          ? "border-primary bg-primary/10"
+                          : "border-border hover:border-primary/40"
+                      }`}
+                    >
+                      <div className="font-medium">🗓️ Calendário</div>
+                      <div className="text-xs text-muted-foreground">
+                        Mês compacto + lista do dia.
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCalendarMode("folhinha")}
+                      className={`text-left rounded-md border p-2 text-sm transition-colors ${
+                        calendarMode === "folhinha"
+                          ? "border-primary bg-primary/10"
+                          : "border-border hover:border-primary/40"
+                      }`}
+                    >
+                      <div className="font-medium">📄 Folhinha</div>
+                      <div className="text-xs text-muted-foreground">
+                        Grade do mês com eventos por dia.
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
