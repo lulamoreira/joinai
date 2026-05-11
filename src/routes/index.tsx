@@ -53,7 +53,7 @@ function HeaderNotificationBell() {
 
 function CompanyHubTitle() {
   const { name } = useCompanyName();
-  return <>{name ? `Hub ${name}` : "Hub"}</>;
+  return <>{name ? `JoinAI · ${name}` : "JoinAI"}</>;
 }
 
 function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -65,19 +65,19 @@ function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => vo
     setBusy(true);
     const ok = await save(val);
     setBusy(false);
-    if (ok) { toast.success("Nome da empresa atualizado"); onClose(); }
+    if (ok) { toast.success("Empresa atualizada"); onClose(); }
     else toast.error("Não foi possível salvar");
   }
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Nome da empresa</DialogTitle>
+          <DialogTitle>Sua empresa</DialogTitle>
         </DialogHeader>
         <div className="space-y-2 py-2">
-          <Label htmlFor="cname">Aparece como “Hub {val.trim() || "(vazio)"}” no cabeçalho.</Label>
+          <Label htmlFor="cname">Aparece como “JoinAI · {val.trim() || "(vazio)"}” no cabeçalho.</Label>
           <Input id="cname" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Ex.: Produção" maxLength={60} />
-          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “Hub”.</p>
+          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “JoinAI”.</p>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
