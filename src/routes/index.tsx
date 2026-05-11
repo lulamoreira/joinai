@@ -2024,6 +2024,7 @@ function CalculatorButton() {
         size="sm"
         onClick={() => setOpen(true)}
         title="Calculadora"
+        className="hidden md:inline-flex"
       >
         🧮 <span className="hidden sm:inline ml-1">Calculadora</span>
       </Button>
