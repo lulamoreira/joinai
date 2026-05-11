@@ -853,9 +853,7 @@ function Hub({
           onSaved={load}
         />
       )}
-      {isAdmin && (
-        <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
-      )}
+      <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
 
       <MyProfileDialog
         open={profileOpen}
