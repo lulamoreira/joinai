@@ -2020,6 +2020,51 @@ function MyProfileDialog({
                 Exibir aniversário para a equipe
               </label>
             </div>
+            <div className="space-y-1.5 pt-2 border-t border-border">
+              <Label>Seções visíveis para você</Label>
+              <p className="text-xs text-muted-foreground">
+                Escolha o que aparece na sua tela. Itens bloqueados pelo administrador ficam desativados.
+              </p>
+              <label className="flex items-center justify-between text-sm py-1">
+                <span className={permitirAgenda ? "" : "text-muted-foreground"}>
+                  📅 Agenda Corporativa
+                  {!permitirAgenda && (
+                    <span className="ml-1 text-[10px] uppercase">(bloqueado)</span>
+                  )}
+                </span>
+                <Switch
+                  checked={permitirAgenda && mostrarAgenda}
+                  disabled={!permitirAgenda}
+                  onCheckedChange={setMostrarAgenda}
+                />
+              </label>
+              <label className="flex items-center justify-between text-sm py-1">
+                <span className={permitirMural ? "" : "text-muted-foreground"}>
+                  📌 Mural de Comunicados
+                  {!permitirMural && (
+                    <span className="ml-1 text-[10px] uppercase">(bloqueado)</span>
+                  )}
+                </span>
+                <Switch
+                  checked={permitirMural && mostrarMural}
+                  disabled={!permitirMural}
+                  onCheckedChange={setMostrarMural}
+                />
+              </label>
+              <label className="flex items-center justify-between text-sm py-1">
+                <span className={permitirLinks ? "" : "text-muted-foreground"}>
+                  ⚡ Links Rápidos
+                  {!permitirLinks && (
+                    <span className="ml-1 text-[10px] uppercase">(bloqueado)</span>
+                  )}
+                </span>
+                <Switch
+                  checked={permitirLinks && mostrarLinks}
+                  disabled={!permitirLinks}
+                  onCheckedChange={setMostrarLinks}
+                />
+              </label>
+            </div>
           </div>
         )}
         <DialogFooter>
