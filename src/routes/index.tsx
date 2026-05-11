@@ -33,7 +33,6 @@ import { NotificationBell } from "@/components/agenda/NotificationBell";
 import { useAgenda } from "@/components/agenda/useAgenda";
 import { MuralSection } from "@/components/mural/MuralSection";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
-import { useTeamPresence } from "@/components/team/useTeamPresence";
 import { isBirthdayToday } from "@/components/team/status";
 
 function HeaderNotificationBell() {
