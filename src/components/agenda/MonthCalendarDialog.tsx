@@ -13,12 +13,14 @@ import {
   formatRangeBR,
   type Compromisso,
 } from "./utils";
+import type { TeamMember } from "@/components/team/useTeamPresence";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   items: Compromisso[];
   currentEmail: string;
+  team?: TeamMember[];
   onEdit: (c: Compromisso) => void;
   onDelete: (c: Compromisso) => void;
 };
@@ -28,6 +30,7 @@ export function MonthCalendarDialog({
   onClose,
   items,
   currentEmail,
+  team = [],
   onEdit,
   onDelete,
 }: Props) {
@@ -44,6 +47,30 @@ export function MonthCalendarDialog({
 
   const selectedKey = selected ? ymd(selected) : "";
   const dayList = grouped.get(selectedKey) ?? [];
+  const selectedMd = selected
+    ? `${String(selected.getMonth() + 1).padStart(2, "0")}-${String(selected.getDate()).padStart(2, "0")}`
+    : "";
+  const selectedBirthdays = team.filter(
+    (m) =>
+      m.exibir_aniversario &&
+      m.data_nascimento &&
+      m.data_nascimento.slice(5) === selectedMd,
+  );
+  const birthdayDates = useMemo(() => {
+    if (!selected) return [];
+    const year = selected.getFullYear();
+    const set = new Set<string>();
+    for (const m of team) {
+      if (!m.exibir_aniversario || !m.data_nascimento) continue;
+      const [, mo, d] = m.data_nascimento.split("-").map(Number);
+      if (!mo || !d) continue;
+      set.add(`${year}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+    }
+    return Array.from(set).map((k) => {
+      const [y, mo, d] = k.split("-").map(Number);
+      return new Date(y, mo - 1, d);
+    });
+  }, [team, selected]);
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -57,9 +84,10 @@ export function MonthCalendarDialog({
               mode="single"
               selected={selected}
               onSelect={setSelected}
-              modifiers={{ comp: withItems }}
+              modifiers={{ comp: withItems, birthday: birthdayDates }}
               modifiersClassNames={{
                 comp: "relative font-bold text-primary after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1 after:h-1 after:rounded-full after:bg-primary",
+                birthday: "ring-2 ring-amber-400/60",
               }}
               className="p-3 pointer-events-auto"
             />
@@ -75,6 +103,14 @@ export function MonthCalendarDialog({
                   })
                 : "Selecione um dia"}
             </div>
+            {selectedBirthdays.length > 0 && (
+              <div className="border border-amber-400/40 bg-amber-50/40 dark:bg-amber-500/10 rounded-md p-2 text-sm">
+                🎂{" "}
+                {selectedBirthdays
+                  .map((m) => m.full_name?.trim() || m.email)
+                  .join(", ")}
+              </div>
+            )}
             {dayList.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 Sem compromissos neste dia.
