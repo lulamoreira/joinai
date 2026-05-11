@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { AppIcon } from "@/components/AppIcon";
 import { usePersonalLinks, type PersonalLink } from "./usePersonalLinks";
 
 export function PersonalLinksSection() {
@@ -21,75 +25,67 @@ export function PersonalLinksSection() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PersonalLink | null>(null);
 
-  const grouped = useMemo(() => {
-    const m = new Map<string, PersonalLink[]>();
-    for (const l of items) {
-      const arr = m.get(l.categoria) ?? [];
-      arr.push(l);
-      m.set(l.categoria, arr);
-    }
-    return Array.from(m.entries());
-  }, [items]);
-
   if (!user) return null;
 
   return (
-    <section className="space-y-2">
+    <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-          ⭐ Meus Links
+          ⭐ Meus Cards
         </h2>
         <Button
-          size="icon"
-          variant="ghost"
-          className="h-7 w-7"
-          title="Adicionar link pessoal"
+          size="sm"
+          variant="outline"
           onClick={() => { setEditing(null); setOpen(true); }}
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 mr-1" /> Novo card
         </Button>
       </div>
+
       {items.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          Nenhum link pessoal ainda. Clique em + para adicionar (só você verá).
+          Nenhum card pessoal ainda. Clique em "Novo card" para adicionar (só você verá).
         </p>
       ) : (
-        <div className="overflow-x-auto max-h-[7.5rem]">
-          <div className="flex flex-wrap gap-x-4 gap-y-2 min-w-fit">
-            {grouped.map(([cat, list]) => (
-              <div key={cat} className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] uppercase tracking-wide text-muted-foreground shrink-0">
-                  {cat}
-                </span>
-                <div className="flex gap-1.5 flex-wrap">
-                  {list.map((l) => (
-                    <span key={l.id} className="inline-flex items-center gap-1 group">
-                      <a
-                        href={l.url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card hover:bg-accent hover:text-accent-foreground px-3 py-1 text-xs shadow-sm transition-colors"
-                        title={l.url}
-                      >
-                        <span>{l.icone_emoji}</span>
-                        <span>{l.nome}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => { setEditing(l); setOpen(true); }}
-                        className="opacity-0 group-hover:opacity-100 transition text-muted-foreground hover:text-foreground"
-                        title="Editar"
-                      >
-                        <Pencil className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {items.map((l) => (
+            <Card
+              key={l.id}
+              className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors"
+            >
+              <div className="flex items-start justify-between">
+                <div className="text-4xl leading-none">
+                  <AppIcon url={l.url} emoji={l.icone_emoji} />
                 </div>
+                <Badge variant="secondary">{l.categoria}</Badge>
               </div>
-            ))}
-          </div>
+              <div className="space-y-1">
+                <h3 className="font-semibold">{l.nome}</h3>
+                {l.descricao && (
+                  <p className="text-sm text-muted-foreground line-clamp-2">{l.descricao}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 mt-auto pt-2">
+                <Button
+                  className="flex-1"
+                  onClick={() => window.open(l.url, "_blank", "noopener,noreferrer")}
+                >
+                  Abrir
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => { setEditing(l); setOpen(true); }}
+                  aria-label="Editar"
+                >
+                  ✏️
+                </Button>
+              </div>
+            </Card>
+          ))}
         </div>
       )}
+
       <PersonalLinkDialog
         open={open}
         editing={editing}
@@ -116,6 +112,7 @@ function PersonalLinkDialog({
   const [url, setUrl] = useState("");
   const [emoji, setEmoji] = useState("🔗");
   const [categoria, setCategoria] = useState("Pessoal");
+  const [descricao, setDescricao] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -124,6 +121,7 @@ function PersonalLinkDialog({
       setUrl(editing?.url ?? "");
       setEmoji(editing?.icone_emoji ?? "🔗");
       setCategoria(editing?.categoria ?? "Pessoal");
+      setDescricao(editing?.descricao ?? "");
     }
   }, [open, editing]);
 
@@ -132,27 +130,25 @@ function PersonalLinkDialog({
     if (!user) return;
     if (!nome.trim() || !url.trim()) { toast.error("Preencha nome e URL"); return; }
     setBusy(true);
+    const payload = {
+      nome: nome.trim(),
+      url: url.trim(),
+      icone_emoji: emoji.trim() || "🔗",
+      categoria: categoria.trim() || "Pessoal",
+      descricao: descricao.trim(),
+    };
     if (editing) {
-      const { error } = await supabase
-        .from("personal_links")
-        .update({ nome: nome.trim(), url: url.trim(), icone_emoji: emoji.trim() || "🔗", categoria: categoria.trim() || "Pessoal" })
-        .eq("id", editing.id);
+      const { error } = await supabase.from("personal_links").update(payload).eq("id", editing.id);
       setBusy(false);
       if (error) return toast.error(error.message);
-      toast.success("Link atualizado");
+      toast.success("Card atualizado");
     } else {
       const { error } = await supabase
         .from("personal_links")
-        .insert({
-          user_id: user.id,
-          nome: nome.trim(),
-          url: url.trim(),
-          icone_emoji: emoji.trim() || "🔗",
-          categoria: categoria.trim() || "Pessoal",
-        });
+        .insert({ user_id: user.id, ...payload });
       setBusy(false);
       if (error) return toast.error(error.message);
-      toast.success("Link adicionado");
+      toast.success("Card adicionado");
     }
     onSaved();
   }
@@ -162,18 +158,15 @@ function PersonalLinkDialog({
     if (!confirm(`Excluir "${editing.nome}"?`)) return;
     const { error } = await supabase.from("personal_links").delete().eq("id", editing.id);
     if (error) return toast.error(error.message);
-    toast.success("Link excluído");
+    toast.success("Card excluído");
     onSaved();
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => { if (!v) onClose(); }}
-    >
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{editing ? "Editar link" : "Novo link pessoal"}</DialogTitle>
+          <DialogTitle>{editing ? "Editar card" : "Novo card pessoal"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={save} className="space-y-3">
           <div className="grid grid-cols-[80px_1fr] gap-2">
@@ -193,6 +186,15 @@ function PersonalLinkDialog({
           <div className="space-y-1.5">
             <Label className="text-xs">Categoria</Label>
             <Input value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Pessoal" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Descrição</Label>
+            <Textarea
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Curta descrição do card"
+              rows={2}
+            />
           </div>
           <DialogFooter className="flex-wrap gap-2">
             {editing && (
