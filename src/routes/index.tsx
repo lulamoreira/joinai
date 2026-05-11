@@ -485,6 +485,7 @@ function Hub({
   const [creating, setCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
@@ -637,6 +638,11 @@ function Hub({
                   👥 Usuários
                 </Button>
               )}
+              {adminActive && (
+                <Button variant="ghost" size="sm" onClick={() => setBulkEditOpen(true)}>
+                  ✏️ Editar apps
+                </Button>
+              )}
               <Button variant="ghost" size="sm" onClick={onLogout}>
                 Sair
               </Button>
@@ -671,6 +677,11 @@ function Hub({
                   {adminActive && (
                     <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
                       👥 Usuários
+                    </DropdownMenuItem>
+                  )}
+                  {adminActive && (
+                    <DropdownMenuItem onSelect={() => setBulkEditOpen(true)}>
+                      ✏️ Editar apps em massa
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
@@ -781,6 +792,13 @@ function Hub({
 
       {isAdmin && (
         <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
+      )}
+      {isAdmin && (
+        <BulkEditAppsDialog
+          open={bulkEditOpen}
+          onClose={() => setBulkEditOpen(false)}
+          onSaved={load}
+        />
       )}
 
       <MyProfileDialog
