@@ -498,6 +498,7 @@ function Hub({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [companyOpen, setCompanyOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
