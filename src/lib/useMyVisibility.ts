@@ -24,14 +24,17 @@ export function useMyVisibility(): Visibility {
     async function load() {
       const { data } = await supabase
         .from("profiles")
-        .select("mostrar_agenda, mostrar_mural, mostrar_links")
+        .select("*")
         .eq("user_id", user!.id)
         .maybeSingle();
-      if (!cancelled && data) {
+      const row = data as
+        | (Partial<Visibility> & Record<string, unknown>)
+        | null;
+      if (!cancelled && row) {
         setVis({
-          mostrar_agenda: data.mostrar_agenda ?? true,
-          mostrar_mural: data.mostrar_mural ?? true,
-          mostrar_links: data.mostrar_links ?? true,
+          mostrar_agenda: row.mostrar_agenda ?? true,
+          mostrar_mural: row.mostrar_mural ?? true,
+          mostrar_links: row.mostrar_links ?? true,
         });
       }
     }
