@@ -1953,9 +1953,9 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          const subject = encodeURIComponent("Seu convite para o Hub Produção");
+                          const subject = encodeURIComponent("Seu convite para o JoinAI");
                           const body = encodeURIComponent(
-                            `Olá!\n\nVocê foi convidado para acessar o Hub Produção.\n\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}\n\nExpira em ${new Date(inv.expires_at).toLocaleString()}.`
+                            `Olá!\n\nVocê foi convidado para acessar o JoinAI.\n\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}\n\nExpira em ${new Date(inv.expires_at).toLocaleString()}.`
                           );
                           window.open(`mailto:${inv.email}?subject=${subject}&body=${body}`);
                         }}
@@ -1968,7 +1968,7 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                       variant="ghost"
                       onClick={() => {
                         const text = encodeURIComponent(
-                          `Você foi convidado para o Hub Produção.\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}`
+                          `Você foi convidado para o JoinAI.\nCódigo: ${inv.code}\nLink: ${buildInviteLink(inv.code)}`
                         );
                         window.open(`https://wa.me/?text=${text}`, "_blank");
                       }}
