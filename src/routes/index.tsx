@@ -1265,6 +1265,36 @@ function UsersSheet({
                         })}
                       </div>
                     )}
+                    <div className="space-y-1.5 pt-3 border-t border-border">
+                      <p className="text-xs text-muted-foreground">Seções visíveis:</p>
+                      <label className="flex items-center justify-between text-sm py-1">
+                        <span>📅 Agenda Corporativa</span>
+                        <Switch
+                          checked={p.mostrar_agenda}
+                          onCheckedChange={(v) =>
+                            setVisibility(p.user_id, "mostrar_agenda", v)
+                          }
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-sm py-1">
+                        <span>📌 Mural de Comunicados</span>
+                        <Switch
+                          checked={p.mostrar_mural}
+                          onCheckedChange={(v) =>
+                            setVisibility(p.user_id, "mostrar_mural", v)
+                          }
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-sm py-1">
+                        <span>⚡ Links Rápidos</span>
+                        <Switch
+                          checked={p.mostrar_links}
+                          onCheckedChange={(v) =>
+                            setVisibility(p.user_id, "mostrar_links", v)
+                          }
+                        />
+                      </label>
+                    </div>
                   </div>
                 )}
               </Card>
