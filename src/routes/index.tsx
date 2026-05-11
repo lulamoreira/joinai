@@ -36,6 +36,7 @@ import { LinksRapidosSection } from "@/components/links/LinksRapidosSection";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
+import { useMyVisibility } from "@/lib/useMyVisibility";
 
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
@@ -477,6 +478,10 @@ function Hub({
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
+  const visibility = useMyVisibility();
+  const showAgenda = adminActive || visibility.mostrar_agenda;
+  const showMural = adminActive || visibility.mostrar_mural;
+  const showLinks = adminActive || visibility.mostrar_links;
 
   async function load() {
     const { data, error } = await supabase
@@ -607,9 +612,9 @@ function Hub({
       )}
 
       <main className="container mx-auto px-4 py-8 space-y-6">
-        <AgendaSection />
-        <MuralBar />
-        <LinksRapidosSection isAdmin={isAdmin} />
+        {showAgenda && <AgendaSection />}
+        {showMural && <MuralBar />}
+        {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button
@@ -961,6 +966,9 @@ type Profile = {
   phone: string | null;
   status: "pending" | "approved" | "denied";
   access_mode: "all" | "specific";
+  mostrar_agenda: boolean;
+  mostrar_mural: boolean;
+  mostrar_links: boolean;
   created_at: string;
 };
 
@@ -1016,6 +1024,19 @@ function UsersSheet({
 
   async function setAccessMode(userId: string, mode: Profile["access_mode"]) {
     const { error } = await supabase.from("profiles").update({ access_mode: mode }).eq("user_id", userId);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
+  async function setVisibility(
+    userId: string,
+    field: "mostrar_agenda" | "mostrar_mural" | "mostrar_links",
+    value: boolean,
+  ) {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ [field]: value } as never)
+      .eq("user_id", userId);
     if (error) toast.error(error.message);
     else load();
   }
@@ -1248,6 +1269,36 @@ function UsersSheet({
                         })}
                       </div>
                     )}
+                    <div className="space-y-1.5 pt-3 border-t border-border">
+                      <p className="text-xs text-muted-foreground">Seções visíveis:</p>
+                      <label className="flex items-center justify-between text-sm py-1">
+                        <span>📅 Agenda Corporativa</span>
+                        <Switch
+                          checked={p.mostrar_agenda}
+                          onCheckedChange={(v) =>
+                            setVisibility(p.user_id, "mostrar_agenda", v)
+                          }
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-sm py-1">
+                        <span>📌 Mural de Comunicados</span>
+                        <Switch
+                          checked={p.mostrar_mural}
+                          onCheckedChange={(v) =>
+                            setVisibility(p.user_id, "mostrar_mural", v)
+                          }
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-sm py-1">
+                        <span>⚡ Links Rápidos</span>
+                        <Switch
+                          checked={p.mostrar_links}
+                          onCheckedChange={(v) =>
+                            setVisibility(p.user_id, "mostrar_links", v)
+                          }
+                        />
+                      </label>
+                    </div>
                   </div>
                 )}
               </Card>

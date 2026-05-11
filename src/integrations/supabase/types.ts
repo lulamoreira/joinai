@@ -312,6 +312,9 @@ export type Database = {
           exibir_aniversario: boolean
           full_name: string | null
           id: string
+          mostrar_agenda: boolean
+          mostrar_links: boolean
+          mostrar_mural: boolean
           phone: string | null
           status: Database["public"]["Enums"]["profile_status"]
           status_updated_at: string
@@ -327,6 +330,9 @@ export type Database = {
           exibir_aniversario?: boolean
           full_name?: string | null
           id?: string
+          mostrar_agenda?: boolean
+          mostrar_links?: boolean
+          mostrar_mural?: boolean
           phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           status_updated_at?: string
@@ -342,6 +348,9 @@ export type Database = {
           exibir_aniversario?: boolean
           full_name?: string | null
           id?: string
+          mostrar_agenda?: boolean
+          mostrar_links?: boolean
+          mostrar_mural?: boolean
           phone?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           status_updated_at?: string
