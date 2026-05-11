@@ -1567,6 +1567,10 @@ function InvitesPanel({ apps }: { apps: App[] }) {
   const [days, setDays] = useState(7);
   const [maxUses, setMaxUses] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [showAgenda, setShowAgenda] = useState(true);
+  const [showMural, setShowMural] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
+  const [calMode, setCalMode] = useState<"calendario" | "folhinha">("calendario");
 
   async function load() {
     setLoading(true);
@@ -1597,6 +1601,10 @@ function InvitesPanel({ apps }: { apps: App[] }) {
       expires_at: expires,
       max_uses: maxUses,
       created_by: u.user!.id,
+      mostrar_agenda: showAgenda,
+      mostrar_mural: showMural,
+      mostrar_links: showLinks,
+      calendar_mode: calMode,
     });
     setBusy(false);
     if (error) toast.error(error.message);
