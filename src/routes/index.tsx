@@ -1024,6 +1024,19 @@ function UsersSheet({
     else load();
   }
 
+  async function setVisibility(
+    userId: string,
+    field: "mostrar_agenda" | "mostrar_mural" | "mostrar_links",
+    value: boolean,
+  ) {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ [field]: value })
+      .eq("user_id", userId);
+    if (error) toast.error(error.message);
+    else load();
+  }
+
   function startEdit(p: Profile) {
     setEditing((e) => ({
       ...e,
