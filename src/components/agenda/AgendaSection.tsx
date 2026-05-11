@@ -54,7 +54,7 @@ export function AgendaSection() {
   }
 
   return (
-    <section className="bg-card/50 border border-border rounded-lg p-4">
+    <section className="bg-card border border-border rounded-lg p-4">
       <DayStrip
         items={items}
         onAddForDate={(d) => openCreate(d)}
