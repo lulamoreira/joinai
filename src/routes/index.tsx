@@ -488,9 +488,9 @@ function Hub({
   const [profileVersion, setProfileVersion] = useState(0);
   const adminActive = isAdmin && !previewUser;
   const visibility = useMyVisibility();
-  const showAgenda = visibility.mostrar_agenda;
-  const showMural = visibility.mostrar_mural;
-  const showLinks = visibility.mostrar_links;
+  const showAgenda = visibility.permitir_agenda && visibility.mostrar_agenda;
+  const showMural = visibility.permitir_mural && visibility.mostrar_mural;
+  const showLinks = visibility.permitir_links && visibility.mostrar_links;
 
   async function load() {
     const { data, error } = await supabase
@@ -1018,6 +1018,9 @@ type Profile = {
   mostrar_agenda: boolean;
   mostrar_mural: boolean;
   mostrar_links: boolean;
+  permitir_agenda: boolean;
+  permitir_mural: boolean;
+  permitir_links: boolean;
   created_at: string;
 };
 
@@ -1079,7 +1082,7 @@ function UsersSheet({
 
   async function setVisibility(
     userId: string,
-    field: "mostrar_agenda" | "mostrar_mural" | "mostrar_links",
+    field: "permitir_agenda" | "permitir_mural" | "permitir_links",
     value: boolean,
   ) {
     const { error } = await supabase
