@@ -250,7 +250,9 @@ function LoginScreen() {
       <Card className="w-full max-w-md p-8 space-y-6">
         <div className="text-center space-y-2">
           <div className="text-5xl">🚀</div>
-          <h1 className="text-2xl font-bold">Hub Produção</h1>
+          <h1 className="text-2xl font-bold">
+            <CompanyHubTitle />
+          </h1>
           <p className="text-sm text-muted-foreground">Acesso restrito</p>
         </div>
 
