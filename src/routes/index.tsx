@@ -43,8 +43,6 @@ import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
-import { MessageSquare } from "lucide-react";
-
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
