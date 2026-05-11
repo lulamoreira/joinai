@@ -1083,12 +1083,14 @@ function SortableGrid({
   onEdit,
   onDelete,
   canManage,
+  extras,
 }: {
   items: App[];
   onReorder: (items: App[]) => void;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
   canManage: boolean;
+  extras?: React.ReactNode;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -1118,6 +1120,7 @@ function SortableGrid({
               canManage={canManage}
             />
           ))}
+          {extras}
         </div>
       </SortableContext>
     </DndContext>
