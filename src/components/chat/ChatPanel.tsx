@@ -106,6 +106,7 @@ export function ChatPanel({
 }) {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
+  const { groups, loading: groupsLoading, reload: reloadGroups } = useChatGroups();
   const [tab, setTab] = useState<"geral" | "groups" | "dms">("geral");
   const [activeDm, setActiveDm] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
@@ -203,11 +204,17 @@ export function ChatPanel({
               <GroupChannel
                 groupId={activeGroup}
                 myEmail={myEmail}
+                groups={groups}
+                groupsLoading={groupsLoading}
+                reloadGroups={reloadGroups}
                 onBack={() => setActiveGroup(null)}
               />
             ) : (
               <GroupList
                 myEmail={myEmail}
+                groups={groups}
+                loading={groupsLoading}
+                reloadGroups={reloadGroups}
                 onOpen={(id) => setActiveGroup(id)}
               />
             )}
@@ -1161,12 +1168,17 @@ function readTs(myEmail: string, scope: ChatScope): number {
 
 function GroupList({
   myEmail,
+  groups,
+  loading,
+  reloadGroups,
   onOpen,
 }: {
   myEmail: string;
+  groups: ChatGroup[];
+  loading: boolean;
+  reloadGroups: () => Promise<void>;
   onOpen: (groupId: string) => void;
 }) {
-  const { groups, loading } = useChatGroups();
   const { items: all } = useAllChatMessages();
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -1256,7 +1268,10 @@ function GroupList({
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         myEmail={myEmail}
-        onCreated={(id) => onOpen(id)}
+        onCreated={async (id) => {
+          await reloadGroups();
+          onOpen(id);
+        }}
       />
     </div>
   );
@@ -1265,15 +1280,39 @@ function GroupList({
 function GroupChannel({
   groupId,
   myEmail,
+  groups,
+  groupsLoading,
+  reloadGroups,
   onBack,
 }: {
   groupId: string;
   myEmail: string;
+  groups: ChatGroup[];
+  groupsLoading: boolean;
+  reloadGroups: () => Promise<void>;
   onBack: () => void;
 }) {
-  const { groups } = useChatGroups();
   const group = groups.find((g) => g.id === groupId);
   const [manageOpen, setManageOpen] = useState(false);
+
+  useEffect(() => {
+    if (!group && !groupsLoading) {
+      void reloadGroups();
+    }
+  }, [group, groupsLoading, reloadGroups]);
+
+  if (groupsLoading && !group) {
+    return (
+      <div className="flex flex-col h-full">
+        <div className="px-4 py-2 border-b border-border flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            ← Voltar
+          </Button>
+          <span className="text-sm text-muted-foreground">Carregando grupo…</span>
+        </div>
+      </div>
+    );
+  }
 
   if (!group) {
     return (

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const createChatGroupInput = z.object({
   name: z.string().trim().min(1).max(80),
@@ -27,7 +28,7 @@ export const createChatGroupServer = createServerFn({ method: "POST" })
       ),
     );
 
-    const { data: group, error: groupError } = await context.supabase
+    const { data: group, error: groupError } = await supabaseAdmin
       .from("chat_groups")
       .insert({
         name: data.name.trim(),
@@ -43,20 +44,26 @@ export const createChatGroupServer = createServerFn({ method: "POST" })
 
     const groupId = group.id;
 
-    if (normalizedMembers.length > 0) {
-      const rows = normalizedMembers.map((email) => ({
+    const rows = [
+      {
+        group_id: groupId,
+        user_email: myEmail,
+        role: "admin" as const,
+      },
+      ...normalizedMembers.map((email) => ({
         group_id: groupId,
         user_email: email,
         role: "member" as const,
-      }));
+      })),
+    ];
 
-      const { error: membersError } = await context.supabase
-        .from("chat_group_members")
-        .insert(rows);
+    const { error: membersError } = await supabaseAdmin
+      .from("chat_group_members")
+      .upsert(rows, { onConflict: "group_id,user_email", ignoreDuplicates: true });
 
-      if (membersError) {
-        throw new Error(membersError.message);
-      }
+    if (membersError) {
+      await supabaseAdmin.from("chat_groups").delete().eq("id", groupId);
+      throw new Error(membersError.message);
     }
 
     return { id: groupId };
