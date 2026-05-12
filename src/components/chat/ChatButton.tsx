@@ -27,6 +27,54 @@ export function ChatButton() {
     if (!open) setTick((t) => t + 1);
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !myEmail || loading) return;
+    try {
+      let geralMax = 0;
+      const dmMax = new Map<string, number>();
+      const groupMax = new Map<string, number>();
+
+      for (const m of items) {
+        const ts = new Date(m.created_at).getTime();
+        if (!Number.isFinite(ts) || ts <= 0) continue;
+
+        if (m.channel === "geral") {
+          geralMax = Math.max(geralMax, ts);
+          continue;
+        }
+
+        if (m.group_id) {
+          groupMax.set(m.group_id, Math.max(groupMax.get(m.group_id) ?? 0, ts));
+          continue;
+        }
+
+        const other =
+          (m.dm_from ?? "").toLowerCase() === myEmail.toLowerCase()
+            ? m.dm_to ?? ""
+            : m.dm_from ?? "";
+        if (!other) continue;
+        dmMax.set(other.toLowerCase(), Math.max(dmMax.get(other.toLowerCase()) ?? 0, ts));
+      }
+
+      if (geralMax > 0) {
+        localStorage.setItem(readKey({ kind: "geral" }, myEmail), String(geralMax));
+      }
+      dmMax.forEach((ts, other) => {
+        localStorage.setItem(readKey({ kind: "dm", other }, myEmail), String(ts));
+      });
+      groupMax.forEach((ts, groupId) => {
+        localStorage.setItem(readKey({ kind: "group", groupId }, myEmail), String(ts));
+      });
+
+      if (seenIdsRef.current) {
+        items.forEach((m) => seenIdsRef.current?.add(m.id));
+      }
+      setTick((t) => t + 1);
+    } catch {
+      /* noop */
+    }
+  }, [open, myEmail, loading, items]);
+
   const unread = useMemo(() => {
     if (!myEmail) return 0;
     let geralLast = 0;
