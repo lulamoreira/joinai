@@ -344,7 +344,7 @@ export async function createChatGroup(
     ),
   );
 
-  const { data: group, error: groupError } = await supabase
+  const { data: insertedGroup, error: groupError } = await supabase
     .from("chat_groups" as any)
     .insert({
       name: name.trim(),
@@ -355,13 +355,15 @@ export async function createChatGroup(
     .single();
 
   if (groupError) throw groupError;
+  const groupId = (insertedGroup as { id: string } | null)?.id;
+  if (!groupId) throw new Error("Não foi possível obter o grupo criado");
 
   if (normalizedMembers.length > 0) {
     const { error: membersError } = await supabase
       .from("chat_group_members" as any)
       .upsert(
         normalizedMembers.map((email) => ({
-          group_id: group.id,
+          group_id: groupId,
           user_email: email,
           role: "member",
         })),
@@ -371,7 +373,7 @@ export async function createChatGroup(
     if (membersError) throw membersError;
   }
 
-  return group.id;
+  return groupId;
 }
 
 export async function addGroupMember(groupId: string, email: string) {
