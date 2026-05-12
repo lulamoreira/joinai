@@ -42,7 +42,7 @@ import { usePersonalLinks, type PersonalLink } from "@/components/links/usePerso
 import { useCompanyName } from "@/lib/useCompanyName";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge } from "@/components/team/UserStatusBadge";
-import { isBirthdayToday } from "@/components/team/status";
+import { isBirthdayToday, getStatusInfo, type UserStatus } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
 import { useRecados } from "@/components/recados/useRecados";
@@ -159,7 +159,6 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { getStatusInfo, isBirthdayToday as _ibt } from "@/components/team/status";
 import {
   DropdownMenu,
   DropdownMenuContent,
