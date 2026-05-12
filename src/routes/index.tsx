@@ -44,10 +44,7 @@ import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge, StatusDot } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
-import { RecadosHost } from "@/components/recados/RecadosHost";
-import { useRecados } from "@/components/recados/useRecados";
-import { useRecadoSettings, recadoCounts } from "@/components/recados/useRecadoSettings";
-import { RecadoInboxDialog } from "@/components/recados/RecadoInboxDialog";
+import { ChatButton } from "@/components/chat/ChatButton";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
@@ -693,7 +690,7 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <RecadoQuickButton />
+            <ChatButton />
             <Button
               variant="ghost"
               size="icon"
@@ -874,8 +871,6 @@ function Hub({
         onClose={() => setProfileOpen(false)}
         onSaved={() => setProfileVersion((v) => v + 1)}
       />
-      <RecadosHost />
-
       <PersonalLinkDialog
         open={personalDialogOpen}
         editing={editingPersonal}
