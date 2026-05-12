@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Settings } from "lucide-react";
+import { Bell, Check, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -37,8 +37,8 @@ export function NotificationBell({ items, currentEmail }: Props) {
   const { dias, save } = useNotificationConfig(currentEmail);
   const { members } = useTeamPresence();
   const { items: comunicados } = useComunicados();
-  const { lastReadAt } = useComunicadosRead(currentEmail);
-  const { items: recados } = useRecados();
+  const { lastReadAt, markRead } = useComunicadosRead(currentEmail);
+  const { items: recados, marcarLido } = useRecados();
   const [now, setNow] = useState<number>(() => Date.now());
   const [configOpen, setConfigOpen] = useState(false);
 
@@ -50,12 +50,14 @@ export function NotificationBell({ items, currentEmail }: Props) {
 
   const upcoming = useMemo(() => {
     if (!currentEmail) return [];
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
     const limit = now + dias * 24 * 60 * 60 * 1000;
     return items
       .filter((c) => {
         if (!isUserConcerned(c, currentEmail)) return false;
         const t = new Date(c.data_hora).getTime();
-        return t >= now && t <= limit;
+        return t >= startOfToday.getTime() && t <= limit;
       })
       .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
   }, [items, currentEmail, dias, now]);
@@ -135,20 +137,39 @@ export function NotificationBell({ items, currentEmail }: Props) {
                 {unreadRecados.map((r) => (
                   <li
                     key={`rec-${r.id}`}
-                    className="p-3 bg-destructive/5 hover:bg-destructive/10 cursor-pointer"
-                    onClick={() =>
-                      window.dispatchEvent(
-                        new CustomEvent("hub:recado-open", {
-                          detail: { id: r.id },
-                        }),
-                      )
-                    }
+                    className="p-3 bg-destructive/5 hover:bg-destructive/10"
                   >
-                    <div className="font-medium text-sm">
-                      {r.de_nome ?? r.de_email}
-                    </div>
-                    <div className="text-xs text-muted-foreground line-clamp-2">
-                      {r.conteudo}
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        className="flex-1 text-left cursor-pointer"
+                        onClick={() =>
+                          window.dispatchEvent(
+                            new CustomEvent("hub:recado-open", {
+                              detail: { id: r.id },
+                            }),
+                          )
+                        }
+                      >
+                        <div className="font-medium text-sm">
+                          {r.de_nome ?? r.de_email}
+                        </div>
+                        <div className="text-xs text-muted-foreground line-clamp-2">
+                          {r.conteudo}
+                        </div>
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0"
+                        title="Marcar como lido"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void marcarLido(r.id);
+                        }}
+                      >
+                        <Check className="w-4 h-4" />
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -210,9 +231,22 @@ export function NotificationBell({ items, currentEmail }: Props) {
                 )}
                 {unreadComunicados.map((c) => (
                   <li key={`com-${c.id}`} className="p-3">
-                    <div className="font-medium text-sm">{c.titulo}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {c.criado_por} · {formatRelative(c.created_at)}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm">{c.titulo}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {c.criado_por} · {formatRelative(c.created_at)}
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0"
+                        title="Marcar como lido"
+                        onClick={() => markRead(c.created_at)}
+                      >
+                        <Check className="w-4 h-4" />
+                      </Button>
                     </div>
                   </li>
                 ))}
