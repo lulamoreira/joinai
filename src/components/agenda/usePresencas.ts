@@ -33,16 +33,44 @@ export function usePresencas(compromissoIds: string[]) {
 
   useEffect(() => {
     reload();
-    const ch = supabase
-      .channel("presencas-" + key)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "compromisso_presencas" },
-        () => reload(),
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let pollId: ReturnType<typeof setInterval> | null = null;
+
+    const startPolling = () => {
+      if (pollId) return;
+      pollId = setInterval(() => reload(), 30000);
+    };
+
+    try {
+      channel = supabase
+        .channel("presencas-" + key)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "compromisso_presencas" },
+          () => reload(),
+        )
+        .subscribe((status) => {
+          if (
+            status === "CHANNEL_ERROR" ||
+            status === "TIMED_OUT" ||
+            status === "CLOSED"
+          ) {
+            startPolling();
+          }
+        });
+    } catch {
+      startPolling();
+    }
+
     return () => {
-      supabase.removeChannel(ch);
+      if (channel) {
+        try {
+          supabase.removeChannel(channel);
+        } catch {
+          /* noop */
+        }
+      }
+      if (pollId) clearInterval(pollId);
     };
   }, [key, reload]);
 
