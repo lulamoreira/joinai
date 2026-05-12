@@ -781,6 +781,7 @@ function Hub({
             onEdit={setEditing}
             onDelete={setDeleteId}
             canManage={adminActive}
+            onReload={load}
             extras={
               <>
                 {filteredPersonal.map((l) => (
