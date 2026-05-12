@@ -166,6 +166,17 @@ import { MoreVertical } from "lucide-react";
 import { BulkEditAppsDialog } from "@/components/admin/BulkEditAppsDialog";
 import { processIcon, validateIconFile } from "@/lib/iconUpload";
 
+const EMOJI_CHOICES: string[] = [
+  "📦","🚀","⭐","🔧","⚙️","🛠️","📊","📈","📉","📋",
+  "📝","📅","📆","🗓️","📌","📎","📁","📂","🗂️","🗒️",
+  "💼","💻","🖥️","⌨️","🖱️","📱","☎️","📞","📧","✉️",
+  "💬","💭","🔔","🔕","🔒","🔑","🛡️","✅","☑️","🎯",
+  "🏆","🎨","🖼️","📸","🎥","🎬","🎵","🎧","🌐","🌍",
+  "🔍","🔎","💡","🔥","⚡","💎","🪙","💰","💳","🧾",
+  "🛒","🛍️","🏠","🏢","🏭","🏪","🚗","✈️","📚","📖",
+  "🎓","🧠","❤️","⭐","🌟","✨","🎉","🎁","☀️","🌙",
+];
+
 export const Route = createFileRoute("/")({
   component: HubPage,
 });
@@ -1041,6 +1052,26 @@ function AppFormDialog({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">
+              Ou escolha um emoji da lista (usado se nenhuma imagem for enviada)
+            </Label>
+            <div className="grid grid-cols-10 gap-1 p-2 rounded-md border border-border bg-muted/20 max-h-40 overflow-y-auto">
+              {EMOJI_CHOICES.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, icon_emoji: em }))}
+                  className={`text-xl rounded hover:bg-accent aspect-square flex items-center justify-center transition-colors ${
+                    form.icon_emoji === em ? "bg-primary/20 ring-2 ring-primary" : ""
+                  }`}
+                  aria-label={`Escolher ${em}`}
+                >
+                  {em}
+                </button>
+              ))}
             </div>
           </div>
           <div className="space-y-2">
