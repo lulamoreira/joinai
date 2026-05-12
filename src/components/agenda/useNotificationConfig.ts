@@ -1,28 +1,28 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useRealtimeTable } from "@/lib/useRealtimeTable";
 
 export function useNotificationConfig(email: string) {
   const [dias, setDias] = useState<number>(5);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  const reload = useCallback(async () => {
     if (!email) return;
-    let mounted = true;
-    (async () => {
-      const { data } = await supabase
-        .from("notificacao_config")
-        .select("dias_antecedencia")
-        .eq("user_email", email)
-        .maybeSingle();
-      if (!mounted) return;
-      if (data) setDias(data.dias_antecedencia);
-      setLoaded(true);
-    })();
-    return () => {
-      mounted = false;
-    };
+    const { data } = await supabase
+      .from("notificacao_config")
+      .select("dias_antecedencia")
+      .eq("user_email", email)
+      .maybeSingle();
+    if (data) setDias(data.dias_antecedencia);
+    setLoaded(true);
   }, [email]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  useRealtimeTable("notificacao_config", reload, { enabled: !!email });
 
   const save = useCallback(
     async (value: number) => {
