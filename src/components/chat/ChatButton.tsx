@@ -134,10 +134,35 @@ export function ChatButton() {
 
   // ---- OS notifications + tab title badge (blinking) ----
   const seenIdsRef = useRef<Set<string> | null>(null);
+  // High-water mark of the last message we ever surfaced as a notification.
+  // Persisted per user so reloads / duplicate realtime events never replay
+  // toasts or OS notifications for messages that already triggered once.
+  const notifiedKey = (email: string) => `hub:chat:lastNotifiedAt:${email.toLowerCase()}`;
+  const notifiedIdsKey = (email: string) => `hub:chat:notifiedIds:${email.toLowerCase()}`;
+  const lastNotifiedAtRef = useRef<number>(0);
+  const notifiedIdsRef = useRef<Set<string>>(new Set());
   const baseTitleRef = useRef<string>(
     typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "",
   );
   const blinkRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Hydrate persisted notification high-water mark + recent ID set
+  useEffect(() => {
+    if (!myEmail) return;
+    try {
+      lastNotifiedAtRef.current = parseInt(
+        localStorage.getItem(notifiedKey(myEmail)) ?? "0",
+        10,
+      ) || 0;
+      const raw = localStorage.getItem(notifiedIdsKey(myEmail));
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) notifiedIdsRef.current = new Set(arr);
+      }
+    } catch {
+      /* noop */
+    }
+  }, [myEmail]);
 
   // Ask permission once
   useEffect(() => {
@@ -213,6 +238,26 @@ export function ChatButton() {
         (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase() ||
         !!m.group_id;
       if (!forMe) continue;
+      // Persistent guard: never replay old/duplicate notifications across
+      // reloads or repeated realtime events.
+      const ts = new Date(m.created_at).getTime();
+      if (!Number.isFinite(ts)) continue;
+      if (ts <= lastNotifiedAtRef.current) continue;
+      if (notifiedIdsRef.current.has(m.id)) continue;
+      notifiedIdsRef.current.add(m.id);
+      lastNotifiedAtRef.current = Math.max(lastNotifiedAtRef.current, ts);
+      try {
+        localStorage.setItem(notifiedKey(myEmail), String(lastNotifiedAtRef.current));
+        // Cap to last 500 IDs to keep storage bounded
+        const idsArr = Array.from(notifiedIdsRef.current);
+        const trimmed = idsArr.length > 500 ? idsArr.slice(idsArr.length - 500) : idsArr;
+        if (trimmed.length !== idsArr.length) {
+          notifiedIdsRef.current = new Set(trimmed);
+        }
+        localStorage.setItem(notifiedIdsKey(myEmail), JSON.stringify(trimmed));
+      } catch {
+        /* noop */
+      }
       const scope: ChatScope =
         m.channel === "geral"
           ? { kind: "geral" }
