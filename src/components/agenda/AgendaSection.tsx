@@ -5,6 +5,7 @@ import { NextTenDialog } from "./NextTenDialog";
 import { MonthCalendarDialog } from "./MonthCalendarDialog";
 import { FolhinhaDialog } from "./FolhinhaDialog";
 import { DayAppointmentsDialog } from "./DayAppointmentsDialog";
+import { TarefasSection } from "./TarefasSection";
 import { useAgenda } from "./useAgenda";
 import { useCalendarMode } from "./useCalendarMode";
 import type { Compromisso } from "./utils";
@@ -157,6 +158,7 @@ export function AgendaSection() {
           openDay(d);
         }}
       />
+      <TarefasSection />
       <AlertDialog
         open={!!deleteTarget}
         onOpenChange={(v) => !v && setDeleteTarget(null)}
