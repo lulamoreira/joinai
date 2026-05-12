@@ -2738,6 +2738,7 @@ function MyProfileDialog({
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [exibirAniversario, setExibirAniversario] = useState(true);
   const [mostrarAgenda, setMostrarAgenda] = useState(true);
@@ -2765,6 +2766,7 @@ function MyProfileDialog({
           setFullName((row?.full_name as string) ?? "");
           setPhone((row?.phone as string) ?? "");
           setEmail((row?.email as string) ?? user.email ?? "");
+          setCompany((row?.company as string) ?? "");
           setDataNascimento((row?.data_nascimento as string) ?? "");
           setExibirAniversario((row?.exibir_aniversario as boolean) ?? true);
           setMostrarAgenda((row?.mostrar_agenda as boolean) ?? true);
@@ -2799,6 +2801,7 @@ function MyProfileDialog({
       .update({
         full_name: name,
         phone: tel || null,
+        company: company.trim() || null,
         data_nascimento: dataNascimento || null,
         exibir_aniversario: exibirAniversario,
         mostrar_agenda: mostrarAgenda,
@@ -2849,6 +2852,16 @@ function MyProfileDialog({
                 value={phone}
                 onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                 placeholder="(11) 99999-9999"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-company">Empresa</Label>
+              <Input
+                id="my-company"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                placeholder="Nome da sua empresa"
+                maxLength={120}
               />
             </div>
             <div className="space-y-1.5">
