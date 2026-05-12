@@ -13,16 +13,28 @@ export function AppFavicon({
   url,
   emoji,
   alt,
+  iconBase64,
 }: {
   url: string;
   emoji: string;
   alt?: string;
+  iconBase64?: string | null;
 }) {
   const [mounted, setMounted] = useState(false);
   const [failed, setFailed] = useState(false);
   const faviconUrl = getFaviconUrl(url);
 
   useEffect(() => setMounted(true), []);
+
+  if (iconBase64) {
+    return (
+      <img
+        src={iconBase64}
+        alt={alt ?? ""}
+        className="w-10 h-10 rounded-md object-cover"
+      />
+    );
+  }
 
   if (!mounted || failed || !faviconUrl) {
     return <span className="text-3xl">{emoji}</span>;
