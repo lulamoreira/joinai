@@ -59,37 +59,6 @@ function CompanyHubTitle() {
   return <>{name ? `JoinAI · ${name}` : "JoinAI"}</>;
 }
 
-function CompanyNameDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { name, save } = useCompanyName();
-  const [val, setVal] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setVal(name); }, [open, name]);
-  async function submit() {
-    setBusy(true);
-    const ok = await save(val);
-    setBusy(false);
-    if (ok) { toast.success("Empresa atualizada"); onClose(); }
-    else toast.error("Não foi possível salvar");
-  }
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Sua empresa</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-2 py-2">
-          <Label htmlFor="cname">Aparece como “JoinAI · {val.trim() || "(vazio)"}” no cabeçalho.</Label>
-          <Input id="cname" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Ex.: Produção" maxLength={60} />
-          <p className="text-xs text-muted-foreground">Deixe em branco para mostrar apenas “JoinAI”.</p>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? "Salvando…" : "Salvar"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
 function formatPhoneBR(value: string): string {
@@ -560,7 +529,6 @@ function Hub({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
-  const [companyOpen, setCompanyOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
@@ -750,9 +718,6 @@ function Hub({
                   👤 Meus dados
                 </DropdownMenuItem>
                 <ThemeMenuItem />
-                <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
-                  🏢 Minha empresa
-                </DropdownMenuItem>
                 {isAdmin && (
                   <>
                     <DropdownMenuSeparator />
@@ -904,8 +869,6 @@ function Hub({
           onSaved={load}
         />
       )}
-      <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
-
       <MyProfileDialog
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
@@ -2775,6 +2738,7 @@ function MyProfileDialog({
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [exibirAniversario, setExibirAniversario] = useState(true);
   const [mostrarAgenda, setMostrarAgenda] = useState(true);
@@ -2802,6 +2766,7 @@ function MyProfileDialog({
           setFullName((row?.full_name as string) ?? "");
           setPhone((row?.phone as string) ?? "");
           setEmail((row?.email as string) ?? user.email ?? "");
+          setCompany((row?.company as string) ?? "");
           setDataNascimento((row?.data_nascimento as string) ?? "");
           setExibirAniversario((row?.exibir_aniversario as boolean) ?? true);
           setMostrarAgenda((row?.mostrar_agenda as boolean) ?? true);
@@ -2836,6 +2801,7 @@ function MyProfileDialog({
       .update({
         full_name: name,
         phone: tel || null,
+        company: company.trim() || null,
         data_nascimento: dataNascimento || null,
         exibir_aniversario: exibirAniversario,
         mostrar_agenda: mostrarAgenda,
@@ -2886,6 +2852,16 @@ function MyProfileDialog({
                 value={phone}
                 onChange={(e) => setPhone(formatPhoneBR(e.target.value))}
                 placeholder="(11) 99999-9999"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-company">Empresa</Label>
+              <Input
+                id="my-company"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                placeholder="Nome da sua empresa"
+                maxLength={120}
               />
             </div>
             <div className="space-y-1.5">
