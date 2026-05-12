@@ -143,7 +143,7 @@ export function ChatPanel({
         className="w-full sm:max-w-[460px] p-0 flex flex-col"
       >
         <SheetHeader className="p-4 pb-2 border-b border-border">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 pr-8">
             <SheetTitle>💬 Chat</SheetTitle>
             <NotifSettingsButton />
           </div>
