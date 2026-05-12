@@ -1978,7 +1978,15 @@ function generateCode() {
   return s;
 }
 
-function InvitesPanel({ apps }: { apps: App[] }) {
+function InvitesPanel({
+  apps,
+  prefill,
+  onPrefillConsumed,
+}: {
+  apps: App[];
+  prefill?: { email: string; name: string } | null;
+  onPrefillConsumed?: () => void;
+}) {
   const [invites, setInvites] = useState<Invite[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -1994,6 +2002,22 @@ function InvitesPanel({ apps }: { apps: App[] }) {
   const [showMural, setShowMural] = useState(true);
   const [showLinks, setShowLinks] = useState(true);
   const [calMode, setCalMode] = useState<"calendario" | "folhinha">("calendario");
+  const [revokeTarget, setRevokeTarget] = useState<Invite | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Invite | null>(null);
+  const [renewTarget, setRenewTarget] = useState<Invite | null>(null);
+  const [renewDays, setRenewDays] = useState(7);
+  const [renewBusy, setRenewBusy] = useState(false);
+
+  useEffect(() => {
+    if (prefill && prefill.email) {
+      setEmail(prefill.email);
+      toast.message("Convite pré-preenchido", {
+        description: `Solicitação de ${prefill.name} (${prefill.email}).`,
+      });
+      onPrefillConsumed?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.email]);
 
   async function load() {
     setLoading(true);
@@ -2054,6 +2078,22 @@ function InvitesPanel({ apps }: { apps: App[] }) {
     const { error } = await supabase.from("invites").delete().eq("id", id);
     if (error) toast.error(error.message);
     else load();
+  }
+
+  async function renewInvite(inv: Invite, days: number) {
+    setRenewBusy(true);
+    const expires = new Date(Date.now() + days * 86400000).toISOString();
+    const { error } = await supabase
+      .from("invites")
+      .update({ expires_at: expires, uses_count: 0 })
+      .eq("id", inv.id);
+    setRenewBusy(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success(`Convite renovado por ${days} dias`);
+      setRenewTarget(null);
+      load();
+    }
   }
 
   function statusOf(inv: Invite) {
@@ -2317,14 +2357,26 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                       WhatsApp
                     </Button>
                     {!inv.revoked_at && (
-                      <Button size="sm" variant="secondary" onClick={() => revoke(inv.id)}>
+                      <Button size="sm" variant="secondary" onClick={() => setRevokeTarget(inv)}>
                         Revogar
+                      </Button>
+                    )}
+                    {!inv.revoked_at && new Date(inv.expires_at) < new Date() && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setRenewDays(7);
+                          setRenewTarget(inv);
+                        }}
+                      >
+                        🔄 Renovar
                       </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={() => setEditing(inv)}>
                       Editar
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={() => remove(inv.id)}>
+                    <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(inv)}>
                       Excluir
                     </Button>
                   </div>
@@ -2345,6 +2397,80 @@ function InvitesPanel({ apps }: { apps: App[] }) {
           }}
         />
       )}
+      <AlertDialog open={!!revokeTarget} onOpenChange={(o) => !o && setRevokeTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revogar convite {revokeTarget?.code}?</AlertDialogTitle>
+            <AlertDialogDescription>Ficará inválido imediatamente.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (revokeTarget) revoke(revokeTarget.id);
+                setRevokeTarget(null);
+              }}
+            >
+              Revogar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir convite?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteTarget) remove(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <Dialog open={!!renewTarget} onOpenChange={(o) => !o && setRenewTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Renovar convite {renewTarget?.code}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="renew-days">Renovar por quantos dias?</Label>
+            <Input
+              id="renew-days"
+              type="number"
+              min={1}
+              max={90}
+              value={renewDays}
+              onChange={(e) =>
+                setRenewDays(Math.min(90, Math.max(1, Number(e.target.value) || 1)))
+              }
+            />
+            <p className="text-xs text-muted-foreground">
+              Reativa o convite e zera o contador de usos.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRenewTarget(null)} disabled={renewBusy}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => renewTarget && renewInvite(renewTarget, renewDays)}
+              disabled={renewBusy}
+            >
+              {renewBusy ? "Renovando…" : "Renovar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
