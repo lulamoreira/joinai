@@ -27,7 +27,7 @@ export function useChatMessages(scope: ChatScope | null) {
       .limit(500);
     if (scope.kind === "geral") {
       q = q.eq("channel", "geral");
-    } else {
+    } else if (scope.kind === "dm") {
       const a = myEmail.toLowerCase();
       const b = scope.other.toLowerCase();
       q = q
@@ -35,11 +35,18 @@ export function useChatMessages(scope: ChatScope | null) {
         .or(
           `and(dm_from.eq.${a},dm_to.eq.${b}),and(dm_from.eq.${b},dm_to.eq.${a})`,
         );
+    } else {
+      q = q.eq("group_id", scope.groupId);
     }
     const { data } = await q;
     setItems(((data ?? []) as any[]).map(normalize));
     setLoading(false);
-  }, [scope?.kind, scope && scope.kind === "dm" ? scope.other : "", myEmail]);
+  }, [
+    scope?.kind,
+    scope && scope.kind === "dm" ? scope.other : "",
+    scope && scope.kind === "group" ? scope.groupId : "",
+    myEmail,
+  ]);
 
   useEffect(() => {
     if (!scope || !myEmail) return;
@@ -48,8 +55,14 @@ export function useChatMessages(scope: ChatScope | null) {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let pollId: ReturnType<typeof setInterval> | null = null;
     try {
+      const chanName =
+        scope.kind === "geral"
+          ? "chat-geral"
+          : scope.kind === "dm"
+          ? `chat-dm-${scope.other}`
+          : `chat-group-${scope.groupId}`;
       channel = supabase
-        .channel(`chat-${scope.kind === "geral" ? "geral" : `dm-${scope.other}`}`)
+        .channel(chanName)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "chat_messages" },
@@ -72,7 +85,13 @@ export function useChatMessages(scope: ChatScope | null) {
       if (pollId) clearInterval(pollId);
       clearInterval(safetyPoll);
     };
-  }, [load, scope?.kind, scope && scope.kind === "dm" ? scope.other : "", myEmail]);
+  }, [
+    load,
+    scope?.kind,
+    scope && scope.kind === "dm" ? scope.other : "",
+    scope && scope.kind === "group" ? scope.groupId : "",
+    myEmail,
+  ]);
 
   return { items, loading, reload: load };
 }
@@ -83,6 +102,7 @@ function normalize(row: any): ChatMessage {
     channel: row.channel ?? null,
     dm_from: row.dm_from ?? null,
     dm_to: row.dm_to ?? null,
+    group_id: row.group_id ?? null,
     content: row.content ?? null,
     gif_url: row.gif_url ?? null,
     gif_preview: row.gif_preview ?? null,
@@ -167,10 +187,13 @@ export async function sendChatMessage(myEmail: string, input: SendInput) {
   };
   if (input.scope.kind === "geral") {
     base.channel = "geral";
-  } else {
+  } else if (input.scope.kind === "dm") {
     base.channel = null;
     base.dm_from = myEmail;
     base.dm_to = input.scope.other;
+  } else {
+    base.channel = null;
+    base.group_id = input.scope.groupId;
   }
   const { error } = await supabase.from("chat_messages").insert(base);
   if (error) throw error;
@@ -204,5 +227,164 @@ export async function toggleReaction(
     .from("chat_messages")
     .update({ reactions: current })
     .eq("id", msg.id);
+  if (error) throw error;
+}
+
+/* -------------------------------------------------------------- */
+/* Chat groups                                                     */
+/* -------------------------------------------------------------- */
+
+export type ChatGroup = {
+  id: string;
+  name: string;
+  description: string;
+  created_by: string;
+  created_at: string;
+  members: { user_email: string; role: "admin" | "member" }[];
+};
+
+export function useChatGroups() {
+  const { user } = useAuth();
+  const myEmail = user?.email ?? "";
+  const [groups, setGroups] = useState<ChatGroup[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!myEmail) {
+      setGroups([]);
+      setLoading(false);
+      return;
+    }
+    const { data: gs } = await supabase
+      .from("chat_groups" as any)
+      .select("*")
+      .order("created_at", { ascending: false });
+    const ids = ((gs ?? []) as any[]).map((g) => g.id);
+    let memMap = new Map<string, { user_email: string; role: "admin" | "member" }[]>();
+    if (ids.length > 0) {
+      const { data: ms } = await supabase
+        .from("chat_group_members" as any)
+        .select("group_id,user_email,role")
+        .in("group_id", ids);
+      for (const m of (ms ?? []) as any[]) {
+        const arr = memMap.get(m.group_id) ?? [];
+        arr.push({ user_email: m.user_email, role: m.role });
+        memMap.set(m.group_id, arr);
+      }
+    }
+    setGroups(
+      ((gs ?? []) as any[]).map((g) => ({
+        id: g.id,
+        name: g.name,
+        description: g.description ?? "",
+        created_by: g.created_by,
+        created_at: g.created_at,
+        members: memMap.get(g.id) ?? [],
+      })),
+    );
+    setLoading(false);
+  }, [myEmail]);
+
+  useEffect(() => {
+    if (!myEmail) return;
+    setLoading(true);
+    load();
+    let chA: ReturnType<typeof supabase.channel> | null = null;
+    let chB: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      chA = supabase
+        .channel("chat-groups-feed")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "chat_groups" },
+          () => load(),
+        )
+        .subscribe();
+      chB = supabase
+        .channel("chat-group-members-feed")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "chat_group_members" },
+          () => load(),
+        )
+        .subscribe();
+    } catch {
+      /* noop */
+    }
+    const poll = setInterval(load, 30_000);
+    return () => {
+      [chA, chB].forEach((c) => {
+        if (c) {
+          try {
+            supabase.removeChannel(c);
+          } catch {
+            /* noop */
+          }
+        }
+      });
+      clearInterval(poll);
+    };
+  }, [load, myEmail]);
+
+  return { groups, loading, reload: load };
+}
+
+export async function createChatGroup(
+  myEmail: string,
+  name: string,
+  description: string,
+  memberEmails: string[],
+): Promise<string> {
+  const { data, error } = await supabase
+    .from("chat_groups" as any)
+    .insert({ name: name.trim(), description: description.trim(), created_by: myEmail })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const groupId = (data as any).id as string;
+  const extras = memberEmails
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e && e !== myEmail.toLowerCase());
+  if (extras.length > 0) {
+    const rows = extras.map((email) => ({
+      group_id: groupId,
+      user_email: email,
+      role: "member" as const,
+    }));
+    const { error: mErr } = await supabase.from("chat_group_members" as any).insert(rows);
+    if (mErr) throw mErr;
+  }
+  return groupId;
+}
+
+export async function addGroupMember(groupId: string, email: string) {
+  const { error } = await supabase
+    .from("chat_group_members" as any)
+    .insert({ group_id: groupId, user_email: email.trim().toLowerCase(), role: "member" });
+  if (error) throw error;
+}
+
+export async function removeGroupMember(groupId: string, email: string) {
+  const { error } = await supabase
+    .from("chat_group_members" as any)
+    .delete()
+    .eq("group_id", groupId)
+    .eq("user_email", email);
+  if (error) throw error;
+}
+
+export async function updateChatGroup(
+  groupId: string,
+  patch: { name?: string; description?: string },
+) {
+  const { error } = await supabase
+    .from("chat_groups" as any)
+    .update(patch)
+    .eq("id", groupId);
+  if (error) throw error;
+}
+
+export async function deleteChatGroup(groupId: string) {
+  const { error } = await supabase.from("chat_groups" as any).delete().eq("id", groupId);
   if (error) throw error;
 }

@@ -40,6 +40,7 @@ export function ChatButton() {
     }
     let count = 0;
     const dmLastCache = new Map<string, number>();
+    const groupLastCache = new Map<string, number>();
     for (const m of items) {
       const ts = new Date(m.created_at).getTime();
       if (m.channel === "geral") {
@@ -59,6 +60,23 @@ export function ChatButton() {
             last = 0;
           }
           dmLastCache.set(k, last);
+        }
+        if (ts > last) count += 1;
+      } else if (m.group_id && m.criado_por !== myEmail) {
+        const k = m.group_id;
+        let last = groupLastCache.get(k);
+        if (last === undefined) {
+          try {
+            last = parseInt(
+              localStorage.getItem(
+                readKey({ kind: "group", groupId: k }, myEmail),
+              ) ?? "0",
+              10,
+            );
+          } catch {
+            last = 0;
+          }
+          groupLastCache.set(k, last);
         }
         if (ts > last) count += 1;
       }
@@ -94,13 +112,22 @@ export function ChatButton() {
       seen.add(m.id);
       if (m.criado_por === myEmail) continue;
       const forMe =
-        m.channel === "geral" || (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase();
+        m.channel === "geral"
+        || (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase()
+        || !!m.group_id;
       if (!forMe) continue;
       const scope: ChatScope =
         m.channel === "geral"
           ? { kind: "geral" }
+          : m.group_id
+          ? { kind: "group", groupId: m.group_id }
           : { kind: "dm", other: m.dm_from ?? "" };
-      const title = m.channel === "geral" ? `#geral · ${m.criado_por}` : `${m.criado_por}`;
+      const title =
+        m.channel === "geral"
+          ? `#geral · ${m.criado_por}`
+          : m.group_id
+          ? `Grupo · ${m.criado_por}`
+          : `${m.criado_por}`;
       const body = previewOf(m) || "Nova mensagem";
 
       // OS notification

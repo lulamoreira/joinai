@@ -71,6 +71,62 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          role: string
+          user_email: string
+        }
+        Insert: {
+          group_id: string
+          joined_at?: string
+          role?: string
+          user_email: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          role?: string
+          user_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "chat_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_groups: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           channel: string | null
@@ -83,6 +139,7 @@ export type Database = {
           edited_at: string | null
           gif_preview: string | null
           gif_url: string | null
+          group_id: string | null
           id: string
           reactions: Json
           reply_preview: string | null
@@ -99,6 +156,7 @@ export type Database = {
           edited_at?: string | null
           gif_preview?: string | null
           gif_url?: string | null
+          group_id?: string | null
           id?: string
           reactions?: Json
           reply_preview?: string | null
@@ -115,12 +173,20 @@ export type Database = {
           edited_at?: string | null
           gif_preview?: string | null
           gif_url?: string | null
+          group_id?: string | null
           id?: string
           reactions?: Json
           reply_preview?: string | null
           reply_to?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "chat_messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "chat_groups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chat_messages_reply_to_fkey"
             columns: ["reply_to"]
@@ -645,6 +711,14 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_group_admin: {
+        Args: { _email: string; _group_id: string }
+        Returns: boolean
+      }
+      is_group_member: {
+        Args: { _email: string; _group_id: string }
         Returns: boolean
       }
       redeem_invite: { Args: { _code: string }; Returns: Json }

@@ -41,7 +41,12 @@ import {
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 import { Switch } from "@/components/ui/switch";
-import { Settings } from "lucide-react";
+import { Settings, X } from "lucide-react";
+import {
+  useChatGroups,
+  type ChatGroup,
+} from "./useChat";
+import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
 
 /* -------------------------------------------------------------- */
 /* Mention helpers                                                 */
@@ -101,12 +106,16 @@ export function ChatPanel({
 }) {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
-  const [tab, setTab] = useState<"geral" | "dms">("geral");
+  const [tab, setTab] = useState<"geral" | "groups" | "dms">("geral");
   const [activeDm, setActiveDm] = useState<string | null>(null);
+  const [activeGroup, setActiveGroup] = useState<string | null>(null);
 
-  // Reset DM selection when sheet closes
+  // Reset selections when sheet closes
   useEffect(() => {
-    if (!open) setActiveDm(null);
+    if (!open) {
+      setActiveDm(null);
+      setActiveGroup(null);
+    }
   }, [open]);
 
   // Open with a specific scope via `hub:chat-open` event detail.
@@ -118,9 +127,15 @@ export function ChatPanel({
       if (s.kind === "geral") {
         setTab("geral");
         setActiveDm(null);
-      } else {
+        setActiveGroup(null);
+      } else if (s.kind === "dm") {
         setTab("dms");
         setActiveDm(s.other);
+        setActiveGroup(null);
+      } else {
+        setTab("groups");
+        setActiveGroup(s.groupId);
+        setActiveDm(null);
       }
     }
     window.addEventListener("hub:chat-open", onOpen as EventListener);
@@ -132,8 +147,10 @@ export function ChatPanel({
     ? null
     : tab === "geral"
     ? { kind: "geral" }
-    : activeDm
+    : tab === "dms" && activeDm
     ? { kind: "dm", other: activeDm }
+    : tab === "groups" && activeGroup
+    ? { kind: "group", groupId: activeGroup }
     : null;
 
   return (
@@ -141,28 +158,58 @@ export function ChatPanel({
       <SheetContent
         side="right"
         className="w-full sm:max-w-[460px] p-0 flex flex-col"
+        hideCloseButton
       >
-        <SheetHeader className="p-4 pb-2 border-b border-border">
-          <div className="flex items-center justify-between gap-2 pr-8">
-            <SheetTitle>💬 Chat</SheetTitle>
-            <NotifSettingsButton />
+        <SheetHeader className="p-3 sm:p-4 pb-2 border-b border-border">
+          <div className="flex items-center justify-between gap-1 sm:gap-2">
+            <SheetTitle className="text-base sm:text-lg truncate">💬 Chat</SheetTitle>
+            <div className="flex items-center gap-1 shrink-0">
+              <NotifSettingsButton />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label="Fechar chat"
+                title="Fechar chat"
+                className="h-9 w-9 sm:h-8 sm:w-8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </SheetHeader>
         <Tabs
           value={tab}
           onValueChange={(v) => {
-            setTab(v as "geral" | "dms");
+            setTab(v as "geral" | "groups" | "dms");
             setActiveDm(null);
+            setActiveGroup(null);
           }}
           className="flex-1 flex flex-col min-h-0"
         >
-          <TabsList className="mx-4 mt-2 grid grid-cols-2 w-auto">
+          <TabsList className="mx-3 sm:mx-4 mt-2 grid grid-cols-3 w-auto">
             <TabsTrigger value="geral"># Geral</TabsTrigger>
+            <TabsTrigger value="groups">👥 Grupos</TabsTrigger>
             <TabsTrigger value="dms">💬 DMs</TabsTrigger>
           </TabsList>
           <TabsContent value="geral" className="flex-1 min-h-0 mt-2 mx-0">
             {scope && scope.kind === "geral" && (
               <ChannelView scope={scope} myEmail={myEmail} />
+            )}
+          </TabsContent>
+          <TabsContent value="groups" className="flex-1 min-h-0 mt-2 mx-0">
+            {activeGroup ? (
+              <GroupChannel
+                groupId={activeGroup}
+                myEmail={myEmail}
+                onBack={() => setActiveGroup(null)}
+              />
+            ) : (
+              <GroupList
+                myEmail={myEmail}
+                onOpen={(id) => setActiveGroup(id)}
+              />
             )}
           </TabsContent>
           <TabsContent value="dms" className="flex-1 min-h-0 mt-2 mx-0">
@@ -219,7 +266,13 @@ function NotifSettingsButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8" title="Configurações de notificação">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 sm:h-8 sm:w-8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          aria-label="Configurações de notificação"
+          title="Configurações de notificação"
+        >
           <Settings className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
@@ -492,7 +545,11 @@ function ChannelView({
   }
 
   const headerTitle =
-    scope.kind === "geral" ? "# Geral" : nameFor(scope.other);
+    scope.kind === "geral"
+      ? "# Geral"
+      : scope.kind === "dm"
+      ? nameFor(scope.other)
+      : "";
 
   return (
     <div className="flex flex-col h-full">
@@ -1017,4 +1074,176 @@ function readTs(myEmail: string, scope: ChatScope): number {
   } catch {
     return 0;
   }
+}
+
+/* -------------------------------------------------------------- */
+/* Groups                                                          */
+/* -------------------------------------------------------------- */
+
+function GroupList({
+  myEmail,
+  onOpen,
+}: {
+  myEmail: string;
+  onOpen: (groupId: string) => void;
+}) {
+  const { groups, loading } = useChatGroups();
+  const { items: all } = useAllChatMessages();
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const stats = useMemo(() => {
+    const map = new Map<string, { last: ChatMessage | null; unread: number }>();
+    for (const g of groups) map.set(g.id, { last: null, unread: 0 });
+    for (const m of all) {
+      if (!m.group_id) continue;
+      const cur = map.get(m.group_id);
+      if (!cur) continue;
+      if (!cur.last || new Date(m.created_at) > new Date(cur.last.created_at)) {
+        cur.last = m;
+      }
+      const lastRead = readTs(myEmail, { kind: "group", groupId: m.group_id });
+      if (m.criado_por !== myEmail && new Date(m.created_at).getTime() > lastRead) {
+        cur.unread += 1;
+      }
+    }
+    return map;
+  }, [groups, all, myEmail]);
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="px-3 sm:px-4 pb-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={() => setCreateOpen(true)}
+        >
+          + Novo grupo
+        </Button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-2">
+        {loading && (
+          <p className="px-4 py-6 text-sm text-muted-foreground text-center">
+            Carregando…
+          </p>
+        )}
+        {!loading && groups.length === 0 && (
+          <p className="px-4 py-6 text-sm text-muted-foreground text-center">
+            Nenhum grupo. Crie um para começar.
+          </p>
+        )}
+        {groups.map((g) => {
+          const s = stats.get(g.id);
+          return (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => onOpen(g.id)}
+              className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div
+                className="h-8 w-8 rounded-full bg-primary/15 text-primary flex items-center justify-center text-sm font-bold shrink-0"
+                aria-hidden
+              >
+                👥
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium truncate">{g.name}</span>
+                  {s?.last && (
+                    <span className="text-[10px] text-muted-foreground shrink-0">
+                      {formatRelative(s.last.created_at)}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground truncate">
+                    {s?.last
+                      ? `${s.last.criado_por === myEmail ? "Você: " : ""}${previewOf(s.last) || "…"}`
+                      : `${g.members.length} membro(s)`}
+                  </span>
+                  {s && s.unread > 0 && (
+                    <span className="shrink-0 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none">
+                      {s.unread}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <CreateGroupDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        myEmail={myEmail}
+        onCreated={(id) => onOpen(id)}
+      />
+    </div>
+  );
+}
+
+function GroupChannel({
+  groupId,
+  myEmail,
+  onBack,
+}: {
+  groupId: string;
+  myEmail: string;
+  onBack: () => void;
+}) {
+  const { groups } = useChatGroups();
+  const group = groups.find((g) => g.id === groupId);
+  const [manageOpen, setManageOpen] = useState(false);
+
+  if (!group) {
+    return (
+      <div className="flex flex-col h-full">
+        <div className="px-4 py-2 border-b border-border flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            ← Voltar
+          </Button>
+          <span className="text-sm text-muted-foreground">Grupo indisponível</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="px-3 sm:px-4 py-2 border-b border-border flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack} aria-label="Voltar">
+          ← Voltar
+        </Button>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium truncate">👥 {group.name}</div>
+          <div className="text-[10px] text-muted-foreground truncate">
+            {group.members.length} membro(s)
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setManageOpen(true)}
+          aria-label="Gerenciar grupo"
+        >
+          Gerenciar
+        </Button>
+      </div>
+      <ChannelView
+        scope={{ kind: "group", groupId }}
+        myEmail={myEmail}
+      />
+      <ManageGroupDialog
+        open={manageOpen}
+        onClose={() => setManageOpen(false)}
+        group={group}
+        myEmail={myEmail}
+        onLeftOrDeleted={() => {
+          setManageOpen(false);
+          onBack();
+        }}
+      />
+    </div>
+  );
 }

@@ -1,59 +1,72 @@
-## Recados Rápidos
+## Acessibilidade e responsividade do cabeçalho do ChatPanel
 
-Mensagem pontual de um usuário para outro que abre como pop-up na tela do destinatário em tempo real. Se ele não estiver com o app aberto (ou ignorar), o sininho fica com badge vermelha e o recado pode ser aberto/respondido a partir dali. Resposta dispara o mesmo fluxo no sentido contrário.
+**Em `src/components/chat/ChatPanel.tsx`**
 
-### Banco de dados (nova tabela `recados`)
+- Substituir o `SheetContent` padrão pela versão sem o botão X embutido (ou ocultar o `SheetClose` interno) e renderizar **nossos próprios botões** no header — assim eliminamos a sobreposição com o ícone de Configurações.
+- Cabeçalho responsivo:
+  - Padding `p-3 sm:p-4 pb-2`, `gap-1 sm:gap-2`.
+  - Título com `truncate` e `text-base sm:text-lg`.
+  - Container dos ações (Configurações + Fechar) em um `flex items-center gap-1 shrink-0`.
+- Botões (Configurações e Fechar):
+  - `aria-label` explícito ("Configurações de notificação" / "Fechar chat").
+  - `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none`.
+  - Tamanho mínimo de toque `h-9 w-9` em mobile, `sm:h-8 sm:w-8` no desktop, com hit area separada (`gap-1`).
+  - `title` igual ao `aria-label`.
+- O botão Fechar dispara `onClose()` (mesmo handler do `Sheet`).
 
-Campos relevantes:
-- `de_email`, `de_nome` — autor
-- `para_user_id`, `para_email` — destinatário
-- `conteudo` — texto do recado (máx. 1000 caracteres)
-- `resposta_de` — id do recado original (quando for réplica)
-- `lido_em` — timestamp de quando o destinatário marcou como lido
-- `created_at`
+## Grupos de chat
 
-RLS:
-- Destinatário e autor podem ver (`para_user_id = auth.uid()` OU `de_email = jwt email`)
-- Qualquer usuário aprovado pode criar (autor sempre é o próprio)
-- Apenas destinatário pode marcar como lido (update de `lido_em`)
-- Autor pode apagar o próprio recado
+### Banco de dados (migration)
 
-Realtime habilitado na tabela.
+1. Nova tabela **`chat_groups`**:
+   - `id`, `name`, `description`, `created_by` (email), `created_at`, `updated_at`.
+2. Nova tabela **`chat_group_members`**:
+   - `group_id` (FK → chat_groups), `user_email`, `role` ('admin' | 'member'), `joined_at`.
+   - PK composta `(group_id, user_email)`.
+3. Adicionar coluna **`group_id uuid`** em `chat_messages` (nullable). `channel`/`dm_*`/`group_id` continuam mutuamente exclusivos.
+4. RLS:
+   - `chat_groups`: `SELECT` para autenticados que sejam membros (ou criador); `INSERT` para autenticados (criador = jwt email); `UPDATE/DELETE` apenas para `role='admin'` em `chat_group_members`.
+   - `chat_group_members`: `SELECT` por membros do mesmo grupo; `INSERT/DELETE` apenas por admins do grupo; `INSERT` inicial pelo criador (via trigger).
+   - `chat_messages`: ampliar policies de SELECT/UPDATE para também permitir quando `group_id` pertence a um grupo do qual o usuário é membro (via função `SECURITY DEFINER` `is_group_member(group_id, email)`).
+   - INSERT em `chat_messages` exige `group_id IS NULL` **ou** `is_group_member(group_id, jwt email)`.
+5. Trigger: ao criar um `chat_groups`, inserir o criador em `chat_group_members` como `admin`.
+6. Habilitar realtime para `chat_groups` e `chat_group_members`.
 
-### UI — Envio ("Recado rápido")
+### Tipagem e dados (frontend)
 
-Novo botão "💬 Recado rápido" no header (ao lado do sino) e também no menu de ações mobile (⋮).
+- `src/components/chat/types.ts`:
+  - Estender `ChatScope` para `{ kind: "group"; groupId: string }`.
+  - Atualizar `scopeKey` e `readKey` (`chat_read_group_<email>_<groupId>`).
+  - Adicionar `ChatOpenDetail` para grupos.
+- `src/components/chat/useChat.ts`:
+  - Em `useChatMessages`, ramo para `kind === "group"` filtrando por `group_id`.
+  - Em `sendChatMessage`, setar `group_id` e zerar `channel`/`dm_*`.
+  - Novo hook `useChatGroups()` que carrega grupos do usuário + membros, com realtime nas duas tabelas.
+  - Funções: `createGroup({ name, description, members })`, `addGroupMember`, `removeGroupMember`, `leaveGroup`, `deleteGroup`, `renameGroup`.
 
-Abre dialog com:
-- Select com lista de membros aprovados (busca por nome/email — reaproveita `useTeamPresence`)
-- Textarea para o recado
-- Botão "Enviar"
+### UI
 
-Feedback via toast ("Recado enviado para Fulano").
-
-### UI — Recebimento
-
-Hook `useRecados` (subscription Realtime filtrando `para_user_id=eq.<meu_id>`):
-
-1. **Pop-up automático**: quando chega um recado novo enquanto o app está aberto, abre um dialog modal sobreposto com:
-   - Avatar/nome do remetente + horário
-   - Texto do recado
-   - Botões: **Fechar** (marca como lido) e **Responder** (abre o dialog de envio já preenchido com o destinatário e marcado como `resposta_de`)
-2. **Badge vermelha no sino**: contagem de recados não lidos aparece como badge destacada (estilo já existente em NotificationBell, mas com seção dedicada no topo do popover, fundo vermelho).
-3. **Lista no popover do sino**: nova seção "💬 Recados" antes de Aniversários/Compromissos. Clicar em um item abre o mesmo pop-up de leitura.
-
-### Fluxo de resposta
-
-Botão "Responder" no pop-up abre o dialog de envio com:
-- Destinatário travado no autor original
-- `resposta_de` apontando para o recado lido
-- Mesmo comportamento: aparece imediatamente para o outro.
+- `src/components/chat/ChatPanel.tsx`:
+  - Tabs vira `grid-cols-3`: `# Geral`, `👥 Grupos`, `💬 DMs`.
+  - Nova `GroupList` análoga a `DmList`: lista grupos do usuário com último preview/contagem não lida, botão **"+ Novo grupo"** no topo.
+  - Ao abrir um grupo → reaproveitar `ChannelView` com `scope={ kind: "group", groupId }` (header mostra nome do grupo + botão "Gerenciar").
+- Novo `src/components/chat/GroupDialog.tsx`:
+  - Criar grupo: nome, descrição, multi-select de membros (a partir de `useTeamPresence`).
+  - Gerenciar grupo (apenas admin): renomear, adicionar/remover membros, sair, excluir.
+- `useAllChatMessages` e `ChatButton`: incluir mensagens de grupos na contagem total não lida e nas notificações OS/toast (com scope `{ kind: "group", groupId }`).
+- Mentions `@nome` continuam funcionando dentro do grupo, restritas aos membros.
 
 ### Detalhes técnicos
 
-- Novos arquivos: `src/components/recados/useRecados.ts`, `RecadoSendDialog.tsx`, `RecadoReadDialog.tsx`, `RecadoButton.tsx` (botão do header).
-- Toast `sonner` opcional ao receber novo recado, em paralelo ao pop-up.
-- Pop-up usa `Dialog` (shadcn) — fila simples: se chegarem dois recados em sequência, abre um por vez, próximo abre quando o atual é fechado.
-- Edição em `NotificationBell.tsx`: aceita `recados` + handlers via context/event para abrir o pop-up de leitura.
-- Edição em `src/routes/index.tsx`: monta `<RecadoButton />` no header (desktop e dropdown mobile), monta provider/listener de pop-up no Hub.
-- Sem novas dependências.
+- Função SQL `public.is_group_member(_group_id uuid, _email text) returns boolean` `SECURITY DEFINER` para evitar recursão em RLS.
+- Função SQL `public.has_group_role(_group_id uuid, _email text, _role text)` análoga, para admin.
+- Constraint em `chat_messages`:
+  ```sql
+  CHECK (
+    (channel IS NOT NULL)::int +
+    (dm_from IS NOT NULL OR dm_to IS NOT NULL)::int +
+    (group_id IS NOT NULL)::int = 1
+  )
+  ```
+  Caso a tabela já tenha dados, criar como `NOT VALID` ou ajustar conforme estado.
+- Realtime: `ALTER PUBLICATION supabase_realtime ADD TABLE public.chat_groups, public.chat_group_members;`
