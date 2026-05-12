@@ -914,10 +914,13 @@ function AppFormDialog({
     description: "",
     url: "",
     icon_emoji: "📦",
+    icon_base64: null as string | null,
     category: "Geral",
     sort_order: 0,
   });
   const [busy, setBusy] = useState(false);
+  const [iconBusy, setIconBusy] = useState(false);
+  const [iconDragOver, setIconDragOver] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -928,13 +931,27 @@ function AppFormDialog({
               description: app.description,
               url: app.url,
               icon_emoji: app.icon_emoji,
+              icon_base64: app.icon_base64 ?? null,
               category: app.category,
               sort_order: app.sort_order,
             }
-          : { name: "", description: "", url: "", icon_emoji: "📦", category: "Geral", sort_order: 0 },
+          : { name: "", description: "", url: "", icon_emoji: "📦", icon_base64: null, category: "Geral", sort_order: 0 },
       );
     }
   }, [open, app]);
+
+  async function handleIconFile(file: File) {
+    if (!validateIconFile(file)) return;
+    setIconBusy(true);
+    try {
+      const dataUrl = await processIcon(file);
+      setForm((f) => ({ ...f, icon_base64: dataUrl }));
+    } catch (e) {
+      toast.error((e as Error).message ?? "Falha ao processar imagem");
+    } finally {
+      setIconBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -958,9 +975,56 @@ function AppFormDialog({
           <DialogTitle>{app ? "Editar app" : "Novo app"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-16 h-16 rounded-md border border-border flex items-center justify-center bg-muted/30 overflow-hidden">
+              {form.icon_base64 ? (
+                <img src={form.icon_base64} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-3xl">{form.icon_emoji || "📦"}</span>
+              )}
+            </div>
+            <div className="flex-1 space-y-2">
+              <div
+                className={`text-xs rounded-md border-2 border-dashed p-3 text-center cursor-pointer transition-colors ${
+                  iconDragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                }`}
+                onDragOver={(e) => { e.preventDefault(); setIconDragOver(true); }}
+                onDragLeave={() => setIconDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIconDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleIconFile(f);
+                }}
+                onClick={() => document.getElementById("app-icon-file")?.click()}
+              >
+                {iconBusy ? "Processando…" : "Arraste uma imagem ou clique"}
+              </div>
+              <input
+                id="app-icon-file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleIconFile(f);
+                  e.target.value = "";
+                }}
+              />
+              {form.icon_base64 && (
+                <button
+                  type="button"
+                  className="text-xs text-destructive hover:underline"
+                  onClick={() => setForm((f) => ({ ...f, icon_base64: null }))}
+                >
+                  Remover imagem
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-[80px_1fr] gap-3">
             <div className="space-y-2">
-              <Label htmlFor="emoji">Ícone</Label>
+              <Label htmlFor="emoji">Emoji</Label>
               <Input
                 id="emoji"
                 value={form.icon_emoji}
