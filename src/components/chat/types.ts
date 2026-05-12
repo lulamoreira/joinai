@@ -3,6 +3,7 @@ export type ChatMessage = {
   channel: string | null;
   dm_from: string | null;
   dm_to: string | null;
+  group_id: string | null;
   content: string | null;
   gif_url: string | null;
   gif_preview: string | null;
@@ -17,16 +18,20 @@ export type ChatMessage = {
 
 export type ChatScope =
   | { kind: "geral" }
-  | { kind: "dm"; other: string };
+  | { kind: "dm"; other: string }
+  | { kind: "group"; groupId: string };
 
 export function scopeKey(scope: ChatScope): string {
-  return scope.kind === "geral" ? "geral" : `dm:${scope.other.toLowerCase()}`;
+  if (scope.kind === "geral") return "geral";
+  if (scope.kind === "dm") return `dm:${scope.other.toLowerCase()}`;
+  return `group:${scope.groupId}`;
 }
 
 export function readKey(scope: ChatScope, myEmail: string): string {
-  return scope.kind === "geral"
-    ? `chat_read_geral_${myEmail}`
-    : `chat_read_dm_${myEmail}_${scope.other.toLowerCase()}`;
+  if (scope.kind === "geral") return `chat_read_geral_${myEmail}`;
+  if (scope.kind === "dm")
+    return `chat_read_dm_${myEmail}_${scope.other.toLowerCase()}`;
+  return `chat_read_group_${myEmail}_${scope.groupId}`;
 }
 
 export function formatRelative(ts: string): string {
