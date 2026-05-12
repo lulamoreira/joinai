@@ -2853,48 +2853,6 @@ function ThemeMenuItem() {
   );
 }
 
-function RecadoQuickButton() {
-  const { items } = useRecados();
-  const { settings } = useRecadoSettings();
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const unread = items.filter(
-    (r) => !r.lido_em && recadoCounts(r, settings),
-  ).length;
-
-  useEffect(() => {
-    function open() {
-      setInboxOpen(true);
-    }
-    window.addEventListener("hub:recado-open-inbox", open);
-    return () => window.removeEventListener("hub:recado-open-inbox", open);
-  }, []);
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Recado rápido (Alt+R)"
-        title={
-          unread > 0
-            ? `${unread} recado(s) não lido(s) — Alt+R`
-            : "Recado rápido (Alt+R)"
-        }
-        onClick={() => setInboxOpen(true)}
-        className="relative"
-      >
-        💬
-        {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none">
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
-      </Button>
-      <RecadoInboxDialog open={inboxOpen} onClose={() => setInboxOpen(false)} />
-    </>
-  );
-}
-
 function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number }) {
   const [now, setNow] = useState(() => new Date());
   const { user } = useAuth();
