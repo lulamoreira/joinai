@@ -21,6 +21,11 @@ export function useCompanyName() {
   useEffect(() => {
     load();
     let ch: ReturnType<typeof supabase.channel> | null = null;
+    let pollId: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (pollId) return;
+      pollId = setInterval(() => load(), 30000);
+    };
     try {
       ch = supabase
         .channel("my-profile-company-feed")
@@ -29,12 +34,21 @@ export function useCompanyName() {
           { event: "*", schema: "public", table: "profiles" },
           () => load(),
         )
-        .subscribe();
+        .subscribe((status) => {
+          if (
+            status === "CHANNEL_ERROR" ||
+            status === "TIMED_OUT" ||
+            status === "CLOSED"
+          ) {
+            startPolling();
+          }
+        });
     } catch {
-      /* noop */
+      startPolling();
     }
     return () => {
       if (ch) try { supabase.removeChannel(ch); } catch { /* noop */ }
+      if (pollId) clearInterval(pollId);
     };
   }, []);
 
