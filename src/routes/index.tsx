@@ -1495,22 +1495,32 @@ function UsersSheet({
   onClose: () => void;
   apps: App[];
 }) {
+  const { user: currentUser } = useAuth();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [accessByUser, setAccessByUser] = useState<Record<string, Set<string>>>({});
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, { full_name: string; phone: string }>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [rolesByUser, setRolesByUser] = useState<Record<string, AppRole>>({});
+  const [activeTab, setActiveTab] = useState<string>("users");
+  const [invitePrefill, setInvitePrefill] = useState<{ email: string; name: string } | null>(null);
+  const [denyTarget, setDenyTarget] = useState<Profile | null>(null);
 
   async function load() {
     setLoading(true);
-    const [{ data: profs, error: pe }, { data: access, error: ae }] = await Promise.all([
+    const [
+      { data: profs, error: pe },
+      { data: access, error: ae },
+      { data: roles, error: re },
+    ] = await Promise.all([
       supabase
         .from("profiles")
         .select("*")
         .order("full_name", { ascending: true, nullsFirst: false }),
       supabase.from("user_app_access").select("user_id, app_id"),
+      supabase.from("user_roles").select("user_id, role"),
     ]);
-    if (pe || ae) toast.error((pe ?? ae)!.message);
+    if (pe || ae || re) toast.error((pe ?? ae ?? re)!.message);
     else {
       setProfiles((profs ?? []) as Profile[]);
       const map: Record<string, Set<string>> = {};
@@ -1519,6 +1529,11 @@ function UsersSheet({
         map[row.user_id].add(row.app_id);
       });
       setAccessByUser(map);
+      const rmap: Record<string, AppRole> = {};
+      (roles ?? []).forEach((row) => {
+        rmap[row.user_id as string] = row.role as AppRole;
+      });
+      setRolesByUser(rmap);
     }
     setLoading(false);
   }
@@ -1527,7 +1542,26 @@ function UsersSheet({
     if (open) load();
   }, [open]);
 
-  useRealtimeTable(["profiles", "user_app_access"], load, { enabled: open });
+  useRealtimeTable(["profiles", "user_app_access", "user_roles"], load, { enabled: open });
+
+  async function changeRole(userId: string, newRole: AppRole) {
+    const { data, error } = await supabase.rpc("set_user_role", {
+      target_user_id: userId,
+      new_role: newRole,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    const res = data as { ok?: boolean; reason?: string } | null;
+    if (res && res.ok === false) {
+      toast.error(res.reason ?? "Não foi possível alterar o papel");
+      return;
+    }
+    toast.success("Papel atualizado");
+    setRolesByUser((m) => ({ ...m, [userId]: newRole }));
+    load();
+  }
 
   async function setStatus(userId: string, status: Profile["status"]) {
     const { error } = await supabase.from("profiles").update({ status }).eq("user_id", userId);
@@ -1615,7 +1649,7 @@ function UsersSheet({
           <SheetTitle>Administração</SheetTitle>
         </SheetHeader>
 
-        <Tabs defaultValue="users" className="mt-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="users">Usuários</TabsTrigger>
             <TabsTrigger value="invites">Convites</TabsTrigger>
@@ -1746,6 +1780,7 @@ function UsersSheet({
                         </button>
                       </>
                     )}
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <Badge
                       variant={
                         p.status === "approved"
@@ -1754,7 +1789,6 @@ function UsersSheet({
                             ? "secondary"
                             : "destructive"
                       }
-                      className="mt-1"
                     >
                       {p.status === "approved"
                         ? "Aprovado"
@@ -1762,6 +1796,21 @@ function UsersSheet({
                           ? "Pendente"
                           : "Negado"}
                     </Badge>
+                      <RoleBadge
+                        currentRole={rolesByUser[p.user_id] ?? "user"}
+                        isSelf={currentUser?.id === p.user_id}
+                        onChange={(r) => changeRole(p.user_id, r)}
+                      />
+                      {p.status_updated_at && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+                          title={`Status: ${p.user_status ?? "—"}`}
+                        >
+                          <StatusDot status={p.user_status} />
+                          {formatRelativeBR(p.status_updated_at)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
                     {p.status !== "approved" && (
@@ -1773,7 +1822,7 @@ function UsersSheet({
                       <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => setStatus(p.user_id, "denied")}
+                        onClick={() => setDenyTarget(p)}
                       >
                         Negar
                       </Button>
@@ -1854,14 +1903,43 @@ function UsersSheet({
           </TabsContent>
 
           <TabsContent value="invites">
-            <InvitesPanel apps={apps} />
+            <InvitesPanel
+              apps={apps}
+              prefill={invitePrefill}
+              onPrefillConsumed={() => setInvitePrefill(null)}
+            />
           </TabsContent>
 
           <TabsContent value="requests">
-            <RequestsPanel />
+            <RequestsPanel
+              onApproveAndInvite={(req) => {
+                setInvitePrefill({ email: req.email, name: req.name });
+                setActiveTab("invites");
+              }}
+            />
           </TabsContent>
         </Tabs>
       </SheetContent>
+      <AlertDialog open={!!denyTarget} onOpenChange={(o) => !o && setDenyTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Negar acesso a {denyTarget?.email}?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação pode ser revertida.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (denyTarget) setStatus(denyTarget.user_id, "denied");
+                setDenyTarget(null);
+              }}
+            >
+              Negar acesso
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
