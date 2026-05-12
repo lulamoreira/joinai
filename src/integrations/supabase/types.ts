@@ -589,6 +589,13 @@ export type Database = {
         Returns: boolean
       }
       redeem_invite: { Args: { _code: string }; Returns: Json }
+      set_user_role: {
+        Args: {
+          new_role: Database["public"]["Enums"]["app_role"]
+          target_user_id: string
+        }
+        Returns: Json
+      }
       validate_invite_code: {
         Args: { _code: string; _email: string }
         Returns: Json
