@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Check, Settings } from "lucide-react";
+import { Bell, Check, CheckCheck, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   formatDateTimeBR,
   formatRelativeDays,
@@ -111,27 +117,86 @@ export function NotificationBell({ items, currentEmail }: Props) {
     unreadComunicados.length +
     unreadRecados.length;
 
+  const tooltipLines = [
+    unconfirmedUpcoming.length > 0
+      ? `${unconfirmedUpcoming.length} evento${unconfirmedUpcoming.length > 1 ? "s" : ""} não confirmado${unconfirmedUpcoming.length > 1 ? "s" : ""}`
+      : null,
+    unreadRecados.length > 0
+      ? `${unreadRecados.length} recado${unreadRecados.length > 1 ? "s" : ""} não lido${unreadRecados.length > 1 ? "s" : ""}`
+      : null,
+    unreadComunicados.length > 0
+      ? `${unreadComunicados.length} comunicado${unreadComunicados.length > 1 ? "s" : ""} não lido${unreadComunicados.length > 1 ? "s" : ""}`
+      : null,
+    birthdays.length > 0
+      ? `${birthdays.length} aniversário${birthdays.length > 1 ? "s" : ""}`
+      : null,
+  ].filter(Boolean) as string[];
+  const tooltipText =
+    count === 0 ? "Sem pendências" : tooltipLines.join(" · ");
+
+  async function markAllAsRead() {
+    const tasks: Promise<unknown>[] = [];
+    for (const r of unreadRecados) tasks.push(marcarLido(r.id));
+    for (const c of unconfirmedUpcoming) {
+      const cur = presencas.find(
+        (p) => p.compromisso_id === c.id && p.user_email === currentEmail,
+      );
+      if (!cur?.confirmado) {
+        tasks.push(toggle(c.id, currentEmail, cur));
+      }
+    }
+    if (unreadComunicados.length > 0) {
+      const newest = unreadComunicados.reduce((acc, c) =>
+        c.created_at > acc.created_at ? c : acc,
+      );
+      markRead(newest.created_at);
+    }
+    await Promise.allSettled(tasks);
+  }
+
   return (
     <>
       <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative"
-            title="Notificações"
-          >
-            <Bell className="w-5 h-5" />
-            {count > 0 && (
-              <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
-                {count}
-              </span>
-            )}
-          </Button>
-        </PopoverTrigger>
+        <TooltipProvider delayDuration={200}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative"
+                  aria-label="Notificações"
+                >
+                  <Bell className="w-5 h-5" />
+                  {count > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                      {count}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <div className="text-xs whitespace-pre-line">
+                {tooltipText}
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <PopoverContent align="end" className="w-80 p-0">
-          <div className="p-3 border-b border-border">
+          <div className="p-3 border-b border-border flex items-center justify-between gap-2">
             <div className="font-semibold text-sm">Próximos {dias} dias</div>
+            {count > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs gap-1"
+                onClick={() => void markAllAsRead()}
+                title="Marcar tudo do dia como lido"
+              >
+                <CheckCheck className="w-3.5 h-3.5" /> Marcar tudo
+              </Button>
+            )}
           </div>
           <div className="max-h-80 overflow-y-auto">
             {upcoming.length === 0 &&
