@@ -47,6 +47,7 @@ export function useRecados() {
     if (!user) return;
     load();
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let sentChannel: ReturnType<typeof supabase.channel> | null = null;
     try {
       channel = supabase
         .channel(`recados-${user.id}`)
@@ -61,15 +62,32 @@ export function useRecados() {
           () => load(),
         )
         .subscribe();
+      if (user.email) {
+        sentChannel = supabase
+          .channel(`recados-sent-${user.id}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "recados",
+              filter: `de_email=eq.${user.email}`,
+            },
+            () => load(),
+          )
+          .subscribe();
+      }
     } catch {
       /* noop */
     }
     return () => {
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {
-          /* noop */
+      for (const ch of [channel, sentChannel]) {
+        if (ch) {
+          try {
+            supabase.removeChannel(ch);
+          } catch {
+            /* noop */
+          }
         }
       }
     };
