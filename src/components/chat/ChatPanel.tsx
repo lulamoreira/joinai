@@ -340,6 +340,9 @@ function ChannelView({
 }) {
   const { items, loading } = useChatMessages(scope);
   const { members } = useTeamPresence();
+  const myName =
+    members.find((m) => m.email.toLowerCase() === myEmail.toLowerCase())
+      ?.full_name ?? myEmail;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -396,6 +399,7 @@ function ChannelView({
             key={m.id}
             m={m}
             myEmail={myEmail}
+            myName={myName}
             nameFor={nameFor}
             isEditing={editingId === m.id}
             onStartEdit={() => setEditingId(m.id)}
@@ -411,6 +415,7 @@ function ChannelView({
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         nameFor={nameFor}
+        members={members}
       />
 
       <AlertDialog
@@ -453,6 +458,7 @@ function ChannelView({
 function MessageRow({
   m,
   myEmail,
+  myName,
   nameFor,
   isEditing,
   onStartEdit,
@@ -462,6 +468,7 @@ function MessageRow({
 }: {
   m: ChatMessage;
   myEmail: string;
+  myName: string;
   nameFor: (e: string) => string;
   isEditing: boolean;
   onStartEdit: () => void;
@@ -472,6 +479,7 @@ function MessageRow({
   const isOwn = m.criado_por === myEmail;
   const [editValue, setEditValue] = useState(m.content ?? "");
   const [reactOpen, setReactOpen] = useState(false);
+  const mentionsMe = isMentioned(m.content, myName, myEmail);
 
   useEffect(() => {
     if (isEditing) setEditValue(m.content ?? "");
@@ -489,7 +497,12 @@ function MessageRow({
   }
 
   return (
-    <div id={`msg-${m.id}`} className="group flex items-start gap-2">
+    <div
+      id={`msg-${m.id}`}
+      className={`group flex items-start gap-2 rounded-md ${
+        mentionsMe ? "bg-primary/5 border-l-2 border-primary pl-1" : ""
+      }`}
+    >
       <Avatar email={m.criado_por} />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
@@ -547,7 +560,7 @@ function MessageRow({
           />
         ) : (
           <div className="text-sm whitespace-pre-wrap break-words mt-0.5">
-            {m.content}
+            {m.content ? renderWithMentions(m.content, myEmail, myName) : null}
           </div>
         )}
 
