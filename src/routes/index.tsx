@@ -158,6 +158,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { getStatusInfo, isBirthdayToday as _ibt } from "@/components/team/status";
 import {
   DropdownMenu,
   DropdownMenuContent,
