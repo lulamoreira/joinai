@@ -2529,12 +2529,6 @@ function ThemeMenuItem() {
   );
 }
 
-function CalculatorMenuItem() {
-  return null as never;
-}
-
-function _RecadoQuickButtonPlaceholder() {}
-
 function RecadoQuickButton() {
   const { items } = useRecados();
   const unread = items.filter((r) => !r.lido_em).length;
@@ -2556,19 +2550,6 @@ function RecadoQuickButton() {
         </span>
       )}
     </Button>
-  );
-}
-
-function _CalculatorMenuItemOriginal() {
-  return (
-    <DropdownMenuItem
-      onSelect={(e) => {
-        e.preventDefault();
-        window.dispatchEvent(new CustomEvent("hub:open-calculator"));
-      }}
-    >
-      🧮 Calculadora
-    </DropdownMenuItem>
   );
 }
 
