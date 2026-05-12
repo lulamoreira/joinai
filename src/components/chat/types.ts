@@ -60,3 +60,47 @@ export function previewOf(m: ChatMessage): string {
   if (m.gif_url) return "GIF";
   return (m.content ?? "").slice(0, 80);
 }
+
+/* -------------------------------------------------------------- */
+/* Notification settings (per-device, localStorage)                */
+/* -------------------------------------------------------------- */
+
+export type ChatNotifSettings = {
+  os: boolean;
+  blink: boolean;
+  toast: boolean;
+};
+
+const NOTIF_KEY = "chat_notif_settings_v1";
+
+export function loadNotifSettings(): ChatNotifSettings {
+  if (typeof localStorage === "undefined") {
+    return { os: true, blink: true, toast: true };
+  }
+  try {
+    const raw = localStorage.getItem(NOTIF_KEY);
+    if (!raw) return { os: true, blink: true, toast: true };
+    const v = JSON.parse(raw);
+    return {
+      os: v.os !== false,
+      blink: v.blink !== false,
+      toast: v.toast !== false,
+    };
+  } catch {
+    return { os: true, blink: true, toast: true };
+  }
+}
+
+export function saveNotifSettings(s: ChatNotifSettings) {
+  try {
+    localStorage.setItem(NOTIF_KEY, JSON.stringify(s));
+    window.dispatchEvent(new CustomEvent("hub:chat-notif-settings"));
+  } catch {
+    /* noop */
+  }
+}
+
+/** Scope encoded in `hub:chat-open` CustomEvent detail. */
+export type ChatOpenDetail = {
+  scope?: ChatScope;
+};
