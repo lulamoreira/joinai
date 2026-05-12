@@ -45,6 +45,7 @@ import { UserStatusBadge } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
+import { useRecados } from "@/components/recados/useRecados";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
@@ -692,17 +693,7 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Recado rápido"
-              title="Recado rápido"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("hub:recado-send"))
-              }
-            >
-              💬
-            </Button>
+            <RecadoQuickButton />
             <Button
               variant="ghost"
               size="icon"
@@ -2538,16 +2529,27 @@ function ThemeMenuItem() {
   );
 }
 
-function CalculatorMenuItem() {
+function RecadoQuickButton() {
+  const { items } = useRecados();
+  const unread = items.filter((r) => !r.lido_em).length;
   return (
-    <DropdownMenuItem
-      onSelect={(e) => {
-        e.preventDefault();
-        window.dispatchEvent(new CustomEvent("hub:open-calculator"));
-      }}
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Recado rápido"
+      title={unread > 0 ? `${unread} recado(s) não lido(s)` : "Recado rápido"}
+      onClick={() =>
+        window.dispatchEvent(new CustomEvent("hub:recado-send"))
+      }
+      className="relative"
     >
-      🧮 Calculadora
-    </DropdownMenuItem>
+      💬
+      {unread > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none">
+          {unread > 99 ? "99+" : unread}
+        </span>
+      )}
+    </Button>
   );
 }
 
