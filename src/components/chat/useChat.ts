@@ -355,7 +355,7 @@ export async function createChatGroup(
     .single();
 
   if (groupError) throw groupError;
-  const groupId = (insertedGroup as { id: string } | null)?.id;
+  const groupId = (insertedGroup as unknown as { id: string } | null)?.id;
   if (!groupId) throw new Error("Não foi possível obter o grupo criado");
 
   if (normalizedMembers.length > 0) {
