@@ -608,7 +608,13 @@ function ChannelView({
     } catch {
       /* noop */
     }
-  }, [items.length, myEmail, scope.kind, scope.kind === "dm" ? scope.other : ""]);
+  }, [
+    items.length,
+    myEmail,
+    scope.kind,
+    scope.kind === "dm" ? scope.other : "",
+    scope.kind === "group" ? scope.groupId : "",
+  ]);
 
   function nameFor(email: string): string {
     if (email === myEmail) return "Você";
