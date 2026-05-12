@@ -588,6 +588,35 @@ function Hub({
     load();
   }, []);
 
+  // Global keyboard shortcuts: Alt+R recados / Alt+C calculadora
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+      const key = e.key.toLowerCase();
+      if (key === "r") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("hub:recado-open-inbox"));
+      } else if (key === "c") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("hub:open-calculator"));
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // Realtime: react to admin changes on apps + per-user access without reload
   useEffect(() => {
     const channel = supabase
