@@ -699,8 +699,8 @@ function Hub({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Calculadora"
-              title="Calculadora"
+              aria-label="Calculadora (Alt+C)"
+              title="Calculadora (Alt+C)"
               onClick={() =>
                 window.dispatchEvent(new CustomEvent("hub:open-calculator"))
               }
