@@ -1431,7 +1431,97 @@ type Profile = {
   permitir_mural: boolean;
   permitir_links: boolean;
   created_at: string;
+  user_status: string | null;
+  status_updated_at: string | null;
 };
+
+type AppRole = "admin" | "moderator" | "user";
+
+const ROLE_OPTIONS: { value: AppRole; label: string; emoji: string }[] = [
+  { value: "admin", label: "Admin", emoji: "👑" },
+  { value: "moderator", label: "Moderador", emoji: "🛡️" },
+  { value: "user", label: "Usuário", emoji: "👤" },
+];
+
+function roleInfo(role: AppRole) {
+  return ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[2];
+}
+
+function formatRelativeBR(iso: string | null): string {
+  if (!iso) return "";
+  const then = new Date(iso).getTime();
+  const now = Date.now();
+  const diff = Math.max(0, now - then);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `há ${d} dia${d > 1 ? "s" : ""}`;
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return `há ${mo} mês${mo > 1 ? "es" : ""}`;
+  const y = Math.floor(mo / 12);
+  return `há ${y} ano${y > 1 ? "s" : ""}`;
+}
+
+function RoleBadge({
+  currentRole,
+  isSelf,
+  onChange,
+}: {
+  currentRole: AppRole;
+  isSelf: boolean;
+  onChange: (newRole: AppRole) => void | Promise<void>;
+}) {
+  const info = roleInfo(currentRole);
+  if (isSelf) {
+    return (
+      <Badge variant="outline" className="gap-1" title="Você não pode alterar seu próprio papel">
+        <span>{info.emoji}</span>
+        {info.label}
+      </Badge>
+    );
+  }
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs hover:bg-accent transition-colors"
+        >
+          <span>{info.emoji}</span>
+          {info.label}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-48 p-1">
+        <p className="px-2 py-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+          Alterar papel
+        </p>
+        {ROLE_OPTIONS.map((r) => {
+          const selected = r.value === currentRole;
+          return (
+            <button
+              key={r.value}
+              type="button"
+              disabled={selected}
+              onClick={() => onChange(r.value)}
+              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-sm text-left ${
+                selected
+                  ? "bg-accent text-muted-foreground cursor-default"
+                  : "hover:bg-accent"
+              }`}
+            >
+              <span>{r.emoji}</span>
+              <span>{r.label}</span>
+              {selected && <span className="ml-auto text-[10px]">atual</span>}
+            </button>
+          );
+        })}
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function UsersSheet({
   open,
