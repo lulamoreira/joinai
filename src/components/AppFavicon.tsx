@@ -36,7 +36,11 @@ export function AppFavicon({
     );
   }
 
-  if (!mounted || failed || !faviconUrl) {
+  // Only fall back to the site favicon when the user hasn't picked a custom
+  // emoji (i.e. it's still the default "📦"). Any chosen emoji wins.
+  const emojiIsDefault = !emoji || emoji === "📦";
+
+  if (!mounted || failed || !faviconUrl || !emojiIsDefault) {
     return <span className="text-3xl">{emoji}</span>;
   }
 
