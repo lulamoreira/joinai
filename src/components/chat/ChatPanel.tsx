@@ -545,7 +545,11 @@ function ChannelView({
   }
 
   const headerTitle =
-    scope.kind === "geral" ? "# Geral" : nameFor(scope.other);
+    scope.kind === "geral"
+      ? "# Geral"
+      : scope.kind === "dm"
+      ? nameFor(scope.other)
+      : "";
 
   return (
     <div className="flex flex-col h-full">
