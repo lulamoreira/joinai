@@ -1786,6 +1786,10 @@ type Invite = {
   uses_count: number;
   revoked_at: string | null;
   created_at: string;
+  mostrar_agenda: boolean;
+  mostrar_mural: boolean;
+  mostrar_links: boolean;
+  calendar_mode: string;
 };
 
 type Redemption = {
