@@ -266,7 +266,13 @@ function NotifSettingsButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8" title="Configurações de notificação">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 sm:h-8 sm:w-8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          aria-label="Configurações de notificação"
+          title="Configurações de notificação"
+        >
           <Settings className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
