@@ -1107,6 +1107,7 @@ function SortableGrid({
   onEdit,
   onDelete,
   canManage,
+  onReload,
   extras,
 }: {
   items: App[];
@@ -1114,6 +1115,7 @@ function SortableGrid({
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
   canManage: boolean;
+  onReload?: () => void;
   extras?: React.ReactNode;
 }) {
   const sensors = useSensors(
@@ -1142,6 +1144,7 @@ function SortableGrid({
               onEdit={onEdit}
               onDelete={onDelete}
               canManage={canManage}
+              onIconUploaded={onReload}
             />
           ))}
           {extras}
