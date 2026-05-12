@@ -44,10 +44,7 @@ import { WeatherWidget } from "@/components/weather/WeatherWidget";
 import { UserStatusBadge, StatusDot } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
-import { RecadosHost } from "@/components/recados/RecadosHost";
-import { useRecados } from "@/components/recados/useRecados";
-import { useRecadoSettings, recadoCounts } from "@/components/recados/useRecadoSettings";
-import { RecadoInboxDialog } from "@/components/recados/RecadoInboxDialog";
+import { ChatButton } from "@/components/chat/ChatButton";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
@@ -693,7 +690,7 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <RecadoQuickButton />
+            <ChatButton />
             <Button
               variant="ghost"
               size="icon"
@@ -874,8 +871,6 @@ function Hub({
         onClose={() => setProfileOpen(false)}
         onSaved={() => setProfileVersion((v) => v + 1)}
       />
-      <RecadosHost />
-
       <PersonalLinkDialog
         open={personalDialogOpen}
         editing={editingPersonal}
@@ -2855,48 +2850,6 @@ function ThemeMenuItem() {
     <DropdownMenuItem onSelect={() => setTheme(next.value)}>
       {current.icon} Tema: {current.label}
     </DropdownMenuItem>
-  );
-}
-
-function RecadoQuickButton() {
-  const { items } = useRecados();
-  const { settings } = useRecadoSettings();
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const unread = items.filter(
-    (r) => !r.lido_em && recadoCounts(r, settings),
-  ).length;
-
-  useEffect(() => {
-    function open() {
-      setInboxOpen(true);
-    }
-    window.addEventListener("hub:recado-open-inbox", open);
-    return () => window.removeEventListener("hub:recado-open-inbox", open);
-  }, []);
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Recado rápido (Alt+R)"
-        title={
-          unread > 0
-            ? `${unread} recado(s) não lido(s) — Alt+R`
-            : "Recado rápido (Alt+R)"
-        }
-        onClick={() => setInboxOpen(true)}
-        className="relative"
-      >
-        💬
-        {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none">
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
-      </Button>
-      <RecadoInboxDialog open={inboxOpen} onClose={() => setInboxOpen(false)} />
-    </>
   );
 }
 

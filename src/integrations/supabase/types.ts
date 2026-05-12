@@ -71,6 +71,65 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          channel: string | null
+          content: string | null
+          created_at: string
+          criado_por: string
+          dm_from: string | null
+          dm_to: string | null
+          edited: boolean
+          edited_at: string | null
+          gif_preview: string | null
+          gif_url: string | null
+          id: string
+          reactions: Json
+          reply_preview: string | null
+          reply_to: string | null
+        }
+        Insert: {
+          channel?: string | null
+          content?: string | null
+          created_at?: string
+          criado_por: string
+          dm_from?: string | null
+          dm_to?: string | null
+          edited?: boolean
+          edited_at?: string | null
+          gif_preview?: string | null
+          gif_url?: string | null
+          id?: string
+          reactions?: Json
+          reply_preview?: string | null
+          reply_to?: string | null
+        }
+        Update: {
+          channel?: string | null
+          content?: string | null
+          created_at?: string
+          criado_por?: string
+          dm_from?: string | null
+          dm_to?: string | null
+          edited?: boolean
+          edited_at?: string | null
+          gif_preview?: string | null
+          gif_url?: string | null
+          id?: string
+          reactions?: Json
+          reply_preview?: string | null
+          reply_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       compromisso_presencas: {
         Row: {
           compromisso_id: string

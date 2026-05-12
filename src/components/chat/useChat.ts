@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import type { ChatMessage, ChatScope } from "./types";
+
+/**
+ * Loads chat messages for a given scope (general channel or 1:1 DM)
+ * with realtime subscription + 30s polling fallback.
+ */
+export function useChatMessages(scope: ChatScope | null) {
+  const { user } = useAuth();
+  const myEmail = user?.email ?? "";
+  const [items, setItems] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+
+  const load = useCallback(async () => {
+    if (!scope) {
+      setItems([]);
+      return;
+    }
+    let q = supabase
+      .from("chat_messages")
+      .select("*")
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (scope.kind === "geral") {
+      q = q.eq("channel", "geral");
+    } else {
+      const a = myEmail.toLowerCase();
+      const b = scope.other.toLowerCase();
+      q = q
+        .is("channel", null)
+        .or(
+          `and(dm_from.eq.${a},dm_to.eq.${b}),and(dm_from.eq.${b},dm_to.eq.${a})`,
+        );
+    }
+    const { data } = await q;
+    setItems(((data ?? []) as any[]).map(normalize));
+    setLoading(false);
+  }, [scope?.kind, scope && scope.kind === "dm" ? scope.other : "", myEmail]);
+
+  useEffect(() => {
+    if (!scope || !myEmail) return;
+    setLoading(true);
+    load();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let pollId: ReturnType<typeof setInterval> | null = null;
+    try {
+      channel = supabase
+        .channel(`chat-${scope.kind === "geral" ? "geral" : `dm-${scope.other}`}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "chat_messages" },
+          () => load(),
+        )
+        .subscribe();
+    } catch {
+      pollId = setInterval(load, 30_000);
+    }
+    // Always run a slow poll as a safety net
+    const safetyPoll = setInterval(load, 30_000);
+    return () => {
+      if (channel) {
+        try {
+          supabase.removeChannel(channel);
+        } catch {
+          /* noop */
+        }
+      }
+      if (pollId) clearInterval(pollId);
+      clearInterval(safetyPoll);
+    };
+  }, [load, scope?.kind, scope && scope.kind === "dm" ? scope.other : "", myEmail]);
+
+  return { items, loading, reload: load };
+}
+
+function normalize(row: any): ChatMessage {
+  return {
+    id: row.id,
+    channel: row.channel ?? null,
+    dm_from: row.dm_from ?? null,
+    dm_to: row.dm_to ?? null,
+    content: row.content ?? null,
+    gif_url: row.gif_url ?? null,
+    gif_preview: row.gif_preview ?? null,
+    reply_to: row.reply_to ?? null,
+    reply_preview: row.reply_preview ?? null,
+    edited: !!row.edited,
+    edited_at: row.edited_at ?? null,
+    reactions: (row.reactions ?? {}) as Record<string, string[]>,
+    criado_por: row.criado_por,
+    created_at: row.created_at,
+  };
+}
+
+/**
+ * Subscribes to ALL chat_messages so we can compute total unread badge
+ * across general + DMs without mounting the panel.
+ */
+export function useAllChatMessages() {
+  const { user } = useAuth();
+  const myEmail = user?.email ?? "";
+  const [items, setItems] = useState<ChatMessage[]>([]);
+
+  const load = useCallback(async () => {
+    if (!myEmail) return;
+    const { data } = await supabase
+      .from("chat_messages")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    setItems(((data ?? []) as any[]).map(normalize));
+  }, [myEmail]);
+
+  useEffect(() => {
+    if (!myEmail) return;
+    load();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel("chat-all-feed")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "chat_messages" },
+          () => load(),
+        )
+        .subscribe();
+    } catch {
+      /* noop */
+    }
+    const safetyPoll = setInterval(load, 30_000);
+    return () => {
+      if (channel) {
+        try {
+          supabase.removeChannel(channel);
+        } catch {
+          /* noop */
+        }
+      }
+      clearInterval(safetyPoll);
+    };
+  }, [load, myEmail]);
+
+  return { items, reload: load };
+}
+
+export type SendInput = {
+  scope: ChatScope;
+  content?: string | null;
+  gif_url?: string | null;
+  gif_preview?: string | null;
+  reply_to?: string | null;
+  reply_preview?: string | null;
+};
+
+export async function sendChatMessage(myEmail: string, input: SendInput) {
+  const base: any = {
+    criado_por: myEmail,
+    content: input.content ?? null,
+    gif_url: input.gif_url ?? null,
+    gif_preview: input.gif_preview ?? null,
+    reply_to: input.reply_to ?? null,
+    reply_preview: input.reply_preview ?? null,
+  };
+  if (input.scope.kind === "geral") {
+    base.channel = "geral";
+  } else {
+    base.channel = null;
+    base.dm_from = myEmail;
+    base.dm_to = input.scope.other;
+  }
+  const { error } = await supabase.from("chat_messages").insert(base);
+  if (error) throw error;
+}
+
+export async function deleteChatMessage(id: string) {
+  const { error } = await supabase.from("chat_messages").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function editChatMessage(id: string, content: string) {
+  const { error } = await supabase
+    .from("chat_messages")
+    .update({ content, edited: true, edited_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function toggleReaction(
+  msg: ChatMessage,
+  emoji: string,
+  myEmail: string,
+) {
+  const current = { ...(msg.reactions ?? {}) };
+  const arr = new Set(current[emoji] ?? []);
+  if (arr.has(myEmail)) arr.delete(myEmail);
+  else arr.add(myEmail);
+  if (arr.size === 0) delete current[emoji];
+  else current[emoji] = Array.from(arr);
+  const { error } = await supabase
+    .from("chat_messages")
+    .update({ reactions: current })
+    .eq("id", msg.id);
+  if (error) throw error;
+}
