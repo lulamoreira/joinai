@@ -41,7 +41,7 @@ import { PersonalLinkDialog } from "@/components/links/PersonalLinksSection";
 import { usePersonalLinks, type PersonalLink } from "@/components/links/usePersonalLinks";
 import { useCompanyName } from "@/lib/useCompanyName";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
-import { UserStatusBadge } from "@/components/team/UserStatusBadge";
+import { UserStatusBadge, StatusDot } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
@@ -1495,22 +1495,32 @@ function UsersSheet({
   onClose: () => void;
   apps: App[];
 }) {
+  const { user: currentUser } = useAuth();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [accessByUser, setAccessByUser] = useState<Record<string, Set<string>>>({});
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, { full_name: string; phone: string }>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [rolesByUser, setRolesByUser] = useState<Record<string, AppRole>>({});
+  const [activeTab, setActiveTab] = useState<string>("users");
+  const [invitePrefill, setInvitePrefill] = useState<{ email: string; name: string } | null>(null);
+  const [denyTarget, setDenyTarget] = useState<Profile | null>(null);
 
   async function load() {
     setLoading(true);
-    const [{ data: profs, error: pe }, { data: access, error: ae }] = await Promise.all([
+    const [
+      { data: profs, error: pe },
+      { data: access, error: ae },
+      { data: roles, error: re },
+    ] = await Promise.all([
       supabase
         .from("profiles")
         .select("*")
         .order("full_name", { ascending: true, nullsFirst: false }),
       supabase.from("user_app_access").select("user_id, app_id"),
+      supabase.from("user_roles").select("user_id, role"),
     ]);
-    if (pe || ae) toast.error((pe ?? ae)!.message);
+    if (pe || ae || re) toast.error((pe ?? ae ?? re)!.message);
     else {
       setProfiles((profs ?? []) as Profile[]);
       const map: Record<string, Set<string>> = {};
@@ -1519,6 +1529,11 @@ function UsersSheet({
         map[row.user_id].add(row.app_id);
       });
       setAccessByUser(map);
+      const rmap: Record<string, AppRole> = {};
+      (roles ?? []).forEach((row) => {
+        rmap[row.user_id as string] = (row.role as unknown) as AppRole;
+      });
+      setRolesByUser(rmap);
     }
     setLoading(false);
   }
@@ -1527,7 +1542,26 @@ function UsersSheet({
     if (open) load();
   }, [open]);
 
-  useRealtimeTable(["profiles", "user_app_access"], load, { enabled: open });
+  useRealtimeTable(["profiles", "user_app_access", "user_roles"], load, { enabled: open });
+
+  async function changeRole(userId: string, newRole: AppRole) {
+    const { data, error } = await supabase.rpc("set_user_role", {
+      target_user_id: userId,
+      new_role: newRole as never,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    const res = data as { ok?: boolean; reason?: string } | null;
+    if (res && res.ok === false) {
+      toast.error(res.reason ?? "Não foi possível alterar o papel");
+      return;
+    }
+    toast.success("Papel atualizado");
+    setRolesByUser((m) => ({ ...m, [userId]: newRole }));
+    load();
+  }
 
   async function setStatus(userId: string, status: Profile["status"]) {
     const { error } = await supabase.from("profiles").update({ status }).eq("user_id", userId);
@@ -1615,7 +1649,7 @@ function UsersSheet({
           <SheetTitle>Administração</SheetTitle>
         </SheetHeader>
 
-        <Tabs defaultValue="users" className="mt-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="users">Usuários</TabsTrigger>
             <TabsTrigger value="invites">Convites</TabsTrigger>
@@ -1746,6 +1780,7 @@ function UsersSheet({
                         </button>
                       </>
                     )}
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <Badge
                       variant={
                         p.status === "approved"
@@ -1754,7 +1789,6 @@ function UsersSheet({
                             ? "secondary"
                             : "destructive"
                       }
-                      className="mt-1"
                     >
                       {p.status === "approved"
                         ? "Aprovado"
@@ -1762,6 +1796,21 @@ function UsersSheet({
                           ? "Pendente"
                           : "Negado"}
                     </Badge>
+                      <RoleBadge
+                        currentRole={rolesByUser[p.user_id] ?? "user"}
+                        isSelf={currentUser?.id === p.user_id}
+                        onChange={(r) => changeRole(p.user_id, r)}
+                      />
+                      {p.status_updated_at && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+                          title={`Status: ${p.user_status ?? "—"}`}
+                        >
+                          <StatusDot status={p.user_status} />
+                          {formatRelativeBR(p.status_updated_at)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
                     {p.status !== "approved" && (
@@ -1773,7 +1822,7 @@ function UsersSheet({
                       <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => setStatus(p.user_id, "denied")}
+                        onClick={() => setDenyTarget(p)}
                       >
                         Negar
                       </Button>
@@ -1854,14 +1903,43 @@ function UsersSheet({
           </TabsContent>
 
           <TabsContent value="invites">
-            <InvitesPanel apps={apps} />
+            <InvitesPanel
+              apps={apps}
+              prefill={invitePrefill}
+              onPrefillConsumed={() => setInvitePrefill(null)}
+            />
           </TabsContent>
 
           <TabsContent value="requests">
-            <RequestsPanel />
+            <RequestsPanel
+              onApproveAndInvite={(req) => {
+                setInvitePrefill({ email: req.email, name: req.name });
+                setActiveTab("invites");
+              }}
+            />
           </TabsContent>
         </Tabs>
       </SheetContent>
+      <AlertDialog open={!!denyTarget} onOpenChange={(o) => !o && setDenyTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Negar acesso a {denyTarget?.email}?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação pode ser revertida.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (denyTarget) setStatus(denyTarget.user_id, "denied");
+                setDenyTarget(null);
+              }}
+            >
+              Negar acesso
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
@@ -1900,7 +1978,15 @@ function generateCode() {
   return s;
 }
 
-function InvitesPanel({ apps }: { apps: App[] }) {
+function InvitesPanel({
+  apps,
+  prefill,
+  onPrefillConsumed,
+}: {
+  apps: App[];
+  prefill?: { email: string; name: string } | null;
+  onPrefillConsumed?: () => void;
+}) {
   const [invites, setInvites] = useState<Invite[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -1916,6 +2002,22 @@ function InvitesPanel({ apps }: { apps: App[] }) {
   const [showMural, setShowMural] = useState(true);
   const [showLinks, setShowLinks] = useState(true);
   const [calMode, setCalMode] = useState<"calendario" | "folhinha">("calendario");
+  const [revokeTarget, setRevokeTarget] = useState<Invite | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Invite | null>(null);
+  const [renewTarget, setRenewTarget] = useState<Invite | null>(null);
+  const [renewDays, setRenewDays] = useState(7);
+  const [renewBusy, setRenewBusy] = useState(false);
+
+  useEffect(() => {
+    if (prefill && prefill.email) {
+      setEmail(prefill.email);
+      toast.message("Convite pré-preenchido", {
+        description: `Solicitação de ${prefill.name} (${prefill.email}).`,
+      });
+      onPrefillConsumed?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.email]);
 
   async function load() {
     setLoading(true);
@@ -1976,6 +2078,22 @@ function InvitesPanel({ apps }: { apps: App[] }) {
     const { error } = await supabase.from("invites").delete().eq("id", id);
     if (error) toast.error(error.message);
     else load();
+  }
+
+  async function renewInvite(inv: Invite, days: number) {
+    setRenewBusy(true);
+    const expires = new Date(Date.now() + days * 86400000).toISOString();
+    const { error } = await supabase
+      .from("invites")
+      .update({ expires_at: expires, uses_count: 0 })
+      .eq("id", inv.id);
+    setRenewBusy(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success(`Convite renovado por ${days} dias`);
+      setRenewTarget(null);
+      load();
+    }
   }
 
   function statusOf(inv: Invite) {
@@ -2239,14 +2357,26 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                       WhatsApp
                     </Button>
                     {!inv.revoked_at && (
-                      <Button size="sm" variant="secondary" onClick={() => revoke(inv.id)}>
+                      <Button size="sm" variant="secondary" onClick={() => setRevokeTarget(inv)}>
                         Revogar
+                      </Button>
+                    )}
+                    {!inv.revoked_at && new Date(inv.expires_at) < new Date() && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setRenewDays(7);
+                          setRenewTarget(inv);
+                        }}
+                      >
+                        🔄 Renovar
                       </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={() => setEditing(inv)}>
                       Editar
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={() => remove(inv.id)}>
+                    <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(inv)}>
                       Excluir
                     </Button>
                   </div>
@@ -2267,6 +2397,80 @@ function InvitesPanel({ apps }: { apps: App[] }) {
           }}
         />
       )}
+      <AlertDialog open={!!revokeTarget} onOpenChange={(o) => !o && setRevokeTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revogar convite {revokeTarget?.code}?</AlertDialogTitle>
+            <AlertDialogDescription>Ficará inválido imediatamente.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (revokeTarget) revoke(revokeTarget.id);
+                setRevokeTarget(null);
+              }}
+            >
+              Revogar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir convite?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteTarget) remove(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <Dialog open={!!renewTarget} onOpenChange={(o) => !o && setRenewTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Renovar convite {renewTarget?.code}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="renew-days">Renovar por quantos dias?</Label>
+            <Input
+              id="renew-days"
+              type="number"
+              min={1}
+              max={90}
+              value={renewDays}
+              onChange={(e) =>
+                setRenewDays(Math.min(90, Math.max(1, Number(e.target.value) || 1)))
+              }
+            />
+            <p className="text-xs text-muted-foreground">
+              Reativa o convite e zera o contador de usos.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRenewTarget(null)} disabled={renewBusy}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => renewTarget && renewInvite(renewTarget, renewDays)}
+              disabled={renewBusy}
+            >
+              {renewBusy ? "Renovando…" : "Renovar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -2501,9 +2705,14 @@ type InviteRequest = {
   created_at: string;
 };
 
-function RequestsPanel() {
+function RequestsPanel({
+  onApproveAndInvite,
+}: {
+  onApproveAndInvite?: (req: InviteRequest) => void;
+}) {
   const [requests, setRequests] = useState<InviteRequest[]>([]);
   const [loading, setLoading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<InviteRequest | null>(null);
 
   async function load() {
     setLoading(true);
@@ -2554,11 +2763,26 @@ function RequestsPanel() {
               </div>
               <div className="flex flex-col gap-1 flex-shrink-0">
                 {r.status === "pending" && (
-                  <Button size="sm" onClick={() => setStatus(r.id, "handled")}>
-                    Marcar tratada
-                  </Button>
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        await setStatus(r.id, "handled");
+                        onApproveAndInvite?.(r);
+                      }}
+                    >
+                      ✉️ Aprovar e convidar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setStatus(r.id, "handled")}
+                    >
+                      Marcar tratada
+                    </Button>
+                  </>
                 )}
-                <Button size="sm" variant="destructive" onClick={() => remove(r.id)}>
+                <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(r)}>
                   Excluir
                 </Button>
               </div>
@@ -2566,6 +2790,26 @@ function RequestsPanel() {
           </Card>
         ))
       )}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir solicitação de {deleteTarget?.email}?</AlertDialogTitle>
+            <AlertDialogDescription>Será removida permanentemente.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteTarget) remove(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
