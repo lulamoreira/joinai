@@ -41,7 +41,12 @@ import {
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 import { Switch } from "@/components/ui/switch";
-import { Settings } from "lucide-react";
+import { Settings, X } from "lucide-react";
+import {
+  useChatGroups,
+  type ChatGroup,
+} from "./useChat";
+import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
 
 /* -------------------------------------------------------------- */
 /* Mention helpers                                                 */
@@ -101,12 +106,16 @@ export function ChatPanel({
 }) {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
-  const [tab, setTab] = useState<"geral" | "dms">("geral");
+  const [tab, setTab] = useState<"geral" | "groups" | "dms">("geral");
   const [activeDm, setActiveDm] = useState<string | null>(null);
+  const [activeGroup, setActiveGroup] = useState<string | null>(null);
 
-  // Reset DM selection when sheet closes
+  // Reset selections when sheet closes
   useEffect(() => {
-    if (!open) setActiveDm(null);
+    if (!open) {
+      setActiveDm(null);
+      setActiveGroup(null);
+    }
   }, [open]);
 
   // Open with a specific scope via `hub:chat-open` event detail.
@@ -118,9 +127,15 @@ export function ChatPanel({
       if (s.kind === "geral") {
         setTab("geral");
         setActiveDm(null);
-      } else {
+        setActiveGroup(null);
+      } else if (s.kind === "dm") {
         setTab("dms");
         setActiveDm(s.other);
+        setActiveGroup(null);
+      } else {
+        setTab("groups");
+        setActiveGroup(s.groupId);
+        setActiveDm(null);
       }
     }
     window.addEventListener("hub:chat-open", onOpen as EventListener);
@@ -132,8 +147,10 @@ export function ChatPanel({
     ? null
     : tab === "geral"
     ? { kind: "geral" }
-    : activeDm
+    : tab === "dms" && activeDm
     ? { kind: "dm", other: activeDm }
+    : tab === "groups" && activeGroup
+    ? { kind: "group", groupId: activeGroup }
     : null;
 
   return (
@@ -141,28 +158,58 @@ export function ChatPanel({
       <SheetContent
         side="right"
         className="w-full sm:max-w-[460px] p-0 flex flex-col"
+        hideCloseButton
       >
-        <SheetHeader className="p-4 pb-2 border-b border-border">
-          <div className="flex items-center justify-between gap-2 pr-8">
-            <SheetTitle>💬 Chat</SheetTitle>
-            <NotifSettingsButton />
+        <SheetHeader className="p-3 sm:p-4 pb-2 border-b border-border">
+          <div className="flex items-center justify-between gap-1 sm:gap-2">
+            <SheetTitle className="text-base sm:text-lg truncate">💬 Chat</SheetTitle>
+            <div className="flex items-center gap-1 shrink-0">
+              <NotifSettingsButton />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label="Fechar chat"
+                title="Fechar chat"
+                className="h-9 w-9 sm:h-8 sm:w-8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </SheetHeader>
         <Tabs
           value={tab}
           onValueChange={(v) => {
-            setTab(v as "geral" | "dms");
+            setTab(v as "geral" | "groups" | "dms");
             setActiveDm(null);
+            setActiveGroup(null);
           }}
           className="flex-1 flex flex-col min-h-0"
         >
-          <TabsList className="mx-4 mt-2 grid grid-cols-2 w-auto">
+          <TabsList className="mx-3 sm:mx-4 mt-2 grid grid-cols-3 w-auto">
             <TabsTrigger value="geral"># Geral</TabsTrigger>
+            <TabsTrigger value="groups">👥 Grupos</TabsTrigger>
             <TabsTrigger value="dms">💬 DMs</TabsTrigger>
           </TabsList>
           <TabsContent value="geral" className="flex-1 min-h-0 mt-2 mx-0">
             {scope && scope.kind === "geral" && (
               <ChannelView scope={scope} myEmail={myEmail} />
+            )}
+          </TabsContent>
+          <TabsContent value="groups" className="flex-1 min-h-0 mt-2 mx-0">
+            {activeGroup ? (
+              <GroupChannel
+                groupId={activeGroup}
+                myEmail={myEmail}
+                onBack={() => setActiveGroup(null)}
+              />
+            ) : (
+              <GroupList
+                myEmail={myEmail}
+                onOpen={(id) => setActiveGroup(id)}
+              />
             )}
           </TabsContent>
           <TabsContent value="dms" className="flex-1 min-h-0 mt-2 mx-0">
