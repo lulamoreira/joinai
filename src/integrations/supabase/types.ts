@@ -37,6 +37,7 @@ export type Database = {
           category: string
           created_at: string
           description: string
+          icon_base64: string | null
           icon_emoji: string
           id: string
           is_active: boolean
@@ -48,6 +49,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
+          icon_base64?: string | null
           icon_emoji?: string
           id?: string
           is_active?: boolean
@@ -59,6 +61,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
+          icon_base64?: string | null
           icon_emoji?: string
           id?: string
           is_active?: boolean

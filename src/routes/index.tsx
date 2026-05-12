@@ -164,6 +164,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical } from "lucide-react";
 import { BulkEditAppsDialog } from "@/components/admin/BulkEditAppsDialog";
+import { processIcon, validateIconFile } from "@/lib/iconUpload";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -175,6 +176,7 @@ type App = {
   description: string;
   url: string;
   icon_emoji: string;
+  icon_base64?: string | null;
   category: string;
   is_active: boolean;
   sort_order: number;
@@ -912,10 +914,13 @@ function AppFormDialog({
     description: "",
     url: "",
     icon_emoji: "📦",
+    icon_base64: null as string | null,
     category: "Geral",
     sort_order: 0,
   });
   const [busy, setBusy] = useState(false);
+  const [iconBusy, setIconBusy] = useState(false);
+  const [iconDragOver, setIconDragOver] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -926,13 +931,27 @@ function AppFormDialog({
               description: app.description,
               url: app.url,
               icon_emoji: app.icon_emoji,
+              icon_base64: app.icon_base64 ?? null,
               category: app.category,
               sort_order: app.sort_order,
             }
-          : { name: "", description: "", url: "", icon_emoji: "📦", category: "Geral", sort_order: 0 },
+          : { name: "", description: "", url: "", icon_emoji: "📦", icon_base64: null, category: "Geral", sort_order: 0 },
       );
     }
   }, [open, app]);
+
+  async function handleIconFile(file: File) {
+    if (!validateIconFile(file)) return;
+    setIconBusy(true);
+    try {
+      const dataUrl = await processIcon(file);
+      setForm((f) => ({ ...f, icon_base64: dataUrl }));
+    } catch (e) {
+      toast.error((e as Error).message ?? "Falha ao processar imagem");
+    } finally {
+      setIconBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -956,9 +975,56 @@ function AppFormDialog({
           <DialogTitle>{app ? "Editar app" : "Novo app"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-16 h-16 rounded-md border border-border flex items-center justify-center bg-muted/30 overflow-hidden">
+              {form.icon_base64 ? (
+                <img src={form.icon_base64} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-3xl">{form.icon_emoji || "📦"}</span>
+              )}
+            </div>
+            <div className="flex-1 space-y-2">
+              <div
+                className={`text-xs rounded-md border-2 border-dashed p-3 text-center cursor-pointer transition-colors ${
+                  iconDragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                }`}
+                onDragOver={(e) => { e.preventDefault(); setIconDragOver(true); }}
+                onDragLeave={() => setIconDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIconDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleIconFile(f);
+                }}
+                onClick={() => document.getElementById("app-icon-file")?.click()}
+              >
+                {iconBusy ? "Processando…" : "Arraste uma imagem ou clique"}
+              </div>
+              <input
+                id="app-icon-file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleIconFile(f);
+                  e.target.value = "";
+                }}
+              />
+              {form.icon_base64 && (
+                <button
+                  type="button"
+                  className="text-xs text-destructive hover:underline"
+                  onClick={() => setForm((f) => ({ ...f, icon_base64: null }))}
+                >
+                  Remover imagem
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-[80px_1fr] gap-3">
             <div className="space-y-2">
-              <Label htmlFor="emoji">Ícone</Label>
+              <Label htmlFor="emoji">Emoji</Label>
               <Input
                 id="emoji"
                 value={form.icon_emoji}
@@ -1089,11 +1155,13 @@ function SortableCard({
   onEdit,
   onDelete,
   canManage,
+  onIconUploaded,
 }: {
   app: App;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
   canManage: boolean;
+  onIconUploaded?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: app.id,
@@ -1106,11 +1174,44 @@ function SortableCard({
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const [dragOver, setDragOver] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useState<HTMLInputElement | null>(null);
+
+  async function handleFile(file: File) {
+    if (!validateIconFile(file)) return;
+    setUploading(true);
+    try {
+      const dataUrl = await processIcon(file);
+      const { error } = await supabase
+        .from("apps")
+        .update({ icon_base64: dataUrl })
+        .eq("id", app.id);
+      if (error) toast.error(error.message);
+      else {
+        toast.success("Ícone atualizado");
+        onIconUploaded?.();
+      }
+    } catch (e) {
+      toast.error((e as Error).message ?? "Falha ao processar imagem");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
     <Card
       ref={setNodeRef}
       style={style}
-      className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors"
+      className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors relative group"
+      onDragOver={canManage ? (e) => { e.preventDefault(); setDragOver(true); } : undefined}
+      onDragLeave={canManage ? () => setDragOver(false) : undefined}
+      onDrop={canManage ? (e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) handleFile(file);
+      } : undefined}
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
@@ -1125,7 +1226,7 @@ function SortableCard({
               ⋮⋮
             </button>
           )}
-          <AppFavicon url={app.url} emoji={app.icon_emoji} alt={app.name} />
+          <AppFavicon url={app.url} emoji={app.icon_emoji} alt={app.name} iconBase64={app.icon_base64} />
         </div>
         <Badge variant="secondary">{app.category}</Badge>
       </div>
@@ -1151,6 +1252,36 @@ function SortableCard({
           </>
         )}
       </div>
+      {canManage && (
+        <>
+          <input
+            ref={(el) => { fileInputRef[1](el); }}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleFile(f);
+              e.target.value = "";
+            }}
+          />
+          {(dragOver || uploading) && (
+            <div className="absolute inset-0 rounded-xl bg-primary/10 border-2 border-dashed border-primary flex items-center justify-center pointer-events-none z-10">
+              <span className="text-sm font-medium text-primary">
+                {uploading ? "Processando…" : "🖼️ Solte para definir ícone"}
+              </span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => fileInputRef[0]?.click()}
+            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-xs px-2 py-1 rounded bg-background/80 backdrop-blur border border-border hover:bg-background z-20"
+            title="Arrastar ou clicar para enviar ícone"
+          >
+            🖼️
+          </button>
+        </>
+      )}
     </Card>
   );
 }
