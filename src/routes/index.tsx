@@ -1841,6 +1841,8 @@ function InvitesPanel({ apps }: { apps: App[] }) {
     load();
   }, []);
 
+  useRealtimeTable(["invites", "invite_redemptions"], load);
+
   async function createInvite(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
