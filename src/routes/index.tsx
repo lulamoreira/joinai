@@ -529,7 +529,6 @@ function Hub({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
-  const [companyOpen, setCompanyOpen] = useState(false);
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
@@ -719,9 +718,6 @@ function Hub({
                   👤 Meus dados
                 </DropdownMenuItem>
                 <ThemeMenuItem />
-                <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
-                  🏢 Minha empresa
-                </DropdownMenuItem>
                 {isAdmin && (
                   <>
                     <DropdownMenuSeparator />
@@ -873,8 +869,6 @@ function Hub({
           onSaved={load}
         />
       )}
-      <CompanyNameDialog open={companyOpen} onClose={() => setCompanyOpen(false)} />
-
       <MyProfileDialog
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
