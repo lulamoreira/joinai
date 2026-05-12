@@ -37,6 +37,55 @@ import {
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 
+/* -------------------------------------------------------------- */
+/* Mention helpers                                                 */
+/* -------------------------------------------------------------- */
+
+const MENTION_RE = /@\[([^\]]+)\]/g;
+
+function renderWithMentions(
+  text: string,
+  myEmail: string,
+  myName: string,
+): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  let i = 0;
+  text.replace(MENTION_RE, (match, name: string, offset: number) => {
+    if (offset > last) out.push(text.slice(last, offset));
+    const isMe =
+      name.toLowerCase() === (myName ?? "").toLowerCase() ||
+      name.toLowerCase() === (myEmail ?? "").toLowerCase();
+    out.push(
+      <span
+        key={`m-${i++}-${offset}`}
+        className={`inline-block px-1 rounded font-medium ${
+          isMe
+            ? "bg-primary text-primary-foreground"
+            : "bg-primary/15 text-primary"
+        }`}
+      >
+        @{name}
+      </span>,
+    );
+    last = offset + match.length;
+    return match;
+  });
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function isMentioned(content: string | null, myName: string, myEmail: string): boolean {
+  if (!content) return false;
+  const m = content.match(MENTION_RE);
+  if (!m) return false;
+  const targets = new Set([myName.toLowerCase(), myEmail.toLowerCase()].filter(Boolean));
+  return m.some((s) => {
+    const inner = s.slice(2, -1).toLowerCase();
+    return targets.has(inner);
+  });
+}
+
 export function ChatPanel({
   open,
   onClose,
