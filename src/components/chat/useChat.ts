@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import type { ChatMessage, ChatScope } from "./types";
-import { createChatGroupServer } from "./chat-groups.functions";
 
 /**
  * Loads chat messages for a given scope (general channel or 1:1 DM)
@@ -336,14 +335,43 @@ export async function createChatGroup(
   description: string,
   memberEmails: string[],
 ): Promise<string> {
-  const result = await createChatGroupServer({
-    data: {
-      name,
-      description,
-      memberEmails,
-    },
-  });
-  return result.id;
+  const ownerEmail = myEmail.trim().toLowerCase();
+  const normalizedMembers = Array.from(
+    new Set(
+      memberEmails
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email && email !== ownerEmail),
+    ),
+  );
+
+  const { data: group, error: groupError } = await supabase
+    .from("chat_groups" as any)
+    .insert({
+      name: name.trim(),
+      description: description.trim(),
+      created_by: ownerEmail,
+    })
+    .select("id")
+    .single();
+
+  if (groupError) throw groupError;
+
+  if (normalizedMembers.length > 0) {
+    const { error: membersError } = await supabase
+      .from("chat_group_members" as any)
+      .upsert(
+        normalizedMembers.map((email) => ({
+          group_id: group.id,
+          user_email: email,
+          role: "member",
+        })),
+        { onConflict: "group_id,user_email", ignoreDuplicates: true },
+      );
+
+    if (membersError) throw membersError;
+  }
+
+  return group.id;
 }
 
 export async function addGroupMember(groupId: string, email: string) {
