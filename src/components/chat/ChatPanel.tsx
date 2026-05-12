@@ -455,9 +455,23 @@ function ChannelView({
     scroll();
     const r1 = requestAnimationFrame(scroll);
     const r2 = requestAnimationFrame(() => requestAnimationFrame(scroll));
+    // Extra delayed passes to handle Sheet open animation + image/GIF loads
+    const t1 = setTimeout(scroll, 100);
+    const t2 = setTimeout(scroll, 350);
+    const t3 = setTimeout(scroll, 700);
+    // Re-scroll when any media inside finishes loading
+    const imgs = Array.from(el.querySelectorAll("img")) as HTMLImageElement[];
+    const onImg = () => scroll();
+    imgs.forEach((img) => {
+      if (!img.complete) img.addEventListener("load", onImg, { once: true });
+    });
     return () => {
       cancelAnimationFrame(r1);
       cancelAnimationFrame(r2);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      imgs.forEach((img) => img.removeEventListener("load", onImg));
     };
   }, [items.length, loading, scope.kind, scope.kind === "dm" ? scope.other : ""]);
 
