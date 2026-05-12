@@ -9,7 +9,7 @@ import { toast } from "sonner";
 export function ChatButton() {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
-  const { items } = useAllChatMessages();
+  const { items, loading } = useAllChatMessages();
   const [open, setOpen] = useState(false);
   // Tick so unread re-evaluates when localStorage updates after opening
   const [tick, setTick] = useState(0);
@@ -100,10 +100,58 @@ export function ChatButton() {
 
   // Detect newly arrived messages addressed to me and fire OS notification
   useEffect(() => {
-    if (!myEmail) return;
+    if (!myEmail || loading) return;
     if (seenIdsRef.current === null) {
-      // First load: seed without notifying
-      seenIdsRef.current = new Set(items.map((m) => m.id));
+      // First settled load: seed only messages that are still effectively unread,
+      // so older already-read items never replay as "new" after a reload.
+      const seeded = new Set<string>();
+      for (const m of items) {
+        const ts = new Date(m.created_at).getTime();
+        if (m.channel === "geral") {
+          let lastRead = 0;
+          try {
+            lastRead = parseInt(
+              localStorage.getItem(readKey({ kind: "geral" }, myEmail)) ?? "0",
+              10,
+            );
+          } catch {
+            lastRead = 0;
+          }
+          if (m.criado_por === myEmail || ts <= lastRead) seeded.add(m.id);
+          continue;
+        }
+
+        if (m.group_id) {
+          let lastRead = 0;
+          try {
+            lastRead = parseInt(
+              localStorage.getItem(
+                readKey({ kind: "group", groupId: m.group_id }, myEmail),
+              ) ?? "0",
+              10,
+            );
+          } catch {
+            lastRead = 0;
+          }
+          if (m.criado_por === myEmail || ts <= lastRead) seeded.add(m.id);
+          continue;
+        }
+
+        const incomingDm = (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase();
+        let lastRead = 0;
+        try {
+          lastRead = parseInt(
+            localStorage.getItem(
+              readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail),
+            ) ?? "0",
+            10,
+          );
+        } catch {
+          lastRead = 0;
+        }
+        if (!incomingDm || ts <= lastRead) seeded.add(m.id);
+      }
+      seenIdsRef.current = seeded;
       return;
     }
     const seen = seenIdsRef.current;
@@ -167,7 +215,7 @@ export function ChatButton() {
         });
       }
     }
-  }, [items, myEmail, notif.os, notif.toast, open]);
+  }, [items, myEmail, notif.os, notif.toast, open, loading]);
 
   // Blink tab title with unread count
   useEffect(() => {
