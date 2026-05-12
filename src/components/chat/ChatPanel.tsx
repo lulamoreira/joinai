@@ -42,10 +42,7 @@ import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 import { Switch } from "@/components/ui/switch";
 import { Settings, X } from "lucide-react";
-import {
-  useChatGroups,
-  type ChatGroup,
-} from "./useChat";
+import { useChatGroups, type ChatGroup } from "./useChat";
 import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
 
 /* -------------------------------------------------------------- */
@@ -54,11 +51,7 @@ import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
 
 const MENTION_RE = /@\[([^\]]+)\]/g;
 
-function renderWithMentions(
-  text: string,
-  myEmail: string,
-  myName: string,
-): React.ReactNode[] {
+function renderWithMentions(text: string, myEmail: string, myName: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   let last = 0;
   let i = 0;
@@ -71,9 +64,7 @@ function renderWithMentions(
       <span
         key={`m-${i++}-${offset}`}
         className={`inline-block px-1 rounded font-medium ${
-          isMe
-            ? "bg-primary text-primary-foreground"
-            : "bg-primary/15 text-primary"
+          isMe ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary"
         }`}
       >
         @{name}
@@ -97,13 +88,7 @@ function isMentioned(content: string | null, myName: string, myEmail: string): b
   });
 }
 
-export function ChatPanel({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
   const { groups, loading: groupsLoading, reload: reloadGroups } = useChatGroups();
@@ -140,19 +125,18 @@ export function ChatPanel({
       }
     }
     window.addEventListener("hub:chat-open", onOpen as EventListener);
-    return () =>
-      window.removeEventListener("hub:chat-open", onOpen as EventListener);
+    return () => window.removeEventListener("hub:chat-open", onOpen as EventListener);
   }, []);
 
   const scope: ChatScope | null = !open
     ? null
     : tab === "geral"
-    ? { kind: "geral" }
-    : tab === "dms" && activeDm
-    ? { kind: "dm", other: activeDm }
-    : tab === "groups" && activeGroup
-    ? { kind: "group", groupId: activeGroup }
-    : null;
+      ? { kind: "geral" }
+      : tab === "dms" && activeDm
+        ? { kind: "dm", other: activeDm }
+        : tab === "groups" && activeGroup
+          ? { kind: "group", groupId: activeGroup }
+          : null;
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -195,9 +179,7 @@ export function ChatPanel({
             <TabsTrigger value="dms">💬 DMs</TabsTrigger>
           </TabsList>
           <TabsContent value="geral" className="flex-1 min-h-0 mt-2 mx-0">
-            {scope && scope.kind === "geral" && (
-              <ChannelView scope={scope} myEmail={myEmail} />
-            )}
+            {scope && scope.kind === "geral" && <ChannelView scope={scope} myEmail={myEmail} />}
           </TabsContent>
           <TabsContent value="groups" className="flex-1 min-h-0 mt-2 mx-0">
             {activeGroup ? (
@@ -295,14 +277,18 @@ function NotifSettingsButton() {
         <div className="flex items-center justify-between gap-3">
           <div className="text-sm">
             <div>Piscar título da aba</div>
-            <div className="text-xs text-muted-foreground">Alterna o título quando há mensagens</div>
+            <div className="text-xs text-muted-foreground">
+              Alterna o título quando há mensagens
+            </div>
           </div>
           <Switch checked={s.blink} onCheckedChange={(v) => update({ blink: v })} />
         </div>
         <div className="flex items-center justify-between gap-3">
           <div className="text-sm">
             <div>Toast in-app</div>
-            <div className="text-xs text-muted-foreground">Aviso dentro do app com botão "Abrir"</div>
+            <div className="text-xs text-muted-foreground">
+              Aviso dentro do app com botão "Abrir"
+            </div>
           </div>
           <Switch checked={s.toast} onCheckedChange={(v) => update({ toast: v })} />
         </div>
@@ -315,30 +301,20 @@ function NotifSettingsButton() {
 /* DM list                                                         */
 /* -------------------------------------------------------------- */
 
-function DmList({
-  myEmail,
-  onOpen,
-}: {
-  myEmail: string;
-  onOpen: (email: string) => void;
-}) {
+function DmList({ myEmail, onOpen }: { myEmail: string; onOpen: (email: string) => void }) {
   const { items: all } = useAllChatMessages();
   const { members } = useTeamPresence();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const conversations = useMemo(() => {
-    const map = new Map<
-      string,
-      { other: string; last: ChatMessage; unread: number }
-    >();
+    const map = new Map<string, { other: string; last: ChatMessage; unread: number }>();
     for (const m of all) {
       if (m.channel) continue;
       if (m.dm_from !== myEmail && m.dm_to !== myEmail) continue;
       const other = m.dm_from === myEmail ? m.dm_to! : m.dm_from!;
       const key = other.toLowerCase();
       const lastRead = readTs(myEmail, { kind: "dm", other });
-      const isUnread =
-        m.dm_to === myEmail && new Date(m.created_at).getTime() > lastRead;
+      const isUnread = m.dm_to === myEmail && new Date(m.created_at).getTime() > lastRead;
       const cur = map.get(key);
       if (!cur) {
         map.set(key, { other, last: m, unread: isUnread ? 1 : 0 });
@@ -360,12 +336,7 @@ function DmList({
   return (
     <div className="flex flex-col h-full">
       <div className="px-4 pb-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full"
-          onClick={() => setPickerOpen(true)}
-        >
+        <Button variant="outline" size="sm" className="w-full" onClick={() => setPickerOpen(true)}>
           + Nova conversa
         </Button>
       </div>
@@ -444,11 +415,7 @@ function ContactPicker({
           <AlertDialogTitle>Iniciar conversa</AlertDialogTitle>
           <AlertDialogDescription>Escolha um contato</AlertDialogDescription>
         </AlertDialogHeader>
-        <Input
-          placeholder="Buscar…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+        <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="max-h-72 overflow-y-auto -mx-2">
           {filtered.map((m) => (
             <button
@@ -459,19 +426,13 @@ function ContactPicker({
             >
               <Avatar email={m.email} />
               <div className="min-w-0">
-                <div className="text-sm font-medium truncate">
-                  {m.full_name || m.email}
-                </div>
-                <div className="text-xs text-muted-foreground truncate">
-                  {m.email}
-                </div>
+                <div className="text-sm font-medium truncate">{m.full_name || m.email}</div>
+                <div className="text-xs text-muted-foreground truncate">{m.email}</div>
               </div>
             </button>
           ))}
           {filtered.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              Nenhum contato
-            </p>
+            <p className="text-sm text-muted-foreground text-center py-4">Nenhum contato</p>
           )}
         </div>
         <AlertDialogFooter>
@@ -498,8 +459,7 @@ function ChannelView({
   const { items, loading } = useChatMessages(scope);
   const { members } = useTeamPresence();
   const myName =
-    members.find((m) => m.email.toLowerCase() === myEmail.toLowerCase())
-      ?.full_name ?? myEmail;
+    members.find((m) => m.email.toLowerCase() === myEmail.toLowerCase())?.full_name ?? myEmail;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [showJumpBottom, setShowJumpBottom] = useState(false);
@@ -531,9 +491,7 @@ function ChannelView({
     const r1 = requestAnimationFrame(scroll);
     const r2 = requestAnimationFrame(() => requestAnimationFrame(scroll));
     // Multiple delayed passes — covers Sheet slide-in animation + late layout
-    const timers = [0, 50, 120, 250, 400, 700, 1000, 1500].map((ms) =>
-      setTimeout(scroll, ms),
-    );
+    const timers = [0, 50, 120, 250, 400, 700, 1000, 1500].map((ms) => setTimeout(scroll, ms));
 
     // Bind load/error listeners to all current and future media
     const bound = new WeakSet<Element>();
@@ -623,11 +581,7 @@ function ChannelView({
   }
 
   const headerTitle =
-    scope.kind === "geral"
-      ? "# Geral"
-      : scope.kind === "dm"
-      ? nameFor(scope.other)
-      : "";
+    scope.kind === "geral" ? "# Geral" : scope.kind === "dm" ? nameFor(scope.other) : "";
 
   return (
     <div className="flex flex-col h-full">
@@ -641,9 +595,7 @@ function ChannelView({
         </div>
       )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-2 space-y-3">
-        {loading && (
-          <p className="text-xs text-muted-foreground text-center">Carregando…</p>
-        )}
+        {loading && <p className="text-xs text-muted-foreground text-center">Carregando…</p>}
         {!loading && items.length === 0 && (
           <p className="text-xs text-muted-foreground text-center py-8">
             Nenhuma mensagem ainda. Diga olá! 👋
@@ -687,16 +639,11 @@ function ChannelView({
         members={members}
       />
 
-      <AlertDialog
-        open={!!pendingDelete}
-        onOpenChange={(v) => !v && setPendingDelete(null)}
-      >
+      <AlertDialog open={!!pendingDelete} onOpenChange={(v) => !v && setPendingDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir mensagem?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta ação não pode ser desfeita.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -775,9 +722,7 @@ function MessageRow({
       <Avatar email={m.criado_por} />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
-          <span className="text-sm font-medium truncate">
-            {nameFor(m.criado_por)}
-          </span>
+          <span className="text-sm font-medium truncate">{nameFor(m.criado_por)}</span>
           <span className="text-[10px] text-muted-foreground">
             {formatRelative(m.created_at)}
             {m.edited && " · (editado)"}
@@ -875,20 +820,12 @@ function MessageRow({
             <EmojiPicker
               onPick={(e) => {
                 setReactOpen(false);
-                toggleReaction(m, e, myEmail).catch((err) =>
-                  toast.error(err?.message ?? "Erro"),
-                );
+                toggleReaction(m, e, myEmail).catch((err) => toast.error(err?.message ?? "Erro"));
               }}
             />
           </PopoverContent>
         </Popover>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          title="Responder"
-          onClick={onReply}
-        >
+        <Button variant="ghost" size="icon" className="h-7 w-7" title="Responder" onClick={onReply}>
           ↩️
         </Button>
         {isOwn && !m.gif_url && (
@@ -950,10 +887,9 @@ function Composer({
     const q = mention.query.toLowerCase();
     return members
       .filter((m) => m.email !== myEmail)
-      .filter((m) =>
-        !q ||
-        (m.full_name ?? "").toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q),
+      .filter(
+        (m) =>
+          !q || (m.full_name ?? "").toLowerCase().includes(q) || m.email.toLowerCase().includes(q),
       )
       .slice(0, 6);
   }, [members, mention, myEmail]);
@@ -999,9 +935,7 @@ function Composer({
         gif_url: payload?.gif_url ?? null,
         gif_preview: payload?.gif_preview ?? null,
         reply_to: replyTo?.id ?? null,
-        reply_preview: replyTo
-          ? `${nameFor(replyTo.criado_por)}: ${previewOf(replyTo)}`
-          : null,
+        reply_preview: replyTo ? `${nameFor(replyTo.criado_por)}: ${previewOf(replyTo)}` : null,
       });
       setText("");
       onCancelReply();
@@ -1017,70 +951,64 @@ function Composer({
       {replyTo && (
         <div className="flex items-center gap-2 text-xs bg-muted/50 rounded-md px-2 py-1">
           <span className="flex-1 truncate">
-            Respondendo a <strong>{nameFor(replyTo.criado_por)}</strong>:{" "}
-            {previewOf(replyTo)}
+            Respondendo a <strong>{nameFor(replyTo.criado_por)}</strong>: {previewOf(replyTo)}
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-2"
-            onClick={onCancelReply}
-          >
+          <Button variant="ghost" size="sm" className="h-6 px-2" onClick={onCancelReply}>
             ✕
           </Button>
         </div>
       )}
       <div className="flex items-end gap-1">
         <div className="flex-1 relative">
-        <Textarea
-          ref={taRef}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            detectMention(e.target.value, e.target.selectionStart ?? e.target.value.length);
-          }}
-          onKeyUp={(e) => {
-            const el = e.currentTarget;
-            detectMention(el.value, el.selectionStart ?? el.value.length);
-          }}
-          onClick={(e) => {
-            const el = e.currentTarget as HTMLTextAreaElement;
-            detectMention(el.value, el.selectionStart ?? el.value.length);
-          }}
-          rows={1}
-          placeholder="Mensagem…"
-          className="min-h-[40px] max-h-32 resize-none w-full"
-          onKeyDown={(e) => {
-            if (mention && mentionCandidates.length > 0) {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setMentionIdx((i) => (i + 1) % mentionCandidates.length);
-                return;
+          <Textarea
+            ref={taRef}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              detectMention(e.target.value, e.target.selectionStart ?? e.target.value.length);
+            }}
+            onKeyUp={(e) => {
+              const el = e.currentTarget;
+              detectMention(el.value, el.selectionStart ?? el.value.length);
+            }}
+            onClick={(e) => {
+              const el = e.currentTarget as HTMLTextAreaElement;
+              detectMention(el.value, el.selectionStart ?? el.value.length);
+            }}
+            rows={1}
+            placeholder="Mensagem…"
+            className="min-h-[40px] max-h-32 resize-none w-full"
+            onKeyDown={(e) => {
+              if (mention && mentionCandidates.length > 0) {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setMentionIdx((i) => (i + 1) % mentionCandidates.length);
+                  return;
+                }
+                if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setMentionIdx(
+                    (i) => (i - 1 + mentionCandidates.length) % mentionCandidates.length,
+                  );
+                  return;
+                }
+                if (e.key === "Enter" || e.key === "Tab") {
+                  e.preventDefault();
+                  applyMention(mentionCandidates[mentionIdx]);
+                  return;
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setMention(null);
+                  return;
+                }
               }
-              if (e.key === "ArrowUp") {
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                setMentionIdx(
-                  (i) => (i - 1 + mentionCandidates.length) % mentionCandidates.length,
-                );
-                return;
+                send();
               }
-              if (e.key === "Enter" || e.key === "Tab") {
-                e.preventDefault();
-                applyMention(mentionCandidates[mentionIdx]);
-                return;
-              }
-              if (e.key === "Escape") {
-                e.preventDefault();
-                setMention(null);
-                return;
-              }
-            }
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send();
-            }
-          }}
-        />
+            }}
+          />
           {mention && mentionCandidates.length > 0 && (
             <div className="absolute bottom-full mb-1 left-0 right-0 bg-popover border border-border rounded-md shadow-md max-h-56 overflow-y-auto z-50">
               {mentionCandidates.map((m, i) => (
@@ -1209,20 +1137,13 @@ function GroupList({
   return (
     <div className="flex flex-col h-full">
       <div className="px-3 sm:px-4 pb-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full"
-          onClick={() => setCreateOpen(true)}
-        >
+        <Button variant="outline" size="sm" className="w-full" onClick={() => setCreateOpen(true)}>
           + Novo grupo
         </Button>
       </div>
       <div className="flex-1 overflow-y-auto px-2">
         {loading && (
-          <p className="px-4 py-6 text-sm text-muted-foreground text-center">
-            Carregando…
-          </p>
+          <p className="px-4 py-6 text-sm text-muted-foreground text-center">Carregando…</p>
         )}
         {!loading && groups.length === 0 && (
           <p className="px-4 py-6 text-sm text-muted-foreground text-center">
@@ -1354,10 +1275,7 @@ function GroupChannel({
           Gerenciar
         </Button>
       </div>
-      <ChannelView
-        scope={{ kind: "group", groupId }}
-        myEmail={myEmail}
-      />
+      <ChannelView scope={{ kind: "group", groupId }} myEmail={myEmail} />
       <ManageGroupDialog
         open={manageOpen}
         onClose={() => setManageOpen(false)}

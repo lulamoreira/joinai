@@ -3,7 +3,13 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useAllChatMessages } from "./useChat";
 import { ChatPanel } from "./ChatPanel";
-import { readKey, previewOf, loadNotifSettings, type ChatNotifSettings, type ChatScope } from "./types";
+import {
+  readKey,
+  previewOf,
+  loadNotifSettings,
+  type ChatNotifSettings,
+  type ChatScope,
+} from "./types";
 import { toast } from "sonner";
 
 export function ChatButton() {
@@ -50,8 +56,8 @@ export function ChatButton() {
 
         const other =
           (m.dm_from ?? "").toLowerCase() === myEmail.toLowerCase()
-            ? m.dm_to ?? ""
-            : m.dm_from ?? "";
+            ? (m.dm_to ?? "")
+            : (m.dm_from ?? "");
         if (!other) continue;
         dmMax.set(other.toLowerCase(), Math.max(dmMax.get(other.toLowerCase()) ?? 0, ts));
       }
@@ -79,10 +85,7 @@ export function ChatButton() {
     if (!myEmail) return 0;
     let geralLast = 0;
     try {
-      geralLast = parseInt(
-        localStorage.getItem(readKey({ kind: "geral" }, myEmail)) ?? "0",
-        10,
-      );
+      geralLast = parseInt(localStorage.getItem(readKey({ kind: "geral" }, myEmail)) ?? "0", 10);
     } catch {
       /* noop */
     }
@@ -99,9 +102,7 @@ export function ChatButton() {
         if (last === undefined) {
           try {
             last = parseInt(
-              localStorage.getItem(
-                readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail),
-              ) ?? "0",
+              localStorage.getItem(readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail)) ?? "0",
               10,
             );
           } catch {
@@ -116,9 +117,7 @@ export function ChatButton() {
         if (last === undefined) {
           try {
             last = parseInt(
-              localStorage.getItem(
-                readKey({ kind: "group", groupId: k }, myEmail),
-              ) ?? "0",
+              localStorage.getItem(readKey({ kind: "group", groupId: k }, myEmail)) ?? "0",
               10,
             );
           } catch {
@@ -135,14 +134,20 @@ export function ChatButton() {
 
   // ---- OS notifications + tab title badge (blinking) ----
   const seenIdsRef = useRef<Set<string> | null>(null);
-  const baseTitleRef = useRef<string>(typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "");
+  const baseTitleRef = useRef<string>(
+    typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "",
+  );
   const blinkRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Ask permission once
   useEffect(() => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission === "default") {
-      try { Notification.requestPermission(); } catch { /* noop */ }
+      try {
+        Notification.requestPermission();
+      } catch {
+        /* noop */
+      }
     }
   }, []);
 
@@ -173,9 +178,7 @@ export function ChatButton() {
           let lastRead = 0;
           try {
             lastRead = parseInt(
-              localStorage.getItem(
-                readKey({ kind: "group", groupId: m.group_id }, myEmail),
-              ) ?? "0",
+              localStorage.getItem(readKey({ kind: "group", groupId: m.group_id }, myEmail)) ?? "0",
               10,
             );
           } catch {
@@ -189,9 +192,7 @@ export function ChatButton() {
         let lastRead = 0;
         try {
           lastRead = parseInt(
-            localStorage.getItem(
-              readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail),
-            ) ?? "0",
+            localStorage.getItem(readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail)) ?? "0",
             10,
           );
         } catch {
@@ -208,22 +209,22 @@ export function ChatButton() {
       seen.add(m.id);
       if (m.criado_por === myEmail) continue;
       const forMe =
-        m.channel === "geral"
-        || (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase()
-        || !!m.group_id;
+        m.channel === "geral" ||
+        (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase() ||
+        !!m.group_id;
       if (!forMe) continue;
       const scope: ChatScope =
         m.channel === "geral"
           ? { kind: "geral" }
           : m.group_id
-          ? { kind: "group", groupId: m.group_id }
-          : { kind: "dm", other: m.dm_from ?? "" };
+            ? { kind: "group", groupId: m.group_id }
+            : { kind: "dm", other: m.dm_from ?? "" };
       const title =
         m.channel === "geral"
           ? `#geral · ${m.criado_por}`
           : m.group_id
-          ? `Grupo · ${m.criado_por}`
-          : `${m.criado_por}`;
+            ? `Grupo · ${m.criado_por}`
+            : `${m.criado_por}`;
       const body = previewOf(m) || "Nova mensagem";
 
       // OS notification
@@ -245,7 +246,9 @@ export function ChatButton() {
             window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             n.close();
           };
-        } catch { /* noop */ }
+        } catch {
+          /* noop */
+        }
       }
 
       // In-app toast (skip if panel already open and tab visible)
@@ -255,9 +258,7 @@ export function ChatButton() {
           action: {
             label: "Abrir",
             onClick: () => {
-              window.dispatchEvent(
-                new CustomEvent("hub:chat-open", { detail: { scope } }),
-              );
+              window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             },
           },
         });
