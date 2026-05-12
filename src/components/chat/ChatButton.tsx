@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useAllChatMessages } from "./useChat";
 import { ChatPanel } from "./ChatPanel";
-import { readKey, previewOf } from "./types";
+import { readKey, previewOf, loadNotifSettings, type ChatNotifSettings, type ChatScope } from "./types";
+import { toast } from "sonner";
 
 export function ChatButton() {
   const { user } = useAuth();
@@ -12,6 +13,15 @@ export function ChatButton() {
   const [open, setOpen] = useState(false);
   // Tick so unread re-evaluates when localStorage updates after opening
   const [tick, setTick] = useState(0);
+  const [notif, setNotif] = useState<ChatNotifSettings>(() => loadNotifSettings());
+
+  useEffect(() => {
+    function onChange() {
+      setNotif(loadNotifSettings());
+    }
+    window.addEventListener("hub:chat-notif-settings", onChange);
+    return () => window.removeEventListener("hub:chat-notif-settings", onChange);
+  }, []);
 
   useEffect(() => {
     if (!open) setTick((t) => t + 1);
@@ -86,24 +96,51 @@ export function ChatButton() {
       const forMe =
         m.channel === "geral" || (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase();
       if (!forMe) continue;
+      const scope: ChatScope =
+        m.channel === "geral"
+          ? { kind: "geral" }
+          : { kind: "dm", other: m.dm_from ?? "" };
+      const title = m.channel === "geral" ? `#geral · ${m.criado_por}` : `${m.criado_por}`;
+      const body = previewOf(m) || "Nova mensagem";
+
       // OS notification
-      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+      if (
+        notif.os &&
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "granted" &&
+        document.visibilityState !== "visible"
+      ) {
         try {
-          const title = m.channel === "geral" ? `#geral · ${m.criado_por}` : `${m.criado_por}`;
           const n = new Notification(title, {
-            body: previewOf(m) || "Nova mensagem",
+            body,
             tag: `chat-${m.id}`,
             silent: false,
           });
           n.onclick = () => {
             window.focus();
-            window.dispatchEvent(new CustomEvent("hub:chat-open"));
+            window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             n.close();
           };
         } catch { /* noop */ }
       }
+
+      // In-app toast (skip if panel already open and tab visible)
+      if (notif.toast && !(open && document.visibilityState === "visible")) {
+        toast(title, {
+          description: body,
+          action: {
+            label: "Abrir",
+            onClick: () => {
+              window.dispatchEvent(
+                new CustomEvent("hub:chat-open", { detail: { scope } }),
+              );
+            },
+          },
+        });
+      }
     }
-  }, [items, myEmail]);
+  }, [items, myEmail, notif.os, notif.toast, open]);
 
   // Blink tab title with unread count
   useEffect(() => {
@@ -117,7 +154,7 @@ export function ChatButton() {
       clearInterval(blinkRef.current);
       blinkRef.current = null;
     }
-    if (unread > 0) {
+    if (unread > 0 && notif.blink) {
       const tagged = `(${unread > 99 ? "99+" : unread}) ${base}`;
       const alt = `💬 Nova mensagem · ${base}`;
       let toggle = false;
@@ -125,6 +162,8 @@ export function ChatButton() {
       blinkRef.current = setInterval(() => {
         document.title = (toggle = !toggle) ? alt : tagged;
       }, 1200);
+    } else if (unread > 0) {
+      document.title = `(${unread > 99 ? "99+" : unread}) ${base}`;
     } else {
       document.title = base;
     }
@@ -134,7 +173,7 @@ export function ChatButton() {
         blinkRef.current = null;
       }
     };
-  }, [unread]);
+  }, [unread, notif.blink]);
 
   // Stop blinking when tab regains focus and panel will be opened
   useEffect(() => {
