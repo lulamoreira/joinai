@@ -335,6 +335,7 @@ export async function createChatGroup(
   description: string,
   memberEmails: string[],
 ): Promise<string> {
+  const groupId = crypto.randomUUID();
   const ownerEmail = myEmail.trim().toLowerCase();
   const normalizedMembers = Array.from(
     new Set(
@@ -344,19 +345,16 @@ export async function createChatGroup(
     ),
   );
 
-  const { data: insertedGroup, error: groupError } = await supabase
+  const { error: groupError } = await supabase
     .from("chat_groups" as any)
     .insert({
+      id: groupId,
       name: name.trim(),
       description: description.trim(),
       created_by: ownerEmail,
-    })
-    .select("id")
-    .single();
+    });
 
   if (groupError) throw groupError;
-  const groupId = (insertedGroup as unknown as { id: string } | null)?.id;
-  if (!groupId) throw new Error("Não foi possível obter o grupo criado");
 
   if (normalizedMembers.length > 0) {
     const { error: membersError } = await supabase
