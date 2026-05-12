@@ -654,6 +654,48 @@ export type Database = {
           },
         ]
       }
+      tarefas: {
+        Row: {
+          concluida: boolean
+          concluida_em: string | null
+          created_at: string
+          criado_por: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          prioridade: string
+          responsavel_email: string | null
+          titulo: string
+          updated_at: string
+        }
+        Insert: {
+          concluida?: boolean
+          concluida_em?: string | null
+          created_at?: string
+          criado_por: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          prioridade?: string
+          responsavel_email?: string | null
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          concluida?: boolean
+          concluida_em?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          prioridade?: string
+          responsavel_email?: string | null
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_app_access: {
         Row: {
           app_id: string
