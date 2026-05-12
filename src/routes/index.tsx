@@ -1531,7 +1531,7 @@ function UsersSheet({
       setAccessByUser(map);
       const rmap: Record<string, AppRole> = {};
       (roles ?? []).forEach((row) => {
-        rmap[row.user_id as string] = row.role as AppRole;
+        rmap[row.user_id as string] = (row.role as unknown) as AppRole;
       });
       setRolesByUser(rmap);
     }
@@ -1547,7 +1547,7 @@ function UsersSheet({
   async function changeRole(userId: string, newRole: AppRole) {
     const { data, error } = await supabase.rpc("set_user_role", {
       target_user_id: userId,
-      new_role: newRole,
+      new_role: newRole as never,
     });
     if (error) {
       toast.error(error.message);
