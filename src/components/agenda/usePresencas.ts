@@ -18,6 +18,11 @@ export function usePresencas(compromissoIds: string[]) {
       setItems([]);
       return;
     }
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      setItems([]);
+      return;
+    }
     const { data } = await supabase
       .from("compromisso_presencas")
       .select("id, compromisso_id, user_email, confirmado, confirmed_at")

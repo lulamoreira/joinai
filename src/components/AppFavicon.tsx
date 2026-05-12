@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function getFaviconUrl(url: string): string | null {
   try {
@@ -18,18 +18,22 @@ export function AppFavicon({
   emoji: string;
   alt?: string;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [failed, setFailed] = useState(false);
   const faviconUrl = getFaviconUrl(url);
 
-  if (!failed && faviconUrl) {
-    return (
-      <img
-        src={faviconUrl}
-        alt={alt ?? ""}
-        className="w-10 h-10 rounded-md object-contain"
-        onError={() => setFailed(true)}
-      />
-    );
+  useEffect(() => setMounted(true), []);
+
+  if (!mounted || failed || !faviconUrl) {
+    return <span className="text-3xl">{emoji}</span>;
   }
-  return <span className="text-3xl">{emoji}</span>;
+
+  return (
+    <img
+      src={faviconUrl}
+      alt={alt ?? ""}
+      className="w-10 h-10 rounded-md object-contain"
+      onError={() => setFailed(true)}
+    />
+  );
 }

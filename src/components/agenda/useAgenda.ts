@@ -11,6 +11,11 @@ export function useAgenda() {
   const [currentEmail, setCurrentEmail] = useState<string>("");
 
   const load = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      setItems([]);
+      return;
+    }
     const { data, error } = await supabase
       .from("compromissos")
       .select("*")

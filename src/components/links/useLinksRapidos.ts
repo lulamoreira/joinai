@@ -15,6 +15,12 @@ export function useLinksRapidos() {
   const [loading, setLoading] = useState(true);
 
   async function load() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from("links_rapidos")
       .select("id, nome, url, icone_emoji, categoria, sort_order")
