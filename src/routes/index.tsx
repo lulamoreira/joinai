@@ -2705,9 +2705,14 @@ type InviteRequest = {
   created_at: string;
 };
 
-function RequestsPanel() {
+function RequestsPanel({
+  onApproveAndInvite,
+}: {
+  onApproveAndInvite?: (req: InviteRequest) => void;
+}) {
   const [requests, setRequests] = useState<InviteRequest[]>([]);
   const [loading, setLoading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<InviteRequest | null>(null);
 
   async function load() {
     setLoading(true);
@@ -2758,11 +2763,26 @@ function RequestsPanel() {
               </div>
               <div className="flex flex-col gap-1 flex-shrink-0">
                 {r.status === "pending" && (
-                  <Button size="sm" onClick={() => setStatus(r.id, "handled")}>
-                    Marcar tratada
-                  </Button>
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        await setStatus(r.id, "handled");
+                        onApproveAndInvite?.(r);
+                      }}
+                    >
+                      ✉️ Aprovar e convidar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setStatus(r.id, "handled")}
+                    >
+                      Marcar tratada
+                    </Button>
+                  </>
                 )}
-                <Button size="sm" variant="destructive" onClick={() => remove(r.id)}>
+                <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(r)}>
                   Excluir
                 </Button>
               </div>
@@ -2770,6 +2790,26 @@ function RequestsPanel() {
           </Card>
         ))
       )}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir solicitação de {deleteTarget?.email}?</AlertDialogTitle>
+            <AlertDialogDescription>Será removida permanentemente.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteTarget) remove(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
