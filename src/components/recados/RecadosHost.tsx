@@ -11,6 +11,8 @@ import { useRecados, type Recado } from "./useRecados";
 import { RecadoSendDialog } from "./RecadoSendDialog";
 import { useAuth } from "@/lib/auth";
 import { useTeamPresence } from "@/components/team/useTeamPresence";
+import { toast } from "sonner";
+import { useRecadoSettings, recadoCounts } from "./useRecadoSettings";
 
 function fmt(ts: string) {
   try {
@@ -28,6 +30,7 @@ function fmt(ts: string) {
 export function RecadosHost() {
   const { user } = useAuth();
   const { items, marcarLido } = useRecados();
+  const { settings } = useRecadoSettings();
   const seenRef = useRef<Set<string>>(new Set());
   const [queue, setQueue] = useState<Recado[]>([]);
   const [sendOpen, setSendOpen] = useState(false);
@@ -39,24 +42,38 @@ export function RecadosHost() {
   const [respostaDe, setRespostaDe] = useState<string | null>(null);
   const initializedRef = useRef(false);
 
-  // Auto-popup on new unread recados (after first load)
+  // Auto-popup + toast on new unread recados (after first load)
   useEffect(() => {
     if (!user) return;
     const unread = items.filter((r) => !r.lido_em);
     if (!initializedRef.current) {
       // First load: seed seen so we don't bombard old unread on mount
-      // BUT we still queue them so the user is informed
       unread.forEach((r) => seenRef.current.add(r.id));
-      setQueue(unread);
       initializedRef.current = true;
       return;
     }
     const novos = unread.filter((r) => !seenRef.current.has(r.id));
     if (novos.length > 0) {
       novos.forEach((r) => seenRef.current.add(r.id));
-      setQueue((q) => [...novos, ...q]);
+      if (settings.toastNovoRecado) {
+        novos.filter((r) => recadoCounts(r, settings)).forEach((r) => {
+          toast(`💬 Novo recado de ${r.de_nome ?? r.de_email}`, {
+            description:
+              r.conteudo.length > 90
+                ? r.conteudo.slice(0, 90) + "…"
+                : r.conteudo,
+            action: {
+              label: "Abrir",
+              onClick: () =>
+                window.dispatchEvent(
+                  new CustomEvent("hub:recado-open-inbox"),
+                ),
+            },
+          });
+        });
+      }
     }
-  }, [items, user]);
+  }, [items, user, settings]);
 
   // Listen to global event to open send dialog and read dialog
   useEffect(() => {
