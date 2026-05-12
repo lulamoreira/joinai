@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { ymd } from "./utils";
 
 export type Prioridade = "alta" | "media" | "baixa";
 
@@ -25,6 +26,31 @@ export type TarefaInput = {
   prioridade: Prioridade;
   responsavel_email?: string | null;
 };
+
+export function groupTarefasByDay(
+  items: Tarefa[],
+): { byDay: Map<string, Tarefa[]>; overdue: Tarefa[]; noPrazo: Tarefa[] } {
+  const byDay = new Map<string, Tarefa[]>();
+  const overdue: Tarefa[] = [];
+  const noPrazo: Tarefa[] = [];
+  const todayKey = ymd(new Date());
+  for (const t of items) {
+    if (t.concluida) continue;
+    if (!t.prazo) {
+      noPrazo.push(t);
+      continue;
+    }
+    const key = ymd(new Date(t.prazo));
+    if (key < todayKey) {
+      overdue.push(t);
+      continue;
+    }
+    const arr = byDay.get(key) ?? [];
+    arr.push(t);
+    byDay.set(key, arr);
+  }
+  return { byDay, overdue, noPrazo };
+}
 
 export function useTarefas() {
   const [items, setItems] = useState<Tarefa[]>([]);
