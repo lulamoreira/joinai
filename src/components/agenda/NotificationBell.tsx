@@ -91,8 +91,22 @@ export function NotificationBell({ items, currentEmail }: Props) {
     [recados],
   );
 
+  const unconfirmedUpcoming = useMemo(
+    () =>
+      upcoming.filter(
+        (c) =>
+          !presencas.some(
+            (p) =>
+              p.compromisso_id === c.id &&
+              p.user_email === currentEmail &&
+              p.confirmado,
+          ),
+      ),
+    [upcoming, presencas, currentEmail],
+  );
+
   const count =
-    upcoming.length +
+    unconfirmedUpcoming.length +
     birthdays.length +
     unreadComunicados.length +
     unreadRecados.length;
