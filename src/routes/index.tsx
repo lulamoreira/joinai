@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/lib/auth";
 import { useTheme, type Theme } from "@/lib/theme";
+import { useRealtimeTable } from "@/lib/useRealtimeTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1436,6 +1437,8 @@ function UsersSheet({
     if (open) load();
   }, [open]);
 
+  useRealtimeTable(["profiles", "user_app_access"], load, { enabled: open });
+
   async function setStatus(userId: string, status: Profile["status"]) {
     const { error } = await supabase.from("profiles").update({ status }).eq("user_id", userId);
     if (error) toast.error(error.message);
@@ -1839,6 +1842,8 @@ function InvitesPanel({ apps }: { apps: App[] }) {
   useEffect(() => {
     load();
   }, []);
+
+  useRealtimeTable(["invites", "invite_redemptions"], load);
 
   async function createInvite(e: React.FormEvent) {
     e.preventDefault();
@@ -2424,6 +2429,8 @@ function RequestsPanel() {
   useEffect(() => {
     load();
   }, []);
+
+  useRealtimeTable("invite_requests", load);
 
   async function setStatus(id: string, status: string) {
     const { error } = await supabase.from("invite_requests").update({ status }).eq("id", id);

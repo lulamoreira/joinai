@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { useRealtimeTable } from "@/lib/useRealtimeTable";
 
 export type PersonalLink = {
   id: string;
@@ -31,6 +32,8 @@ export function usePersonalLinks() {
   }, [user]);
 
   useEffect(() => { load(); }, [load]);
+
+  useRealtimeTable("personal_links", load, { enabled: !!user });
 
   return { items, loading, reload: load };
 }
