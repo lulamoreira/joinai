@@ -166,6 +166,17 @@ import { MoreVertical } from "lucide-react";
 import { BulkEditAppsDialog } from "@/components/admin/BulkEditAppsDialog";
 import { processIcon, validateIconFile } from "@/lib/iconUpload";
 
+const EMOJI_CHOICES: string[] = [
+  "📦","🚀","⭐","🔧","⚙️","🛠️","📊","📈","📉","📋",
+  "📝","📅","📆","🗓️","📌","📎","📁","📂","🗂️","🗒️",
+  "💼","💻","🖥️","⌨️","🖱️","📱","☎️","📞","📧","✉️",
+  "💬","💭","🔔","🔕","🔒","🔑","🛡️","✅","☑️","🎯",
+  "🏆","🎨","🖼️","📸","🎥","🎬","🎵","🎧","🌐","🌍",
+  "🔍","🔎","💡","🔥","⚡","💎","🪙","💰","💳","🧾",
+  "🛒","🛍️","🏠","🏢","🏭","🏪","🚗","✈️","📚","📖",
+  "🎓","🧠","❤️","⭐","🌟","✨","🎉","🎁","☀️","🌙",
+];
+
 export const Route = createFileRoute("/")({
   component: HubPage,
 });
