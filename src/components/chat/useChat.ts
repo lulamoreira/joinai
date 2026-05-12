@@ -124,19 +124,26 @@ export function useAllChatMessages() {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
   const [items, setItems] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    if (!myEmail) return;
+    if (!myEmail) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     const { data } = await supabase
       .from("chat_messages")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(500);
     setItems(((data ?? []) as any[]).map(normalize));
+    setLoading(false);
   }, [myEmail]);
 
   useEffect(() => {
     if (!myEmail) return;
+    setLoading(true);
     load();
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
@@ -164,7 +171,7 @@ export function useAllChatMessages() {
     };
   }, [load, myEmail]);
 
-  return { items, reload: load };
+  return { items, loading, reload: load };
 }
 
 export type SendInput = {
