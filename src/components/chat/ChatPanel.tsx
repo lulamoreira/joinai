@@ -37,6 +37,55 @@ import {
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 
+/* -------------------------------------------------------------- */
+/* Mention helpers                                                 */
+/* -------------------------------------------------------------- */
+
+const MENTION_RE = /@\[([^\]]+)\]/g;
+
+function renderWithMentions(
+  text: string,
+  myEmail: string,
+  myName: string,
+): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  let i = 0;
+  text.replace(MENTION_RE, (match, name: string, offset: number) => {
+    if (offset > last) out.push(text.slice(last, offset));
+    const isMe =
+      name.toLowerCase() === (myName ?? "").toLowerCase() ||
+      name.toLowerCase() === (myEmail ?? "").toLowerCase();
+    out.push(
+      <span
+        key={`m-${i++}-${offset}`}
+        className={`inline-block px-1 rounded font-medium ${
+          isMe
+            ? "bg-primary text-primary-foreground"
+            : "bg-primary/15 text-primary"
+        }`}
+      >
+        @{name}
+      </span>,
+    );
+    last = offset + match.length;
+    return match;
+  });
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function isMentioned(content: string | null, myName: string, myEmail: string): boolean {
+  if (!content) return false;
+  const m = content.match(MENTION_RE);
+  if (!m) return false;
+  const targets = new Set([myName.toLowerCase(), myEmail.toLowerCase()].filter(Boolean));
+  return m.some((s) => {
+    const inner = s.slice(2, -1).toLowerCase();
+    return targets.has(inner);
+  });
+}
+
 export function ChatPanel({
   open,
   onClose,
@@ -291,6 +340,9 @@ function ChannelView({
 }) {
   const { items, loading } = useChatMessages(scope);
   const { members } = useTeamPresence();
+  const myName =
+    members.find((m) => m.email.toLowerCase() === myEmail.toLowerCase())
+      ?.full_name ?? myEmail;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -347,6 +399,7 @@ function ChannelView({
             key={m.id}
             m={m}
             myEmail={myEmail}
+            myName={myName}
             nameFor={nameFor}
             isEditing={editingId === m.id}
             onStartEdit={() => setEditingId(m.id)}
@@ -362,6 +415,7 @@ function ChannelView({
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         nameFor={nameFor}
+        members={members}
       />
 
       <AlertDialog
@@ -404,6 +458,7 @@ function ChannelView({
 function MessageRow({
   m,
   myEmail,
+  myName,
   nameFor,
   isEditing,
   onStartEdit,
@@ -413,6 +468,7 @@ function MessageRow({
 }: {
   m: ChatMessage;
   myEmail: string;
+  myName: string;
   nameFor: (e: string) => string;
   isEditing: boolean;
   onStartEdit: () => void;
@@ -423,6 +479,7 @@ function MessageRow({
   const isOwn = m.criado_por === myEmail;
   const [editValue, setEditValue] = useState(m.content ?? "");
   const [reactOpen, setReactOpen] = useState(false);
+  const mentionsMe = isMentioned(m.content, myName, myEmail);
 
   useEffect(() => {
     if (isEditing) setEditValue(m.content ?? "");
@@ -440,7 +497,12 @@ function MessageRow({
   }
 
   return (
-    <div id={`msg-${m.id}`} className="group flex items-start gap-2">
+    <div
+      id={`msg-${m.id}`}
+      className={`group flex items-start gap-2 rounded-md ${
+        mentionsMe ? "bg-primary/5 border-l-2 border-primary pl-1" : ""
+      }`}
+    >
       <Avatar email={m.criado_por} />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
@@ -498,7 +560,7 @@ function MessageRow({
           />
         ) : (
           <div className="text-sm whitespace-pre-wrap break-words mt-0.5">
-            {m.content}
+            {m.content ? renderWithMentions(m.content, myEmail, myName) : null}
           </div>
         )}
 
@@ -597,17 +659,65 @@ function Composer({
   replyTo,
   onCancelReply,
   nameFor,
+  members,
 }: {
   scope: ChatScope;
   myEmail: string;
   replyTo: ChatMessage | null;
   onCancelReply: () => void;
   nameFor: (e: string) => string;
+  members: TeamMember[];
 }) {
   const [text, setText] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const [mention, setMention] = useState<{ query: string; start: number } | null>(null);
+  const [mentionIdx, setMentionIdx] = useState(0);
+
+  const mentionCandidates = useMemo(() => {
+    if (!mention) return [];
+    const q = mention.query.toLowerCase();
+    return members
+      .filter((m) => m.email !== myEmail)
+      .filter((m) =>
+        !q ||
+        (m.full_name ?? "").toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q),
+      )
+      .slice(0, 6);
+  }, [members, mention, myEmail]);
+
+  function detectMention(value: string, caret: number) {
+    const upto = value.slice(0, caret);
+    const m = upto.match(/(?:^|\s)@([^\s@]{0,30})$/);
+    if (m) {
+      setMention({ query: m[1], start: caret - m[1].length - 1 });
+      setMentionIdx(0);
+    } else {
+      setMention(null);
+    }
+  }
+
+  function applyMention(member: TeamMember) {
+    if (!mention) return;
+    const name = member.full_name || member.email;
+    const before = text.slice(0, mention.start);
+    const after = text.slice(mention.start + 1 + mention.query.length);
+    const insert = `@[${name}] `;
+    const next = before + insert + after;
+    setText(next);
+    setMention(null);
+    requestAnimationFrame(() => {
+      const el = taRef.current;
+      if (el) {
+        const pos = before.length + insert.length;
+        el.focus();
+        el.setSelectionRange(pos, pos);
+      }
+    });
+  }
 
   async function send(payload?: { gif_url: string; gif_preview: string }) {
     const content = payload ? null : text.trim();
@@ -652,19 +762,80 @@ function Composer({
         </div>
       )}
       <div className="flex items-end gap-1">
+        <div className="flex-1 relative">
         <Textarea
+          ref={taRef}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            detectMention(e.target.value, e.target.selectionStart ?? e.target.value.length);
+          }}
+          onKeyUp={(e) => {
+            const el = e.currentTarget;
+            detectMention(el.value, el.selectionStart ?? el.value.length);
+          }}
+          onClick={(e) => {
+            const el = e.currentTarget as HTMLTextAreaElement;
+            detectMention(el.value, el.selectionStart ?? el.value.length);
+          }}
           rows={1}
           placeholder="Mensagem…"
-          className="min-h-[40px] max-h-32 resize-none"
+          className="min-h-[40px] max-h-32 resize-none w-full"
           onKeyDown={(e) => {
+            if (mention && mentionCandidates.length > 0) {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setMentionIdx((i) => (i + 1) % mentionCandidates.length);
+                return;
+              }
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setMentionIdx(
+                  (i) => (i - 1 + mentionCandidates.length) % mentionCandidates.length,
+                );
+                return;
+              }
+              if (e.key === "Enter" || e.key === "Tab") {
+                e.preventDefault();
+                applyMention(mentionCandidates[mentionIdx]);
+                return;
+              }
+              if (e.key === "Escape") {
+                e.preventDefault();
+                setMention(null);
+                return;
+              }
+            }
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               send();
             }
           }}
         />
+          {mention && mentionCandidates.length > 0 && (
+            <div className="absolute bottom-full mb-1 left-0 right-0 bg-popover border border-border rounded-md shadow-md max-h-56 overflow-y-auto z-50">
+              {mentionCandidates.map((m, i) => (
+                <button
+                  key={m.user_id}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applyMention(m);
+                  }}
+                  className={`w-full text-left px-2 py-1.5 text-sm flex items-center gap-2 ${
+                    i === mentionIdx ? "bg-accent" : "hover:bg-accent"
+                  }`}
+                >
+                  <Avatar email={m.email} />
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{m.full_name || m.email}</div>
+                    <div className="truncate text-xs text-muted-foreground">{m.email}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" title="Emoji">
