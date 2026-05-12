@@ -41,7 +41,7 @@ import { PersonalLinkDialog } from "@/components/links/PersonalLinksSection";
 import { usePersonalLinks, type PersonalLink } from "@/components/links/usePersonalLinks";
 import { useCompanyName } from "@/lib/useCompanyName";
 import { WeatherWidget } from "@/components/weather/WeatherWidget";
-import { UserStatusBadge } from "@/components/team/UserStatusBadge";
+import { UserStatusBadge, StatusDot } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
