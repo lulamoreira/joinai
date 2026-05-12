@@ -3,13 +3,19 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useAllChatMessages } from "./useChat";
 import { ChatPanel } from "./ChatPanel";
-import { readKey, previewOf, loadNotifSettings, type ChatNotifSettings, type ChatScope } from "./types";
+import {
+  readKey,
+  previewOf,
+  loadNotifSettings,
+  type ChatNotifSettings,
+  type ChatScope,
+} from "./types";
 import { toast } from "sonner";
 
 export function ChatButton() {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
-  const { items } = useAllChatMessages();
+  const { items, loading } = useAllChatMessages();
   const [open, setOpen] = useState(false);
   // Tick so unread re-evaluates when localStorage updates after opening
   const [tick, setTick] = useState(0);
@@ -27,14 +33,59 @@ export function ChatButton() {
     if (!open) setTick((t) => t + 1);
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !myEmail || loading) return;
+    try {
+      let geralMax = 0;
+      const dmMax = new Map<string, number>();
+      const groupMax = new Map<string, number>();
+
+      for (const m of items) {
+        const ts = new Date(m.created_at).getTime();
+        if (!Number.isFinite(ts) || ts <= 0) continue;
+
+        if (m.channel === "geral") {
+          geralMax = Math.max(geralMax, ts);
+          continue;
+        }
+
+        if (m.group_id) {
+          groupMax.set(m.group_id, Math.max(groupMax.get(m.group_id) ?? 0, ts));
+          continue;
+        }
+
+        const other =
+          (m.dm_from ?? "").toLowerCase() === myEmail.toLowerCase()
+            ? (m.dm_to ?? "")
+            : (m.dm_from ?? "");
+        if (!other) continue;
+        dmMax.set(other.toLowerCase(), Math.max(dmMax.get(other.toLowerCase()) ?? 0, ts));
+      }
+
+      if (geralMax > 0) {
+        localStorage.setItem(readKey({ kind: "geral" }, myEmail), String(geralMax));
+      }
+      dmMax.forEach((ts, other) => {
+        localStorage.setItem(readKey({ kind: "dm", other }, myEmail), String(ts));
+      });
+      groupMax.forEach((ts, groupId) => {
+        localStorage.setItem(readKey({ kind: "group", groupId }, myEmail), String(ts));
+      });
+
+      if (seenIdsRef.current) {
+        items.forEach((m) => seenIdsRef.current?.add(m.id));
+      }
+      setTick((t) => t + 1);
+    } catch {
+      /* noop */
+    }
+  }, [open, myEmail, loading, items]);
+
   const unread = useMemo(() => {
     if (!myEmail) return 0;
     let geralLast = 0;
     try {
-      geralLast = parseInt(
-        localStorage.getItem(readKey({ kind: "geral" }, myEmail)) ?? "0",
-        10,
-      );
+      geralLast = parseInt(localStorage.getItem(readKey({ kind: "geral" }, myEmail)) ?? "0", 10);
     } catch {
       /* noop */
     }
@@ -51,9 +102,7 @@ export function ChatButton() {
         if (last === undefined) {
           try {
             last = parseInt(
-              localStorage.getItem(
-                readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail),
-              ) ?? "0",
+              localStorage.getItem(readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail)) ?? "0",
               10,
             );
           } catch {
@@ -68,9 +117,7 @@ export function ChatButton() {
         if (last === undefined) {
           try {
             last = parseInt(
-              localStorage.getItem(
-                readKey({ kind: "group", groupId: k }, myEmail),
-              ) ?? "0",
+              localStorage.getItem(readKey({ kind: "group", groupId: k }, myEmail)) ?? "0",
               10,
             );
           } catch {
@@ -87,23 +134,73 @@ export function ChatButton() {
 
   // ---- OS notifications + tab title badge (blinking) ----
   const seenIdsRef = useRef<Set<string> | null>(null);
-  const baseTitleRef = useRef<string>(typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "");
+  const baseTitleRef = useRef<string>(
+    typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "",
+  );
   const blinkRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Ask permission once
   useEffect(() => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission === "default") {
-      try { Notification.requestPermission(); } catch { /* noop */ }
+      try {
+        Notification.requestPermission();
+      } catch {
+        /* noop */
+      }
     }
   }, []);
 
   // Detect newly arrived messages addressed to me and fire OS notification
   useEffect(() => {
-    if (!myEmail) return;
+    if (!myEmail || loading) return;
     if (seenIdsRef.current === null) {
-      // First load: seed without notifying
-      seenIdsRef.current = new Set(items.map((m) => m.id));
+      // First settled load: seed only messages that are still effectively unread,
+      // so older already-read items never replay as "new" after a reload.
+      const seeded = new Set<string>();
+      for (const m of items) {
+        const ts = new Date(m.created_at).getTime();
+        if (m.channel === "geral") {
+          let lastRead = 0;
+          try {
+            lastRead = parseInt(
+              localStorage.getItem(readKey({ kind: "geral" }, myEmail)) ?? "0",
+              10,
+            );
+          } catch {
+            lastRead = 0;
+          }
+          if (m.criado_por === myEmail || ts <= lastRead) seeded.add(m.id);
+          continue;
+        }
+
+        if (m.group_id) {
+          let lastRead = 0;
+          try {
+            lastRead = parseInt(
+              localStorage.getItem(readKey({ kind: "group", groupId: m.group_id }, myEmail)) ?? "0",
+              10,
+            );
+          } catch {
+            lastRead = 0;
+          }
+          if (m.criado_por === myEmail || ts <= lastRead) seeded.add(m.id);
+          continue;
+        }
+
+        const incomingDm = (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase();
+        let lastRead = 0;
+        try {
+          lastRead = parseInt(
+            localStorage.getItem(readKey({ kind: "dm", other: m.dm_from ?? "" }, myEmail)) ?? "0",
+            10,
+          );
+        } catch {
+          lastRead = 0;
+        }
+        if (!incomingDm || ts <= lastRead) seeded.add(m.id);
+      }
+      seenIdsRef.current = seeded;
       return;
     }
     const seen = seenIdsRef.current;
@@ -112,22 +209,22 @@ export function ChatButton() {
       seen.add(m.id);
       if (m.criado_por === myEmail) continue;
       const forMe =
-        m.channel === "geral"
-        || (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase()
-        || !!m.group_id;
+        m.channel === "geral" ||
+        (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase() ||
+        !!m.group_id;
       if (!forMe) continue;
       const scope: ChatScope =
         m.channel === "geral"
           ? { kind: "geral" }
           : m.group_id
-          ? { kind: "group", groupId: m.group_id }
-          : { kind: "dm", other: m.dm_from ?? "" };
+            ? { kind: "group", groupId: m.group_id }
+            : { kind: "dm", other: m.dm_from ?? "" };
       const title =
         m.channel === "geral"
           ? `#geral · ${m.criado_por}`
           : m.group_id
-          ? `Grupo · ${m.criado_por}`
-          : `${m.criado_por}`;
+            ? `Grupo · ${m.criado_por}`
+            : `${m.criado_por}`;
       const body = previewOf(m) || "Nova mensagem";
 
       // OS notification
@@ -149,7 +246,9 @@ export function ChatButton() {
             window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             n.close();
           };
-        } catch { /* noop */ }
+        } catch {
+          /* noop */
+        }
       }
 
       // In-app toast (skip if panel already open and tab visible)
@@ -159,15 +258,13 @@ export function ChatButton() {
           action: {
             label: "Abrir",
             onClick: () => {
-              window.dispatchEvent(
-                new CustomEvent("hub:chat-open", { detail: { scope } }),
-              );
+              window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             },
           },
         });
       }
     }
-  }, [items, myEmail, notif.os, notif.toast, open]);
+  }, [items, myEmail, notif.os, notif.toast, open, loading]);
 
   // Blink tab title with unread count
   useEffect(() => {
