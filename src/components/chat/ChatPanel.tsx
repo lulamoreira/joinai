@@ -445,12 +445,21 @@ function ChannelView({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
 
-  // Auto-scroll to bottom on new messages
+  // Auto-scroll to bottom on mount, when loading finishes, and on new messages
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollTop = el.scrollHeight;
-  }, [items.length]);
+    const scroll = () => {
+      el.scrollTop = el.scrollHeight;
+    };
+    scroll();
+    const r1 = requestAnimationFrame(scroll);
+    const r2 = requestAnimationFrame(() => requestAnimationFrame(scroll));
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
+  }, [items.length, loading, scope.kind, scope.kind === "dm" ? scope.other : ""]);
 
   // Mark as read on mount + whenever items change (panel is open)
   useEffect(() => {
