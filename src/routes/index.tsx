@@ -46,6 +46,8 @@ import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { RecadosHost } from "@/components/recados/RecadosHost";
 import { useRecados } from "@/components/recados/useRecados";
+import { useRecadoSettings, recadoCounts } from "@/components/recados/useRecadoSettings";
+import { RecadoInboxDialog } from "@/components/recados/RecadoInboxDialog";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
