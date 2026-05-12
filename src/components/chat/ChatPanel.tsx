@@ -1,0 +1,729 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useAuth } from "@/lib/auth";
+import { useTeamPresence, type TeamMember } from "@/components/team/useTeamPresence";
+import { toast } from "sonner";
+import {
+  useChatMessages,
+  useAllChatMessages,
+  sendChatMessage,
+  deleteChatMessage,
+  editChatMessage,
+  toggleReaction,
+} from "./useChat";
+import {
+  type ChatMessage,
+  type ChatScope,
+  formatRelative,
+  avatarColor,
+  previewOf,
+  readKey,
+} from "./types";
+import { EmojiPicker } from "./EmojiPicker";
+import { GifPicker } from "./GifPicker";
+
+export function ChatPanel({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { user } = useAuth();
+  const myEmail = user?.email ?? "";
+  const [tab, setTab] = useState<"geral" | "dms">("geral");
+  const [activeDm, setActiveDm] = useState<string | null>(null);
+
+  // Reset DM selection when sheet closes
+  useEffect(() => {
+    if (!open) setActiveDm(null);
+  }, [open]);
+
+  const scope: ChatScope | null = !open
+    ? null
+    : tab === "geral"
+    ? { kind: "geral" }
+    : activeDm
+    ? { kind: "dm", other: activeDm }
+    : null;
+
+  return (
+    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-[460px] p-0 flex flex-col"
+      >
+        <SheetHeader className="p-4 pb-2 border-b border-border">
+          <SheetTitle>💬 Chat</SheetTitle>
+        </SheetHeader>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            setTab(v as "geral" | "dms");
+            setActiveDm(null);
+          }}
+          className="flex-1 flex flex-col min-h-0"
+        >
+          <TabsList className="mx-4 mt-2 grid grid-cols-2 w-auto">
+            <TabsTrigger value="geral"># Geral</TabsTrigger>
+            <TabsTrigger value="dms">💬 DMs</TabsTrigger>
+          </TabsList>
+          <TabsContent value="geral" className="flex-1 min-h-0 mt-2 mx-0">
+            {scope && scope.kind === "geral" && (
+              <ChannelView scope={scope} myEmail={myEmail} />
+            )}
+          </TabsContent>
+          <TabsContent value="dms" className="flex-1 min-h-0 mt-2 mx-0">
+            {activeDm ? (
+              <ChannelView
+                scope={{ kind: "dm", other: activeDm }}
+                myEmail={myEmail}
+                onBack={() => setActiveDm(null)}
+              />
+            ) : (
+              <DmList myEmail={myEmail} onOpen={(email) => setActiveDm(email)} />
+            )}
+          </TabsContent>
+        </Tabs>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/* -------------------------------------------------------------- */
+/* DM list                                                         */
+/* -------------------------------------------------------------- */
+
+function DmList({
+  myEmail,
+  onOpen,
+}: {
+  myEmail: string;
+  onOpen: (email: string) => void;
+}) {
+  const { items: all } = useAllChatMessages();
+  const { members } = useTeamPresence();
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const conversations = useMemo(() => {
+    const map = new Map<
+      string,
+      { other: string; last: ChatMessage; unread: number }
+    >();
+    for (const m of all) {
+      if (m.channel) continue;
+      if (m.dm_from !== myEmail && m.dm_to !== myEmail) continue;
+      const other = m.dm_from === myEmail ? m.dm_to! : m.dm_from!;
+      const key = other.toLowerCase();
+      const lastRead = readTs(myEmail, { kind: "dm", other });
+      const isUnread =
+        m.dm_to === myEmail && new Date(m.created_at).getTime() > lastRead;
+      const cur = map.get(key);
+      if (!cur) {
+        map.set(key, { other, last: m, unread: isUnread ? 1 : 0 });
+      } else {
+        if (new Date(m.created_at) > new Date(cur.last.created_at)) cur.last = m;
+        if (isUnread) cur.unread += 1;
+      }
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => +new Date(b.last.created_at) - +new Date(a.last.created_at),
+    );
+  }, [all, myEmail]);
+
+  function nameFor(email: string): string {
+    const m = members.find((x) => x.email.toLowerCase() === email.toLowerCase());
+    return m?.full_name || email;
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="px-4 pb-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={() => setPickerOpen(true)}
+        >
+          + Nova conversa
+        </Button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-2">
+        {conversations.length === 0 && (
+          <p className="px-4 py-6 text-sm text-muted-foreground text-center">
+            Nenhuma conversa. Inicie uma nova.
+          </p>
+        )}
+        {conversations.map((c) => (
+          <button
+            key={c.other}
+            type="button"
+            onClick={() => onOpen(c.other)}
+            className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left"
+          >
+            <Avatar email={c.other} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium truncate">{nameFor(c.other)}</span>
+                <span className="text-[10px] text-muted-foreground shrink-0">
+                  {formatRelative(c.last.created_at)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground truncate">
+                  {c.last.dm_from === myEmail ? "Você: " : ""}
+                  {previewOf(c.last) || "…"}
+                </span>
+                {c.unread > 0 && (
+                  <span className="shrink-0 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none">
+                    {c.unread}
+                  </span>
+                )}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <ContactPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        members={members.filter((m) => m.email !== myEmail)}
+        onPick={(m) => {
+          setPickerOpen(false);
+          onOpen(m.email);
+        }}
+      />
+    </div>
+  );
+}
+
+function ContactPicker({
+  open,
+  onClose,
+  members,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  members: TeamMember[];
+  onPick: (m: TeamMember) => void;
+}) {
+  const [q, setQ] = useState("");
+  const filtered = members.filter(
+    (m) =>
+      !q.trim() ||
+      (m.full_name ?? "").toLowerCase().includes(q.toLowerCase()) ||
+      m.email.toLowerCase().includes(q.toLowerCase()),
+  );
+  return (
+    <AlertDialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Iniciar conversa</AlertDialogTitle>
+          <AlertDialogDescription>Escolha um contato</AlertDialogDescription>
+        </AlertDialogHeader>
+        <Input
+          placeholder="Buscar…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <div className="max-h-72 overflow-y-auto -mx-2">
+          {filtered.map((m) => (
+            <button
+              key={m.user_id}
+              type="button"
+              onClick={() => onPick(m)}
+              className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-accent text-left"
+            >
+              <Avatar email={m.email} />
+              <div className="min-w-0">
+                <div className="text-sm font-medium truncate">
+                  {m.full_name || m.email}
+                </div>
+                <div className="text-xs text-muted-foreground truncate">
+                  {m.email}
+                </div>
+              </div>
+            </button>
+          ))}
+          {filtered.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              Nenhum contato
+            </p>
+          )}
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/* -------------------------------------------------------------- */
+/* Channel / DM thread view                                        */
+/* -------------------------------------------------------------- */
+
+function ChannelView({
+  scope,
+  myEmail,
+  onBack,
+}: {
+  scope: ChatScope;
+  myEmail: string;
+  onBack?: () => void;
+}) {
+  const { items, loading } = useChatMessages(scope);
+  const { members } = useTeamPresence();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
+
+  // Auto-scroll to bottom on new messages
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [items.length]);
+
+  // Mark as read on mount + whenever items change (panel is open)
+  useEffect(() => {
+    if (!myEmail) return;
+    try {
+      localStorage.setItem(readKey(scope, myEmail), String(Date.now()));
+    } catch {
+      /* noop */
+    }
+  }, [items.length, myEmail, scope.kind, scope.kind === "dm" ? scope.other : ""]);
+
+  function nameFor(email: string): string {
+    if (email === myEmail) return "Você";
+    const m = members.find((x) => x.email.toLowerCase() === email.toLowerCase());
+    return m?.full_name || email;
+  }
+
+  const headerTitle =
+    scope.kind === "geral" ? "# Geral" : nameFor(scope.other);
+
+  return (
+    <div className="flex flex-col h-full">
+      {scope.kind === "dm" && (
+        <div className="px-4 py-2 border-b border-border flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            ← Voltar
+          </Button>
+          <Avatar email={scope.other} />
+          <span className="text-sm font-medium truncate">{headerTitle}</span>
+        </div>
+      )}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-2 space-y-3">
+        {loading && (
+          <p className="text-xs text-muted-foreground text-center">Carregando…</p>
+        )}
+        {!loading && items.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-8">
+            Nenhuma mensagem ainda. Diga olá! 👋
+          </p>
+        )}
+        {items.map((m) => (
+          <MessageRow
+            key={m.id}
+            m={m}
+            myEmail={myEmail}
+            nameFor={nameFor}
+            isEditing={editingId === m.id}
+            onStartEdit={() => setEditingId(m.id)}
+            onCancelEdit={() => setEditingId(null)}
+            onReply={() => setReplyTo(m)}
+            onDelete={() => setPendingDelete(m)}
+          />
+        ))}
+      </div>
+      <Composer
+        scope={scope}
+        myEmail={myEmail}
+        replyTo={replyTo}
+        onCancelReply={() => setReplyTo(null)}
+        nameFor={nameFor}
+      />
+
+      <AlertDialog
+        open={!!pendingDelete}
+        onOpenChange={(v) => !v && setPendingDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir mensagem?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!pendingDelete) return;
+                try {
+                  await deleteChatMessage(pendingDelete.id);
+                } catch (e: any) {
+                  toast.error(e?.message ?? "Erro ao excluir");
+                }
+                setPendingDelete(null);
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- */
+/* Message row                                                     */
+/* -------------------------------------------------------------- */
+
+function MessageRow({
+  m,
+  myEmail,
+  nameFor,
+  isEditing,
+  onStartEdit,
+  onCancelEdit,
+  onReply,
+  onDelete,
+}: {
+  m: ChatMessage;
+  myEmail: string;
+  nameFor: (e: string) => string;
+  isEditing: boolean;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onReply: () => void;
+  onDelete: () => void;
+}) {
+  const isOwn = m.criado_por === myEmail;
+  const [editValue, setEditValue] = useState(m.content ?? "");
+  const [reactOpen, setReactOpen] = useState(false);
+
+  useEffect(() => {
+    if (isEditing) setEditValue(m.content ?? "");
+  }, [isEditing, m.content]);
+
+  async function handleEditSave() {
+    const v = editValue.trim();
+    if (!v) return;
+    try {
+      await editChatMessage(m.id, v);
+      onCancelEdit();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erro ao editar");
+    }
+  }
+
+  return (
+    <div id={`msg-${m.id}`} className="group flex items-start gap-2">
+      <Avatar email={m.criado_por} />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline gap-2">
+          <span className="text-sm font-medium truncate">
+            {nameFor(m.criado_por)}
+          </span>
+          <span className="text-[10px] text-muted-foreground">
+            {formatRelative(m.created_at)}
+            {m.edited && " · (editado)"}
+          </span>
+        </div>
+
+        {m.reply_to && m.reply_preview && (
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById(`msg-${m.reply_to}`);
+              el?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }}
+            className="block text-left mt-1 mb-1 pl-2 border-l-2 border-primary text-xs text-muted-foreground truncate max-w-full hover:text-foreground"
+          >
+            ↩ {m.reply_preview}
+          </button>
+        )}
+
+        {isEditing ? (
+          <div className="mt-1 space-y-1">
+            <Textarea
+              value={editValue}
+              onChange={(e) => setEditValue(e.target.value)}
+              rows={2}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleEditSave();
+                } else if (e.key === "Escape") {
+                  onCancelEdit();
+                }
+              }}
+            />
+            <div className="flex gap-2">
+              <Button size="sm" onClick={handleEditSave}>
+                Salvar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onCancelEdit}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        ) : m.gif_url ? (
+          <img
+            src={m.gif_url}
+            alt="GIF"
+            className="mt-1 max-w-[260px] rounded-md border border-border"
+          />
+        ) : (
+          <div className="text-sm whitespace-pre-wrap break-words mt-0.5">
+            {m.content}
+          </div>
+        )}
+
+        {/* Reactions row */}
+        {Object.keys(m.reactions ?? {}).length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1">
+            {Object.entries(m.reactions ?? {}).map(([emoji, users]) => {
+              if (!users || users.length === 0) return null;
+              const mine = users.includes(myEmail);
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  title={users.join(", ")}
+                  onClick={() =>
+                    toggleReaction(m, emoji, myEmail).catch((e) =>
+                      toast.error(e?.message ?? "Erro"),
+                    )
+                  }
+                  className={`text-xs px-1.5 py-0.5 rounded-full border ${
+                    mine
+                      ? "bg-primary/15 border-primary text-foreground"
+                      : "bg-muted border-border text-muted-foreground"
+                  }`}
+                >
+                  {emoji} {users.length}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Action bar */}
+      <div className="opacity-0 group-hover:opacity-100 transition flex items-center gap-1">
+        <Popover open={reactOpen} onOpenChange={setReactOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-7 w-7" title="Reagir">
+              😊
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <EmojiPicker
+              onPick={(e) => {
+                setReactOpen(false);
+                toggleReaction(m, e, myEmail).catch((err) =>
+                  toast.error(err?.message ?? "Erro"),
+                );
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7"
+          title="Responder"
+          onClick={onReply}
+        >
+          ↩️
+        </Button>
+        {isOwn && !m.gif_url && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Editar"
+            onClick={onStartEdit}
+          >
+            ✏️
+          </Button>
+        )}
+        {isOwn && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            title="Excluir"
+            onClick={onDelete}
+          >
+            🗑️
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- */
+/* Composer                                                        */
+/* -------------------------------------------------------------- */
+
+function Composer({
+  scope,
+  myEmail,
+  replyTo,
+  onCancelReply,
+  nameFor,
+}: {
+  scope: ChatScope;
+  myEmail: string;
+  replyTo: ChatMessage | null;
+  onCancelReply: () => void;
+  nameFor: (e: string) => string;
+}) {
+  const [text, setText] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [gifOpen, setGifOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  async function send(payload?: { gif_url: string; gif_preview: string }) {
+    const content = payload ? null : text.trim();
+    if (!payload && !content) return;
+    setSending(true);
+    try {
+      await sendChatMessage(myEmail, {
+        scope,
+        content,
+        gif_url: payload?.gif_url ?? null,
+        gif_preview: payload?.gif_preview ?? null,
+        reply_to: replyTo?.id ?? null,
+        reply_preview: replyTo
+          ? `${nameFor(replyTo.criado_por)}: ${previewOf(replyTo)}`
+          : null,
+      });
+      setText("");
+      onCancelReply();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erro ao enviar");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="border-t border-border p-2 space-y-2">
+      {replyTo && (
+        <div className="flex items-center gap-2 text-xs bg-muted/50 rounded-md px-2 py-1">
+          <span className="flex-1 truncate">
+            Respondendo a <strong>{nameFor(replyTo.criado_por)}</strong>:{" "}
+            {previewOf(replyTo)}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 px-2"
+            onClick={onCancelReply}
+          >
+            ✕
+          </Button>
+        </div>
+      )}
+      <div className="flex items-end gap-1">
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={1}
+          placeholder="Mensagem…"
+          className="min-h-[40px] max-h-32 resize-none"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
+        />
+        <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" title="Emoji">
+              😊
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <EmojiPicker
+              onPick={(e) => {
+                setText((t) => t + e);
+                setEmojiOpen(false);
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+        <Popover open={gifOpen} onOpenChange={setGifOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" title="GIF">
+              🎞️
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <GifPicker
+              onPick={(g) => {
+                setGifOpen(false);
+                send({ gif_url: g.url, gif_preview: g.preview });
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+        <Button onClick={() => send()} disabled={sending || !text.trim()}>
+          Enviar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- */
+/* Helpers                                                         */
+/* -------------------------------------------------------------- */
+
+function Avatar({ email }: { email: string }) {
+  const letter = (email[0] ?? "?").toUpperCase();
+  return (
+    <div
+      className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+      style={{ backgroundColor: avatarColor(email) }}
+    >
+      {letter}
+    </div>
+  );
+}
+
+function readTs(myEmail: string, scope: ChatScope): number {
+  try {
+    const v = localStorage.getItem(readKey(scope, myEmail));
+    return v ? parseInt(v, 10) : 0;
+  } catch {
+    return 0;
+  }
+}
