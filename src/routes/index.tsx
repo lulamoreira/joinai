@@ -1437,6 +1437,8 @@ function UsersSheet({
     if (open) load();
   }, [open]);
 
+  useRealtimeTable(["profiles", "user_app_access"], load, { enabled: open });
+
   async function setStatus(userId: string, status: Profile["status"]) {
     const { error } = await supabase.from("profiles").update({ status }).eq("user_id", userId);
     if (error) toast.error(error.message);
