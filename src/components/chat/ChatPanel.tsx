@@ -494,39 +494,104 @@ function ChannelView({
     members.find((m) => m.email.toLowerCase() === myEmail.toLowerCase())
       ?.full_name ?? myEmail;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [showJumpBottom, setShowJumpBottom] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
 
-  // Auto-scroll to bottom on mount, when loading finishes, and on new messages
+  const lastId = items.length > 0 ? items[items.length - 1].id : null;
+
+  // Auto-scroll to the last message: triggered by lastId changes (open/new msg).
+  // Robust against Sheet open animations + late-loading media.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const scroll = () => {
+      const anchor = bottomRef.current;
+      if (anchor) {
+        try {
+          anchor.scrollIntoView({ behavior: "auto", block: "end" });
+        } catch {
+          /* noop */
+        }
+      }
       el.scrollTop = el.scrollHeight;
+      setShowJumpBottom(false);
     };
+
     scroll();
     const r1 = requestAnimationFrame(scroll);
     const r2 = requestAnimationFrame(() => requestAnimationFrame(scroll));
-    // Extra delayed passes to handle Sheet open animation + image/GIF loads
-    const t1 = setTimeout(scroll, 100);
-    const t2 = setTimeout(scroll, 350);
-    const t3 = setTimeout(scroll, 700);
-    // Re-scroll when any media inside finishes loading
-    const imgs = Array.from(el.querySelectorAll("img")) as HTMLImageElement[];
-    const onImg = () => scroll();
-    imgs.forEach((img) => {
-      if (!img.complete) img.addEventListener("load", onImg, { once: true });
+    // Multiple delayed passes — covers Sheet slide-in animation + late layout
+    const timers = [0, 50, 120, 250, 400, 700, 1000, 1500].map((ms) =>
+      setTimeout(scroll, ms),
+    );
+
+    // Bind load/error listeners to all current and future media
+    const bound = new WeakSet<Element>();
+    const bindMedia = (root: ParentNode) => {
+      const nodes = root.querySelectorAll("img, video, iframe");
+      nodes.forEach((n) => {
+        if (bound.has(n)) return;
+        bound.add(n);
+        const onReady = () => scroll();
+        n.addEventListener("load", onReady);
+        n.addEventListener("loadeddata", onReady as EventListener);
+        n.addEventListener("loadedmetadata", onReady as EventListener);
+        n.addEventListener("error", onReady);
+      });
+    };
+    bindMedia(el);
+
+    // Watch for newly inserted nodes (e.g. GIFs streamed in) and re-scroll
+    const mo = new MutationObserver((muts) => {
+      let added = false;
+      for (const mu of muts) {
+        mu.addedNodes.forEach((node) => {
+          if (node.nodeType === 1) {
+            bindMedia(node as Element);
+            added = true;
+          }
+        });
+      }
+      if (added) scroll();
     });
+    mo.observe(el, { childList: true, subtree: true });
+
     return () => {
       cancelAnimationFrame(r1);
       cancelAnimationFrame(r2);
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      imgs.forEach((img) => img.removeEventListener("load", onImg));
+      timers.forEach(clearTimeout);
+      mo.disconnect();
     };
-  }, [items.length, loading, scope.kind, scope.kind === "dm" ? scope.other : ""]);
+  }, [
+    lastId,
+    loading,
+    scope.kind,
+    scope.kind === "dm" ? scope.other : "",
+    scope.kind === "group" ? scope.groupId : "",
+  ]);
+
+  // Track whether the user has scrolled away from the bottom
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      setShowJumpBottom(distance > 80);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const jumpToBottom = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    el.scrollTop = el.scrollHeight;
+    setShowJumpBottom(false);
+  };
 
   // Mark as read on mount + whenever items change (panel is open)
   useEffect(() => {
@@ -585,7 +650,21 @@ function ChannelView({
             onDelete={() => setPendingDelete(m)}
           />
         ))}
+        <div ref={bottomRef} aria-hidden="true" />
       </div>
+      {showJumpBottom && (
+        <div className="relative">
+          <Button
+            type="button"
+            size="sm"
+            onClick={jumpToBottom}
+            className="absolute bottom-2 right-3 z-10 shadow-lg rounded-full h-9 px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="Ir para a última mensagem"
+          >
+            ↓ Última mensagem
+          </Button>
+        </div>
+      )}
       <Composer
         scope={scope}
         myEmail={myEmail}
