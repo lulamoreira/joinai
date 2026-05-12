@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useAllChatMessages } from "./useChat";
 import { ChatPanel } from "./ChatPanel";
-import { readKey } from "./types";
+import { readKey, previewOf } from "./types";
 
 export function ChatButton() {
   const { user } = useAuth();
@@ -56,6 +56,98 @@ export function ChatButton() {
     return count;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, myEmail, tick]);
+
+  // ---- OS notifications + tab title badge (blinking) ----
+  const seenIdsRef = useRef<Set<string> | null>(null);
+  const baseTitleRef = useRef<string>(typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "");
+  const blinkRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Ask permission once
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission === "default") {
+      try { Notification.requestPermission(); } catch { /* noop */ }
+    }
+  }, []);
+
+  // Detect newly arrived messages addressed to me and fire OS notification
+  useEffect(() => {
+    if (!myEmail) return;
+    if (seenIdsRef.current === null) {
+      // First load: seed without notifying
+      seenIdsRef.current = new Set(items.map((m) => m.id));
+      return;
+    }
+    const seen = seenIdsRef.current;
+    for (const m of items) {
+      if (seen.has(m.id)) continue;
+      seen.add(m.id);
+      if (m.criado_por === myEmail) continue;
+      const forMe =
+        m.channel === "geral" || (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase();
+      if (!forMe) continue;
+      // OS notification
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+        try {
+          const title = m.channel === "geral" ? `#geral · ${m.criado_por}` : `${m.criado_por}`;
+          const n = new Notification(title, {
+            body: previewOf(m) || "Nova mensagem",
+            tag: `chat-${m.id}`,
+            silent: false,
+          });
+          n.onclick = () => {
+            window.focus();
+            window.dispatchEvent(new CustomEvent("hub:chat-open"));
+            n.close();
+          };
+        } catch { /* noop */ }
+      }
+    }
+  }, [items, myEmail]);
+
+  // Blink tab title with unread count
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    // refresh base title if it changed elsewhere
+    const cleaned = document.title.replace(/^\(\d+\)\s*/, "");
+    if (cleaned && !cleaned.startsWith("(")) baseTitleRef.current = cleaned;
+    const base = baseTitleRef.current || "Hub";
+
+    if (blinkRef.current) {
+      clearInterval(blinkRef.current);
+      blinkRef.current = null;
+    }
+    if (unread > 0) {
+      const tagged = `(${unread > 99 ? "99+" : unread}) ${base}`;
+      const alt = `💬 Nova mensagem · ${base}`;
+      let toggle = false;
+      document.title = tagged;
+      blinkRef.current = setInterval(() => {
+        document.title = (toggle = !toggle) ? alt : tagged;
+      }, 1200);
+    } else {
+      document.title = base;
+    }
+    return () => {
+      if (blinkRef.current) {
+        clearInterval(blinkRef.current);
+        blinkRef.current = null;
+      }
+    };
+  }, [unread]);
+
+  // Stop blinking when tab regains focus and panel will be opened
+  useEffect(() => {
+    function onVis() {
+      if (document.visibilityState === "visible" && unread === 0 && blinkRef.current) {
+        clearInterval(blinkRef.current);
+        blinkRef.current = null;
+        document.title = baseTitleRef.current || "Hub";
+      }
+    }
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [unread]);
 
   // Listen to legacy event so Alt+R still works
   useEffect(() => {
