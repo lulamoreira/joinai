@@ -27,7 +27,7 @@ export function useChatMessages(scope: ChatScope | null) {
       .limit(500);
     if (scope.kind === "geral") {
       q = q.eq("channel", "geral");
-    } else {
+    } else if (scope.kind === "dm") {
       const a = myEmail.toLowerCase();
       const b = scope.other.toLowerCase();
       q = q
@@ -35,11 +35,18 @@ export function useChatMessages(scope: ChatScope | null) {
         .or(
           `and(dm_from.eq.${a},dm_to.eq.${b}),and(dm_from.eq.${b},dm_to.eq.${a})`,
         );
+    } else {
+      q = q.eq("group_id", scope.groupId);
     }
     const { data } = await q;
     setItems(((data ?? []) as any[]).map(normalize));
     setLoading(false);
-  }, [scope?.kind, scope && scope.kind === "dm" ? scope.other : "", myEmail]);
+  }, [
+    scope?.kind,
+    scope && scope.kind === "dm" ? scope.other : "",
+    scope && scope.kind === "group" ? scope.groupId : "",
+    myEmail,
+  ]);
 
   useEffect(() => {
     if (!scope || !myEmail) return;
@@ -48,8 +55,14 @@ export function useChatMessages(scope: ChatScope | null) {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let pollId: ReturnType<typeof setInterval> | null = null;
     try {
+      const chanName =
+        scope.kind === "geral"
+          ? "chat-geral"
+          : scope.kind === "dm"
+          ? `chat-dm-${scope.other}`
+          : `chat-group-${scope.groupId}`;
       channel = supabase
-        .channel(`chat-${scope.kind === "geral" ? "geral" : `dm-${scope.other}`}`)
+        .channel(chanName)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "chat_messages" },
@@ -72,7 +85,13 @@ export function useChatMessages(scope: ChatScope | null) {
       if (pollId) clearInterval(pollId);
       clearInterval(safetyPoll);
     };
-  }, [load, scope?.kind, scope && scope.kind === "dm" ? scope.other : "", myEmail]);
+  }, [
+    load,
+    scope?.kind,
+    scope && scope.kind === "dm" ? scope.other : "",
+    scope && scope.kind === "group" ? scope.groupId : "",
+    myEmail,
+  ]);
 
   return { items, loading, reload: load };
 }
@@ -83,6 +102,7 @@ function normalize(row: any): ChatMessage {
     channel: row.channel ?? null,
     dm_from: row.dm_from ?? null,
     dm_to: row.dm_to ?? null,
+    group_id: row.group_id ?? null,
     content: row.content ?? null,
     gif_url: row.gif_url ?? null,
     gif_preview: row.gif_preview ?? null,
@@ -167,10 +187,13 @@ export async function sendChatMessage(myEmail: string, input: SendInput) {
   };
   if (input.scope.kind === "geral") {
     base.channel = "geral";
-  } else {
+  } else if (input.scope.kind === "dm") {
     base.channel = null;
     base.dm_from = myEmail;
     base.dm_to = input.scope.other;
+  } else {
+    base.channel = null;
+    base.group_id = input.scope.groupId;
   }
   const { error } = await supabase.from("chat_messages").insert(base);
   if (error) throw error;
