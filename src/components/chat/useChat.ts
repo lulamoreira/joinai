@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import type { ChatMessage, ChatScope } from "./types";
+import { createChatGroupServer } from "./chat-groups.functions";
 
 /**
  * Loads chat messages for a given scope (general channel or 1:1 DM)
@@ -335,26 +336,14 @@ export async function createChatGroup(
   description: string,
   memberEmails: string[],
 ): Promise<string> {
-  const { data, error } = await supabase
-    .from("chat_groups" as any)
-    .insert({ name: name.trim(), description: description.trim(), created_by: myEmail })
-    .select("id")
-    .single();
-  if (error) throw error;
-  const groupId = (data as any).id as string;
-  const extras = memberEmails
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => e && e !== myEmail.toLowerCase());
-  if (extras.length > 0) {
-    const rows = extras.map((email) => ({
-      group_id: groupId,
-      user_email: email,
-      role: "member" as const,
-    }));
-    const { error: mErr } = await supabase.from("chat_group_members" as any).insert(rows);
-    if (mErr) throw mErr;
-  }
-  return groupId;
+  const result = await createChatGroupServer({
+    data: {
+      name,
+      description,
+      memberEmails,
+    },
+  });
+  return result.id;
 }
 
 export async function addGroupMember(groupId: string, email: string) {
