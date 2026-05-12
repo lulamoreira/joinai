@@ -692,6 +692,28 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Recado rápido"
+              title="Recado rápido"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("hub:recado-send"))
+              }
+            >
+              💬
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Calculadora"
+              title="Calculadora"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("hub:open-calculator"))
+              }
+            >
+              🧮
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Menu">
@@ -704,15 +726,7 @@ function Hub({
                 <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
                   👤 Meus dados
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() =>
-                    window.dispatchEvent(new CustomEvent("hub:recado-send"))
-                  }
-                >
-                  💬 Recado rápido
-                </DropdownMenuItem>
                 <ThemeMenuItem />
-                <CalculatorMenuItem />
                 <DropdownMenuItem onSelect={() => setCompanyOpen(true)}>
                   🏢 Minha empresa
                 </DropdownMenuItem>
