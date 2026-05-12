@@ -1812,6 +1812,7 @@ function InvitesPanel({ apps }: { apps: App[] }) {
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  const [editing, setEditing] = useState<Invite | null>(null);
   const [email, setEmail] = useState("");
   const [mode, setMode] = useState<"all" | "specific">("all");
   const [selectedApps, setSelectedApps] = useState<Set<string>>(new Set());
@@ -2147,6 +2148,9 @@ function InvitesPanel({ apps }: { apps: App[] }) {
                         Revogar
                       </Button>
                     )}
+                    <Button size="sm" variant="outline" onClick={() => setEditing(inv)}>
+                      Editar
+                    </Button>
                     <Button size="sm" variant="destructive" onClick={() => remove(inv.id)}>
                       Excluir
                     </Button>
@@ -2157,7 +2161,237 @@ function InvitesPanel({ apps }: { apps: App[] }) {
           })}
         </div>
       )}
+      {editing && (
+        <EditInviteDialog
+          invite={editing}
+          apps={apps}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            load();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function EditInviteDialog({
+  invite,
+  apps,
+  onClose,
+  onSaved,
+}: {
+  invite: Invite;
+  apps: App[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [email, setEmail] = useState(invite.email ?? "");
+  const [mode, setMode] = useState<"all" | "specific">(invite.access_mode);
+  const [selectedApps, setSelectedApps] = useState<Set<string>>(
+    new Set(invite.app_ids ?? []),
+  );
+  const [expiresAt, setExpiresAt] = useState<string>(() => {
+    const d = new Date(invite.expires_at);
+    const tz = d.getTime() - d.getTimezoneOffset() * 60000;
+    return new Date(tz).toISOString().slice(0, 16);
+  });
+  const [maxUses, setMaxUses] = useState(invite.max_uses);
+  const [showAgenda, setShowAgenda] = useState(invite.mostrar_agenda);
+  const [showMural, setShowMural] = useState(invite.mostrar_mural);
+  const [showLinks, setShowLinks] = useState(invite.mostrar_links);
+  const [calMode, setCalMode] = useState<"calendario" | "folhinha">(
+    (invite.calendar_mode as "calendario" | "folhinha") ?? "calendario",
+  );
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase
+      .from("invites")
+      .update({
+        email: email.trim() || null,
+        access_mode: mode,
+        app_ids: mode === "specific" ? Array.from(selectedApps) : [],
+        expires_at: new Date(expiresAt).toISOString(),
+        max_uses: maxUses,
+        mostrar_agenda: showAgenda,
+        mostrar_mural: showMural,
+        mostrar_links: showLinks,
+        calendar_mode: calMode,
+      })
+      .eq("id", invite.id);
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Convite atualizado");
+      onSaved();
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Editar convite • {invite.code}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={save} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Email (opcional)</Label>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="convidado@exemplo.com"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Expira em</Label>
+              <Input
+                type="datetime-local"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Usos máximos</Label>
+              <Input
+                type="number"
+                min={1}
+                value={maxUses}
+                onChange={(e) => setMaxUses(Number(e.target.value))}
+              />
+            </div>
+          </div>
+          <div className="space-y-2 pt-2 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              Cards de aplicativos visíveis
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Liberar todos os apps</span>
+              <Switch
+                checked={mode === "all"}
+                onCheckedChange={(v) => setMode(v ? "all" : "specific")}
+              />
+            </div>
+            {mode === "specific" && (
+              <>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {selectedApps.size} de {apps.length} selecionados
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="text-primary hover:underline"
+                      onClick={() =>
+                        setSelectedApps(new Set(apps.map((a) => a.id)))
+                      }
+                    >
+                      Selecionar todos
+                    </button>
+                    <button
+                      type="button"
+                      className="text-muted-foreground hover:underline"
+                      onClick={() => setSelectedApps(new Set())}
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1 max-h-48 overflow-y-auto border border-border rounded p-2">
+                  {apps.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhum app cadastrado
+                    </p>
+                  )}
+                  {apps.map((a) => {
+                    const checked = selectedApps.has(a.id);
+                    return (
+                      <label
+                        key={a.id}
+                        className="flex items-center justify-between text-sm py-1"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="text-lg leading-none">
+                            <AppIcon url={a.url} emoji={a.icon_emoji} />
+                          </span>
+                          {a.name}
+                        </span>
+                        <Switch
+                          checked={checked}
+                          onCheckedChange={(v) => {
+                            const next = new Set(selectedApps);
+                            if (v) next.add(a.id);
+                            else next.delete(a.id);
+                            setSelectedApps(next);
+                          }}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="space-y-2 pt-2 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              O que o usuário verá ao entrar
+            </p>
+            <label className="flex items-center justify-between text-sm">
+              <span>📅 Agenda Corporativa</span>
+              <Switch checked={showAgenda} onCheckedChange={setShowAgenda} />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span>📌 Mural de Comunicados</span>
+              <Switch checked={showMural} onCheckedChange={setShowMural} />
+            </label>
+            <label className="flex items-center justify-between text-sm">
+              <span>⚡ Links Rápidos</span>
+              <Switch checked={showLinks} onCheckedChange={setShowLinks} />
+            </label>
+            {showAgenda && (
+              <div className="space-y-1 pt-1">
+                <Label className="text-xs">Visão do calendário</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCalMode("calendario")}
+                    className={`text-left rounded-md border p-2 text-sm transition-colors ${calMode === "calendario" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+                  >
+                    <div className="font-medium">🗓️ Calendário</div>
+                    <div className="text-xs text-muted-foreground">
+                      Mês compacto + lista do dia.
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCalMode("folhinha")}
+                    className={`text-left rounded-md border p-2 text-sm transition-colors ${calMode === "folhinha" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"}`}
+                  >
+                    <div className="font-medium">📄 Folhinha</div>
+                    <div className="text-xs text-muted-foreground">
+                      Grade do mês com eventos.
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={busy}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
