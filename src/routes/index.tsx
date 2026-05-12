@@ -692,17 +692,7 @@ function Hub({
           <div className="flex items-center gap-1">
             <UserStatusBadge />
             <HeaderNotificationBell />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Recado rápido"
-              title="Recado rápido"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("hub:recado-send"))
-              }
-            >
-              💬
-            </Button>
+            <RecadoQuickButton />
             <Button
               variant="ghost"
               size="icon"
