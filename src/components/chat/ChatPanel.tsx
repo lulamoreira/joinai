@@ -33,9 +33,15 @@ import {
   avatarColor,
   previewOf,
   readKey,
+  loadNotifSettings,
+  saveNotifSettings,
+  type ChatNotifSettings,
+  type ChatOpenDetail,
 } from "./types";
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
+import { Switch } from "@/components/ui/switch";
+import { Settings } from "lucide-react";
 
 /* -------------------------------------------------------------- */
 /* Mention helpers                                                 */
@@ -103,6 +109,25 @@ export function ChatPanel({
     if (!open) setActiveDm(null);
   }, [open]);
 
+  // Open with a specific scope via `hub:chat-open` event detail.
+  useEffect(() => {
+    function onOpen(e: Event) {
+      const detail = (e as CustomEvent<ChatOpenDetail>).detail;
+      const s = detail?.scope;
+      if (!s) return;
+      if (s.kind === "geral") {
+        setTab("geral");
+        setActiveDm(null);
+      } else {
+        setTab("dms");
+        setActiveDm(s.other);
+      }
+    }
+    window.addEventListener("hub:chat-open", onOpen as EventListener);
+    return () =>
+      window.removeEventListener("hub:chat-open", onOpen as EventListener);
+  }, []);
+
   const scope: ChatScope | null = !open
     ? null
     : tab === "geral"
@@ -118,7 +143,10 @@ export function ChatPanel({
         className="w-full sm:max-w-[460px] p-0 flex flex-col"
       >
         <SheetHeader className="p-4 pb-2 border-b border-border">
-          <SheetTitle>💬 Chat</SheetTitle>
+          <div className="flex items-center justify-between gap-2">
+            <SheetTitle>💬 Chat</SheetTitle>
+            <NotifSettingsButton />
+          </div>
         </SheetHeader>
         <Tabs
           value={tab}
@@ -151,6 +179,75 @@ export function ChatPanel({
         </Tabs>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/* -------------------------------------------------------------- */
+/* Notification settings popover                                   */
+/* -------------------------------------------------------------- */
+
+function NotifSettingsButton() {
+  const [open, setOpen] = useState(false);
+  const [s, setS] = useState<ChatNotifSettings>(() => loadNotifSettings());
+
+  function update(patch: Partial<ChatNotifSettings>) {
+    const next = { ...s, ...patch };
+    setS(next);
+    saveNotifSettings(next);
+  }
+
+  async function enableOs(v: boolean) {
+    if (v && typeof window !== "undefined" && "Notification" in window) {
+      if (Notification.permission === "default") {
+        try {
+          const r = await Notification.requestPermission();
+          if (r !== "granted") {
+            toast.error("Permissão de notificações negada pelo navegador");
+            return;
+          }
+        } catch {
+          /* noop */
+        }
+      } else if (Notification.permission === "denied") {
+        toast.error("Notificações bloqueadas — habilite nas configurações do navegador");
+        return;
+      }
+    }
+    update({ os: v });
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-8 w-8" title="Configurações de notificação">
+          <Settings className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-3 space-y-3">
+        <div className="text-sm font-medium">Notificações</div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm">
+            <div>Notificações do sistema</div>
+            <div className="text-xs text-muted-foreground">Alertas do navegador/SO</div>
+          </div>
+          <Switch checked={s.os} onCheckedChange={enableOs} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm">
+            <div>Piscar título da aba</div>
+            <div className="text-xs text-muted-foreground">Alterna o título quando há mensagens</div>
+          </div>
+          <Switch checked={s.blink} onCheckedChange={(v) => update({ blink: v })} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm">
+            <div>Toast in-app</div>
+            <div className="text-xs text-muted-foreground">Aviso dentro do app com botão "Abrir"</div>
+          </div>
+          <Switch checked={s.toast} onCheckedChange={(v) => update({ toast: v })} />
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
