@@ -2428,6 +2428,8 @@ function RequestsPanel() {
     load();
   }, []);
 
+  useRealtimeTable("invite_requests", load);
+
   async function setStatus(id: string, status: string) {
     const { error } = await supabase.from("invite_requests").update({ status }).eq("id", id);
     if (error) toast.error(error.message);
