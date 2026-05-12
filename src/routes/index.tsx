@@ -164,6 +164,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical } from "lucide-react";
 import { BulkEditAppsDialog } from "@/components/admin/BulkEditAppsDialog";
+import { processIcon, validateIconFile } from "@/lib/iconUpload";
 
 export const Route = createFileRoute("/")({
   component: HubPage,
@@ -175,6 +176,7 @@ type App = {
   description: string;
   url: string;
   icon_emoji: string;
+  icon_base64?: string | null;
   category: string;
   is_active: boolean;
   sort_order: number;
