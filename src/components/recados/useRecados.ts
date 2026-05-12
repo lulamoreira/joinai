@@ -17,17 +17,29 @@ export type Recado = {
 export function useRecados() {
   const { user } = useAuth();
   const [items, setItems] = useState<Recado[]>([]);
+  const [sent, setSent] = useState<Recado[]>([]);
   const [loading, setLoading] = useState(true);
 
   async function load() {
     if (!user) return;
-    const { data } = await supabase
-      .from("recados")
-      .select("*")
-      .eq("para_user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    setItems(((data ?? []) as unknown) as Recado[]);
+    const [recRes, sentRes] = await Promise.all([
+      supabase
+        .from("recados")
+        .select("*")
+        .eq("para_user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(100),
+      user.email
+        ? supabase
+            .from("recados")
+            .select("*")
+            .eq("de_email", user.email)
+            .order("created_at", { ascending: false })
+            .limit(100)
+        : Promise.resolve({ data: [] as unknown[] } as { data: unknown[] }),
+    ]);
+    setItems(((recRes.data ?? []) as unknown) as Recado[]);
+    setSent(((sentRes.data ?? []) as unknown) as Recado[]);
     setLoading(false);
   }
 
@@ -71,7 +83,7 @@ export function useRecados() {
       .eq("id", id);
   }
 
-  return { items, loading, reload: load, marcarLido };
+  return { items, sent, loading, reload: load, marcarLido };
 }
 
 export async function enviarRecado(payload: {
