@@ -7,7 +7,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   capitalizeTitle,
   formatRangeBR,
@@ -18,6 +19,7 @@ import {
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
+import type { Tarefa } from "./useTarefas";
 
 type Props = {
   open: boolean;
@@ -25,10 +27,16 @@ type Props = {
   items: Compromisso[];
   currentEmail: string;
   team?: TeamMember[];
+  tarefas?: Tarefa[];
+  overdueTarefas?: Tarefa[];
   onClose: () => void;
   onAdd: (d: Date) => void;
   onEdit: (c: Compromisso) => void;
   onDelete: (c: Compromisso) => void;
+  onAddTarefa?: (d: Date) => void;
+  onEditTarefa?: (t: Tarefa) => void;
+  onDeleteTarefa?: (t: Tarefa) => void;
+  onToggleTarefa?: (t: Tarefa) => void;
 };
 
 export function DayAppointmentsDialog({
@@ -37,10 +45,16 @@ export function DayAppointmentsDialog({
   items,
   currentEmail,
   team = [],
+  tarefas = [],
+  overdueTarefas = [],
   onClose,
   onAdd,
   onEdit,
   onDelete,
+  onAddTarefa,
+  onEditTarefa,
+  onDeleteTarefa,
+  onToggleTarefa,
 }: Props) {
   const dayItems = useMemo(() => {
     if (!date) return [];
@@ -57,6 +71,18 @@ export function DayAppointmentsDialog({
       m.data_nascimento &&
       m.data_nascimento.slice(5) === mdKey,
   );
+
+  const isToday = ymd(date) === ymd(new Date());
+  const tarefasList: Tarefa[] = [
+    ...(isToday ? overdueTarefas : []),
+    ...tarefas,
+  ];
+
+  function nameFor(email: string | null): string {
+    if (!email) return "";
+    const m = team.find((x) => x.email === email);
+    return m?.full_name?.trim() || email;
+  }
 
   const title = `${WEEKDAYS_SHORT[date.getDay()]}, ${String(date.getDate()).padStart(2, "0")} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
 
@@ -126,6 +152,118 @@ export function DayAppointmentsDialog({
               );
             })}
           </ul>
+        )}
+        {onAddTarefa && (
+          <div className="border-t border-border pt-3 mt-2">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                ✅ Tarefas
+                {tarefasList.length > 0 && (
+                  <span className="ml-1 text-primary">
+                    ({tarefasList.length})
+                  </span>
+                )}
+              </h3>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => onAddTarefa(date)}
+              >
+                <Plus className="w-3.5 h-3.5 mr-1" />
+                Nova tarefa
+              </Button>
+            </div>
+            {tarefasList.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">
+                Nenhuma tarefa para este dia.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {tarefasList.map((t) => {
+                  const mine = t.criado_por === currentEmail;
+                  const canToggle =
+                    mine || t.responsavel_email === currentEmail;
+                  const overdue =
+                    !!t.prazo &&
+                    new Date(t.prazo).getTime() < Date.now() &&
+                    !t.concluida;
+                  return (
+                    <li
+                      key={t.id}
+                      className="flex items-start gap-2 border border-border rounded-md p-2 bg-card"
+                    >
+                      <Checkbox
+                        checked={t.concluida}
+                        disabled={!canToggle}
+                        onCheckedChange={() => onToggleTarefa?.(t)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div
+                          className={`text-sm font-medium leading-tight ${
+                            t.concluida
+                              ? "line-through text-muted-foreground"
+                              : ""
+                          }`}
+                        >
+                          {t.titulo}
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[11px] text-muted-foreground">
+                          <span
+                            className={
+                              t.prioridade === "alta"
+                                ? "text-red-600 dark:text-red-400 font-medium"
+                                : t.prioridade === "media"
+                                  ? "text-yellow-700 dark:text-yellow-400"
+                                  : "text-emerald-700 dark:text-emerald-400"
+                            }
+                          >
+                            ●{" "}
+                            {t.prioridade === "alta"
+                              ? "Alta"
+                              : t.prioridade === "media"
+                                ? "Média"
+                                : "Baixa"}
+                          </span>
+                          {t.responsavel_email && (
+                            <span>👤 {nameFor(t.responsavel_email)}</span>
+                          )}
+                          {overdue && (
+                            <span className="text-red-600 dark:text-red-400 font-medium">
+                              atrasada
+                            </span>
+                          )}
+                        </div>
+                        {t.descricao && (
+                          <div className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">
+                            {t.descricao}
+                          </div>
+                        )}
+                      </div>
+                      {mine && (
+                        <div className="flex flex-col gap-1">
+                          <button
+                            className="text-muted-foreground hover:text-primary p-1"
+                            onClick={() => onEditTarefa?.(t)}
+                            title="Editar"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            className="text-muted-foreground hover:text-destructive p-1"
+                            onClick={() => onDeleteTarefa?.(t)}
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

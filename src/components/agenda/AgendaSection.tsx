@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DayStrip } from "./DayStrip";
 import { AppointmentDialog, type AppointmentSavePayload } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
 import { MonthCalendarDialog } from "./MonthCalendarDialog";
 import { FolhinhaDialog } from "./FolhinhaDialog";
 import { DayAppointmentsDialog } from "./DayAppointmentsDialog";
-import { TarefasSection } from "./TarefasSection";
+import { TarefaDialog } from "./TarefaDialog";
+import { AllTarefasDialog } from "./AllTarefasDialog";
 import { useAgenda } from "./useAgenda";
 import { useCalendarMode } from "./useCalendarMode";
+import { useTarefas, groupTarefasByDay, type Tarefa } from "./useTarefas";
 import type { Compromisso } from "./utils";
 import { useTeamPresence } from "@/components/team/useTeamPresence";
 import {
@@ -33,6 +35,18 @@ export function AgendaSection() {
   } = useAgenda();
   const { members } = useTeamPresence();
   const { mode: calendarMode } = useCalendarMode();
+  const {
+    items: tarefas,
+    createTarefa,
+    updateTarefa,
+    toggleConcluida,
+    deleteTarefa,
+  } = useTarefas();
+
+  const { byDay: tarefasByDay, overdue: overdueTarefas } = useMemo(
+    () => groupTarefasByDay(tarefas),
+    [tarefas],
+  );
 
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [initialDate, setInitialDate] = useState<Date | null>(null);
@@ -43,6 +57,13 @@ export function AgendaSection() {
   const [deleteTarget, setDeleteTarget] = useState<Compromisso | null>(null);
   const [dayOpen, setDayOpen] = useState(false);
   const [daySelected, setDaySelected] = useState<Date | null>(null);
+  const [tarefaOpen, setTarefaOpen] = useState(false);
+  const [editingTarefa, setEditingTarefa] = useState<Tarefa | null>(null);
+  const [tarefaInitialDate, setTarefaInitialDate] = useState<Date | null>(null);
+  const [allTarefasOpen, setAllTarefasOpen] = useState(false);
+  const [deleteTarefaTarget, setDeleteTarefaTarget] = useState<Tarefa | null>(
+    null,
+  );
 
   function openCreate(date: Date | null) {
     setEditing(null);
@@ -63,6 +84,17 @@ export function AgendaSection() {
   function openDay(d: Date) {
     setDaySelected(d);
     setDayOpen(true);
+  }
+
+  function openCreateTarefa(d: Date | null) {
+    setEditingTarefa(null);
+    setTarefaInitialDate(d);
+    setTarefaOpen(true);
+  }
+  function openEditTarefa(t: Tarefa) {
+    setEditingTarefa(t);
+    setTarefaInitialDate(null);
+    setTarefaOpen(true);
   }
 
   function handleDelete(c: Compromisso) {
@@ -101,6 +133,8 @@ export function AgendaSection() {
       <DayStrip
         items={items}
         team={members}
+        tarefasByDay={tarefasByDay}
+        overdueTarefas={overdueTarefas}
         onAddForDate={(d) => openCreate(d)}
         onSelectDay={(d) => openDay(d)}
         onHoje={() => {}}
@@ -109,6 +143,7 @@ export function AgendaSection() {
         onCalendario={() =>
           calendarMode === "folhinha" ? setFolhinhaOpen(true) : setCalOpen(true)
         }
+        onTarefas={() => setAllTarefasOpen(true)}
       />
       <DayAppointmentsDialog
         open={dayOpen}
@@ -116,6 +151,10 @@ export function AgendaSection() {
         items={items}
         currentEmail={currentEmail}
         team={members}
+        tarefas={daySelected ? (tarefasByDay.get(
+          `${daySelected.getFullYear()}-${String(daySelected.getMonth() + 1).padStart(2, "0")}-${String(daySelected.getDate()).padStart(2, "0")}`,
+        ) ?? []) : []}
+        overdueTarefas={overdueTarefas}
         onClose={() => setDayOpen(false)}
         onAdd={(d) => {
           setDayOpen(false);
@@ -123,6 +162,16 @@ export function AgendaSection() {
         }}
         onEdit={openEdit}
         onDelete={handleDelete}
+        onAddTarefa={(d) => {
+          setDayOpen(false);
+          openCreateTarefa(d);
+        }}
+        onEditTarefa={(t) => {
+          setDayOpen(false);
+          openEditTarefa(t);
+        }}
+        onDeleteTarefa={(t) => setDeleteTarefaTarget(t)}
+        onToggleTarefa={(t) => toggleConcluida(t)}
       />
       <AppointmentDialog
         open={appointmentOpen}
@@ -158,7 +207,19 @@ export function AgendaSection() {
           openDay(d);
         }}
       />
-      <TarefasSection />
+      <TarefaDialog
+        open={tarefaOpen}
+        onClose={() => setTarefaOpen(false)}
+        editing={editingTarefa}
+        team={members}
+        initialDate={tarefaInitialDate}
+        onSave={createTarefa}
+        onUpdate={updateTarefa}
+      />
+      <AllTarefasDialog
+        open={allTarefasOpen}
+        onClose={() => setAllTarefasOpen(false)}
+      />
       <AlertDialog
         open={!!deleteTarget}
         onOpenChange={(v) => !v && setDeleteTarget(null)}
@@ -196,6 +257,32 @@ export function AgendaSection() {
               {deleteTarget?.recorrencia_grupo
                 ? "Só este"
                 : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={!!deleteTarefaTarget}
+        onOpenChange={(v) => !v && setDeleteTarefaTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir tarefa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Excluir &ldquo;{deleteTarefaTarget?.titulo}&rdquo;?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (deleteTarefaTarget) {
+                  await deleteTarefa(deleteTarefaTarget.id);
+                }
+                setDeleteTarefaTarget(null);
+              }}
+            >
+              Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

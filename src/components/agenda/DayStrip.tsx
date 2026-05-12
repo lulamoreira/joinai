@@ -1,6 +1,6 @@
 import { useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, CheckSquare } from "lucide-react";
 import {
   generate15Days,
   groupByDay,
@@ -11,27 +11,34 @@ import {
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
+import type { Tarefa } from "./useTarefas";
 
 type Props = {
   items: Compromisso[];
   team?: TeamMember[];
+  tarefasByDay?: Map<string, Tarefa[]>;
+  overdueTarefas?: Tarefa[];
   onAddForDate: (d: Date) => void;
   onSelectDay: (d: Date) => void;
   onHoje: () => void;
   onNovaData: () => void;
   onProximos: () => void;
   onCalendario: () => void;
+  onTarefas?: () => void;
 };
 
 export function DayStrip({
   items,
   team = [],
+  tarefasByDay,
+  overdueTarefas = [],
   onAddForDate,
   onSelectDay,
   onHoje,
   onNovaData,
   onProximos,
   onCalendario,
+  onTarefas,
 }: Props) {
   const days = useMemo(() => generate15Days(), []);
   const grouped = useMemo(() => groupByDay(items), [items]);
@@ -75,6 +82,12 @@ export function DayStrip({
           <Button size="sm" variant="outline" onClick={onCalendario}>
             🗓️ Calendário
           </Button>
+          {onTarefas && (
+            <Button size="sm" variant="outline" onClick={onTarefas}>
+              <CheckSquare className="w-3.5 h-3.5 mr-1" />
+              Tarefas
+            </Button>
+          )}
         </div>
       </div>
       <div
@@ -87,6 +100,9 @@ export function DayStrip({
           const mdKey = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
           const birthdays = birthdaysByDay.get(mdKey) ?? [];
           const isToday = key === todayKey;
+          const tList = tarefasByDay?.get(key) ?? [];
+          const tCount = tList.length + (isToday ? overdueTarefas.length : 0);
+          const hasOverdueHere = isToday && overdueTarefas.length > 0;
           const showMonth = d.getDate() === 1 || d === days[0];
           const dow = d.getDay();
           const isWeekend = dow === 0 || dow === 6;
@@ -173,6 +189,24 @@ export function DayStrip({
                   </span>
                 )}
               </div>
+              {tCount > 0 && (
+                <div
+                  className={`text-[10px] leading-tight mt-0.5 flex items-center gap-0.5 ${
+                    hasOverdueHere
+                      ? "text-red-600 dark:text-red-400 font-semibold"
+                      : isWeekend && !isToday
+                        ? "text-primary-foreground/85"
+                        : "text-primary"
+                  }`}
+                  title={
+                    hasOverdueHere
+                      ? `${overdueTarefas.length} atrasada(s)`
+                      : `${tCount} tarefa(s)`
+                  }
+                >
+                  ✓ {tCount}
+                </div>
+              )}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
