@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Comunicado } from "./useComunicados";
+import { useInsertContext } from "@/lib/superAdmin";
 
 type Props = {
   open: boolean;
@@ -32,6 +33,7 @@ export function ComunicadoDialog({
   const [titulo, setTitulo] = useState("");
   const [conteudo, setConteudo] = useState("");
   const [saving, setSaving] = useState(false);
+  const insertContext = useInsertContext();
 
   useEffect(() => {
     if (!open) return;
@@ -65,7 +67,7 @@ export function ComunicadoDialog({
     } else {
       const { error } = await supabase
         .from("comunicados")
-        .insert({ titulo: t, conteudo: c, criado_por: currentEmail });
+        .insert({ titulo: t, conteudo: c, criado_por: currentEmail, ...insertContext });
       if (error) toast.error(error.message);
       else {
         toast.success("Comunicado publicado");
