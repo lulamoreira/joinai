@@ -45,6 +45,10 @@ import { UserStatusBadge, StatusDot } from "@/components/team/UserStatusBadge";
 import { isBirthdayToday } from "@/components/team/status";
 import { useMyVisibility } from "@/lib/useMyVisibility";
 import { ChatButton } from "@/components/chat/ChatButton";
+import { useSuperAdmin } from "@/lib/superAdmin";
+import { SuperAdminPanel } from "@/components/admin/SuperAdminPanel";
+import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
+import { Globe } from "lucide-react";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
   if (!currentEmail) return null;
@@ -529,6 +533,13 @@ function Hub({
   const [previewUser, setPreviewUser] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
+  const [superPanelOpen, setSuperPanelOpen] = useState(false);
+  const {
+    isSuperAdmin,
+    context: superCtx,
+    effectiveEmpresaId,
+  } = useSuperAdmin();
+  const impersonating = !!superCtx?.ativo;
   const adminActive = isAdmin && !previewUser;
   const visibility = useMyVisibility();
   const showAgenda = visibility.permitir_agenda && visibility.mostrar_agenda;
@@ -541,18 +552,50 @@ function Hub({
   const [deletePersonalId, setDeletePersonalId] = useState<string | null>(null);
 
   async function load() {
+    // Super admin sem contexto: vê todos os apps. Caso contrário (super admin
+    // com contexto OU usuário comum): apenas apps liberados para a empresa
+    // efetiva. Quando o usuário ainda não tem empresa associada, mostra todos
+    // como fallback compatível com o estado atual do projeto.
+    if (isSuperAdmin && !impersonating) {
+      const { data, error } = await supabase
+        .from("apps")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+      if (error) toast.error(error.message);
+      else setApps((data ?? []) as App[]);
+      return;
+    }
+    if (!effectiveEmpresaId) {
+      const { data, error } = await supabase
+        .from("apps")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+      if (error) toast.error(error.message);
+      else setApps((data ?? []) as App[]);
+      return;
+    }
     const { data, error } = await supabase
-      .from("apps")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-    if (error) toast.error(error.message);
-    else setApps((data ?? []) as App[]);
+      .from("empresa_apps" as never)
+      .select("app_id, apps(*)")
+      .eq("empresa_id", effectiveEmpresaId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    const list = ((data ?? []) as any[])
+      .map((r) => r.apps as App)
+      .filter((a) => a && a.is_active)
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    setApps(list);
   }
 
   useEffect(() => {
     load();
-  }, []);
+    // Recarrega ao alternar contexto/empresa
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSuperAdmin, impersonating, effectiveEmpresaId]);
 
   // Global keyboard shortcuts: Alt+R recados / Alt+C calculadora
   useEffect(() => {
@@ -691,6 +734,17 @@ function Hub({
             <UserStatusBadge />
             <HeaderNotificationBell />
             <ChatButton />
+            {isSuperAdmin && !impersonating && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Painel Super Admin"
+                title="Painel Super Admin"
+                onClick={() => setSuperPanelOpen(true)}
+              >
+                <Globe className="w-5 h-5" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -740,6 +794,8 @@ function Hub({
           </div>
         </div>
       </header>
+
+      <ImpersonationBanner />
 
       <section className="mx-auto max-w-6xl px-3 sm:px-4 pt-4 pb-2">
         <Greeting email={email} reloadKey={profileVersion} />
@@ -865,6 +921,9 @@ function Hub({
           onClose={() => setBulkEditOpen(false)}
           onSaved={load}
         />
+      )}
+      {isSuperAdmin && (
+        <SuperAdminPanel open={superPanelOpen} onClose={() => setSuperPanelOpen(false)} />
       )}
       <MyProfileDialog
         open={profileOpen}

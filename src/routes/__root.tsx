@@ -3,6 +3,7 @@ import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/r
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
+import { SuperAdminProvider } from "@/lib/superAdmin";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -75,10 +76,12 @@ function RootComponent() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <main>
-          <Outlet />
-        </main>
-        <Toaster />
+        <SuperAdminProvider>
+          <main>
+            <Outlet />
+          </main>
+          <Toaster />
+        </SuperAdminProvider>
       </AuthProvider>
     </ThemeProvider>
   );
