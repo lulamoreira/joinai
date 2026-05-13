@@ -33,6 +33,27 @@ export function ChatButton() {
     if (!open) setTick((t) => t + 1);
   }, [open]);
 
+  // When the panel opens (or tab becomes visible while it's open), close any
+  // lingering OS notifications — the user has clearly seen the messages.
+  useEffect(() => {
+    function closeAll() {
+      openNotificationsRef.current.forEach((n) => {
+        try {
+          n.close();
+        } catch {
+          /* noop */
+        }
+      });
+      openNotificationsRef.current.clear();
+    }
+    if (open) closeAll();
+    function onVis() {
+      if (open && document.visibilityState === "visible") closeAll();
+    }
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [open]);
+
   useEffect(() => {
     if (!open || !myEmail || loading) return;
     try {
