@@ -35,13 +35,12 @@ export function groupTarefasByDay(
   const noPrazo: Tarefa[] = [];
   const todayKey = ymd(new Date());
   for (const t of items) {
-    if (t.concluida) continue;
     if (!t.prazo) {
       noPrazo.push(t);
       continue;
     }
     const key = ymd(new Date(t.prazo));
-    if (key < todayKey) {
+    if (key < todayKey && !t.concluida) {
       overdue.push(t);
       continue;
     }
