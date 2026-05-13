@@ -36,19 +36,21 @@ export function ChatButton() {
   // When the panel opens (or tab becomes visible while it's open), close any
   // lingering OS notifications — the user has clearly seen the messages.
   useEffect(() => {
-    function closeAll() {
+    if (open) dismissAllSurfaced();
+    function onVis() {
+      if (document.visibilityState !== "visible") return;
+      // Returning to the tab → OS notifications are noise. Dismiss them all.
+      // If the chat is also open, dismiss in-app toasts too (messages are read).
       openNotificationsRef.current.forEach((n) => {
-        try {
-          n.close();
-        } catch {
-          /* noop */
-        }
+        try { n.close(); } catch { /* noop */ }
       });
       openNotificationsRef.current.clear();
-    }
-    if (open) closeAll();
-    function onVis() {
-      if (open && document.visibilityState === "visible") closeAll();
+      if (open) {
+        toastIdsRef.current.forEach((id) => {
+          try { toast.dismiss(id); } catch { /* noop */ }
+        });
+        toastIdsRef.current.clear();
+      }
     }
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
@@ -96,6 +98,11 @@ export function ChatButton() {
       if (seenIdsRef.current) {
         items.forEach((m) => seenIdsRef.current?.add(m.id));
       }
+      // The panel is open and we just persisted read-up-to timestamps for every
+      // visible scope — anything previously surfaced is now read. Tear down all
+      // remaining toast / OS notifications in the same flow so the "Nova
+      // mensagem" surface clears immediately.
+      dismissAllSurfaced();
       setTick((t) => t + 1);
     } catch {
       /* noop */
@@ -162,8 +169,20 @@ export function ChatButton() {
   const notifiedIdsKey = (email: string) => `hub:chat:notifiedIds:${email.toLowerCase()}`;
   const lastNotifiedAtRef = useRef<number>(0);
   const notifiedIdsRef = useRef<Set<string>>(new Set());
-  // Track open OS notifications so we can close them once the user reads the chat
-  const openNotificationsRef = useRef<Set<Notification>>(new Set());
+  // Track open OS notifications + sonner toast IDs per message so we can
+  // dismiss them once the underlying message is marked as read.
+  const openNotificationsRef = useRef<Map<string, Notification>>(new Map());
+  const toastIdsRef = useRef<Map<string, string | number>>(new Map());
+  function dismissAllSurfaced() {
+    openNotificationsRef.current.forEach((n) => {
+      try { n.close(); } catch { /* noop */ }
+    });
+    openNotificationsRef.current.clear();
+    toastIdsRef.current.forEach((id) => {
+      try { toast.dismiss(id); } catch { /* noop */ }
+    });
+    toastIdsRef.current.clear();
+  }
   const baseTitleRef = useRef<string>(
     typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "",
   );
@@ -309,13 +328,13 @@ export function ChatButton() {
             tag: `chat-${m.id}`,
             silent: false,
           });
-          openNotificationsRef.current.add(n);
-          n.onclose = () => openNotificationsRef.current.delete(n);
+          openNotificationsRef.current.set(m.id, n);
+          n.onclose = () => openNotificationsRef.current.delete(m.id);
           n.onclick = () => {
             window.focus();
             window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             n.close();
-            openNotificationsRef.current.delete(n);
+            openNotificationsRef.current.delete(m.id);
           };
         } catch {
           /* noop */
@@ -324,8 +343,10 @@ export function ChatButton() {
 
       // In-app toast (skip if panel already open and tab visible)
       if (notif.toast && !(open && document.visibilityState === "visible")) {
-        toast(title, {
+        const tid = toast(title, {
           description: body,
+          onDismiss: () => toastIdsRef.current.delete(m.id),
+          onAutoClose: () => toastIdsRef.current.delete(m.id),
           action: {
             label: "Abrir",
             onClick: () => {
@@ -333,6 +354,7 @@ export function ChatButton() {
             },
           },
         });
+        toastIdsRef.current.set(m.id, tid);
       }
     }
   }, [items, myEmail, notif.os, notif.toast, open, loading]);
