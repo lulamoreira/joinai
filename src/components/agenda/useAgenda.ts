@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Compromisso } from "./utils";
+import { useInsertContext } from "@/lib/superAdmin";
 
 export type CreateInput = Omit<Compromisso, "id" | "created_at" | "criado_por">;
 
@@ -9,6 +10,7 @@ export function useAgenda() {
   const [items, setItems] = useState<Compromisso[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentEmail, setCurrentEmail] = useState<string>("");
+  const insertContext = useInsertContext();
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -91,7 +93,7 @@ export function useAgenda() {
       if (list.length === 0) return false;
       const { error } = await supabase
         .from("compromissos")
-        .insert(list.map((r) => ({ ...r, criado_por: currentEmail })));
+        .insert(list.map((r) => ({ ...r, ...insertContext, criado_por: currentEmail })));
       if (error) {
         toast.error(`Erro ao criar: ${error.message}`);
         return false;
@@ -103,7 +105,7 @@ export function useAgenda() {
       );
       return true;
     },
-    [currentEmail],
+    [currentEmail, insertContext],
   );
 
   const updateCompromisso = useCallback(

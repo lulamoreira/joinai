@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { UserStatus } from "./status";
+import { useHideSuperAdmins } from "@/lib/superAdmin";
 
 export type TeamMember = {
   user_id: string;
@@ -19,6 +20,7 @@ export type TeamMember = {
 export function useTeamPresence() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const { shouldHideEmail } = useHideSuperAdmins();
 
   useEffect(() => {
     let active = true;
@@ -77,5 +79,9 @@ export function useTeamPresence() {
     };
   }, []);
 
-  return { members, loading };
+  const visibleMembers = useMemo(
+    () => members.filter((m) => !shouldHideEmail(m.email)),
+    [members, shouldHideEmail],
+  );
+  return { members: visibleMembers, loading };
 }

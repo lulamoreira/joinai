@@ -25,6 +25,7 @@ import {
   type Recorrencia,
 } from "./utils";
 import { StatusDot } from "@/components/team/UserStatusBadge";
+import { useHideSuperAdmins } from "@/lib/superAdmin";
 
 const Schema = z
   .object({
@@ -92,6 +93,7 @@ export function AppointmentDialog({
   const [recFimValor, setRecFimValor] = useState<number>(4);
   const [recFimData, setRecFimData] = useState<string>("");
   const [saving, setSaving] = useState(false);
+  const { shouldHideEmail } = useHideSuperAdmins();
 
   useEffect(() => {
     if (!open) return;
@@ -101,9 +103,9 @@ export function AppointmentDialog({
         .select("email, full_name, user_status")
         .eq("status", "approved")
         .order("full_name", { ascending: true });
-      setEmails((data ?? []) as any);
+      setEmails(((data ?? []) as any[]).filter((p) => !shouldHideEmail(p.email)));
     })();
-  }, [open]);
+  }, [open, shouldHideEmail]);
 
   useEffect(() => {
     if (!open) return;

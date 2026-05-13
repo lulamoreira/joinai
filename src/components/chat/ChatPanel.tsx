@@ -44,6 +44,7 @@ import { Switch } from "@/components/ui/switch";
 import { Settings, X } from "lucide-react";
 import { useChatGroups, type ChatGroup } from "./useChat";
 import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
+import { useInsertContext } from "@/lib/superAdmin";
 
 /* -------------------------------------------------------------- */
 /* Mention helpers                                                 */
@@ -881,6 +882,7 @@ function Composer({
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const [mention, setMention] = useState<{ query: string; start: number } | null>(null);
   const [mentionIdx, setMentionIdx] = useState(0);
+  const insertContext = useInsertContext();
 
   const mentionCandidates = useMemo(() => {
     if (!mention) return [];
@@ -936,6 +938,7 @@ function Composer({
         gif_preview: payload?.gif_preview ?? null,
         reply_to: replyTo?.id ?? null,
         reply_preview: replyTo ? `${nameFor(replyTo.criado_por)}: ${previewOf(replyTo)}` : null,
+        ...insertContext,
       });
       setText("");
       onCancelReply();
