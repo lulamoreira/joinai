@@ -33,6 +33,27 @@ export function ChatButton() {
     if (!open) setTick((t) => t + 1);
   }, [open]);
 
+  // When the panel opens (or tab becomes visible while it's open), close any
+  // lingering OS notifications — the user has clearly seen the messages.
+  useEffect(() => {
+    function closeAll() {
+      openNotificationsRef.current.forEach((n) => {
+        try {
+          n.close();
+        } catch {
+          /* noop */
+        }
+      });
+      openNotificationsRef.current.clear();
+    }
+    if (open) closeAll();
+    function onVis() {
+      if (open && document.visibilityState === "visible") closeAll();
+    }
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [open]);
+
   useEffect(() => {
     if (!open || !myEmail || loading) return;
     try {
@@ -141,6 +162,8 @@ export function ChatButton() {
   const notifiedIdsKey = (email: string) => `hub:chat:notifiedIds:${email.toLowerCase()}`;
   const lastNotifiedAtRef = useRef<number>(0);
   const notifiedIdsRef = useRef<Set<string>>(new Set());
+  // Track open OS notifications so we can close them once the user reads the chat
+  const openNotificationsRef = useRef<Set<Notification>>(new Set());
   const baseTitleRef = useRef<string>(
     typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "",
   );
@@ -286,10 +309,13 @@ export function ChatButton() {
             tag: `chat-${m.id}`,
             silent: false,
           });
+          openNotificationsRef.current.add(n);
+          n.onclose = () => openNotificationsRef.current.delete(n);
           n.onclick = () => {
             window.focus();
             window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             n.close();
+            openNotificationsRef.current.delete(n);
           };
         } catch {
           /* noop */
