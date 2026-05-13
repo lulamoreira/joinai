@@ -1,0 +1,7 @@
+# JoinAI
+
+> Hub corporativo da equipe: agenda compartilhada, tarefas, mural de comunicados, chat interno e launcher de aplicativos em um só lugar.
+
+## Pages
+
+- [Home](/): Painel principal com agenda, tarefas, mural, links rápidos e chat da equipe.
