@@ -137,6 +137,7 @@ export type Database = {
           dm_to: string | null
           edited: boolean
           edited_at: string | null
+          empresa_id: string | null
           gif_preview: string | null
           gif_url: string | null
           group_id: string | null
@@ -144,6 +145,7 @@ export type Database = {
           reactions: Json
           reply_preview: string | null
           reply_to: string | null
+          setor_id: string | null
         }
         Insert: {
           channel?: string | null
@@ -154,6 +156,7 @@ export type Database = {
           dm_to?: string | null
           edited?: boolean
           edited_at?: string | null
+          empresa_id?: string | null
           gif_preview?: string | null
           gif_url?: string | null
           group_id?: string | null
@@ -161,6 +164,7 @@ export type Database = {
           reactions?: Json
           reply_preview?: string | null
           reply_to?: string | null
+          setor_id?: string | null
         }
         Update: {
           channel?: string | null
@@ -171,6 +175,7 @@ export type Database = {
           dm_to?: string | null
           edited?: boolean
           edited_at?: string | null
+          empresa_id?: string | null
           gif_preview?: string | null
           gif_url?: string | null
           group_id?: string | null
@@ -178,8 +183,16 @@ export type Database = {
           reactions?: Json
           reply_preview?: string | null
           reply_to?: string | null
+          setor_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "chat_messages_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chat_messages_group_id_fkey"
             columns: ["group_id"]
@@ -192,6 +205,13 @@ export type Database = {
             columns: ["reply_to"]
             isOneToOne: false
             referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
             referencedColumns: ["id"]
           },
         ]
@@ -242,10 +262,12 @@ export type Database = {
           data_hora_fim: string | null
           descricao: string | null
           dia_inteiro: boolean
+          empresa_id: string | null
           id: string
           participantes: string[]
           recorrencia: Json | null
           recorrencia_grupo: string | null
+          setor_id: string | null
           titulo: string
           todos: boolean
         }
@@ -256,10 +278,12 @@ export type Database = {
           data_hora_fim?: string | null
           descricao?: string | null
           dia_inteiro?: boolean
+          empresa_id?: string | null
           id?: string
           participantes?: string[]
           recorrencia?: Json | null
           recorrencia_grupo?: string | null
+          setor_id?: string | null
           titulo: string
           todos?: boolean
         }
@@ -270,14 +294,31 @@ export type Database = {
           data_hora_fim?: string | null
           descricao?: string | null
           dia_inteiro?: boolean
+          empresa_id?: string | null
           id?: string
           participantes?: string[]
           recorrencia?: Json | null
           recorrencia_grupo?: string | null
+          setor_id?: string | null
           titulo?: string
           todos?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "compromissos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromissos_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comunicado_respostas: {
         Row: {
@@ -319,25 +360,100 @@ export type Database = {
           conteudo: string
           created_at: string
           criado_por: string
+          empresa_id: string | null
           fixado: boolean
           id: string
+          setor_id: string | null
           titulo: string
         }
         Insert: {
           conteudo: string
           created_at?: string
           criado_por: string
+          empresa_id?: string | null
           fixado?: boolean
           id?: string
+          setor_id?: string | null
           titulo: string
         }
         Update: {
           conteudo?: string
           created_at?: string
           criado_por?: string
+          empresa_id?: string | null
           fixado?: boolean
           id?: string
+          setor_id?: string | null
           titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comunicados_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comunicados_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      empresa_apps: {
+        Row: {
+          app_id: string
+          empresa_id: string
+        }
+        Insert: {
+          app_id: string
+          empresa_id: string
+        }
+        Update: {
+          app_id?: string
+          empresa_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "empresa_apps_app_id_fkey"
+            columns: ["app_id"]
+            isOneToOne: false
+            referencedRelation: "apps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "empresa_apps_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      empresas: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          logo_emoji: string | null
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          logo_emoji?: string | null
+          nome: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          logo_emoji?: string | null
+          nome?: string
         }
         Relationships: []
       }
@@ -409,6 +525,7 @@ export type Database = {
           created_at: string
           created_by: string
           email: string | null
+          empresa_id: string | null
           expires_at: string
           id: string
           max_uses: number
@@ -416,6 +533,7 @@ export type Database = {
           mostrar_links: boolean
           mostrar_mural: boolean
           revoked_at: string | null
+          setor_id: string | null
           uses_count: number
         }
         Insert: {
@@ -426,6 +544,7 @@ export type Database = {
           created_at?: string
           created_by: string
           email?: string | null
+          empresa_id?: string | null
           expires_at: string
           id?: string
           max_uses?: number
@@ -433,6 +552,7 @@ export type Database = {
           mostrar_links?: boolean
           mostrar_mural?: boolean
           revoked_at?: string | null
+          setor_id?: string | null
           uses_count?: number
         }
         Update: {
@@ -443,6 +563,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           email?: string | null
+          empresa_id?: string | null
           expires_at?: string
           id?: string
           max_uses?: number
@@ -450,39 +571,76 @@ export type Database = {
           mostrar_links?: boolean
           mostrar_mural?: boolean
           revoked_at?: string | null
+          setor_id?: string | null
           uses_count?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "invites_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invites_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       links_rapidos: {
         Row: {
           categoria: string
           created_at: string
+          empresa_id: string | null
           icone_emoji: string
           id: string
           nome: string
+          setor_id: string | null
           sort_order: number
           url: string
         }
         Insert: {
           categoria: string
           created_at?: string
+          empresa_id?: string | null
           icone_emoji?: string
           id?: string
           nome: string
+          setor_id?: string | null
           sort_order?: number
           url: string
         }
         Update: {
           categoria?: string
           created_at?: string
+          empresa_id?: string | null
           icone_emoji?: string
           id?: string
           nome?: string
+          setor_id?: string | null
           sort_order?: number
           url?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "links_rapidos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "links_rapidos_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notificacao_config: {
         Row: {
@@ -546,6 +704,7 @@ export type Database = {
           created_at: string
           data_nascimento: string | null
           email: string
+          empresa_id: string | null
           exibir_aniversario: boolean
           full_name: string | null
           id: string
@@ -556,6 +715,7 @@ export type Database = {
           permitir_links: boolean
           permitir_mural: boolean
           phone: string | null
+          setor_id: string | null
           status: Database["public"]["Enums"]["profile_status"]
           status_updated_at: string
           updated_at: string
@@ -569,6 +729,7 @@ export type Database = {
           created_at?: string
           data_nascimento?: string | null
           email: string
+          empresa_id?: string | null
           exibir_aniversario?: boolean
           full_name?: string | null
           id?: string
@@ -579,6 +740,7 @@ export type Database = {
           permitir_links?: boolean
           permitir_mural?: boolean
           phone?: string | null
+          setor_id?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           status_updated_at?: string
           updated_at?: string
@@ -592,6 +754,7 @@ export type Database = {
           created_at?: string
           data_nascimento?: string | null
           email?: string
+          empresa_id?: string | null
           exibir_aniversario?: boolean
           full_name?: string | null
           id?: string
@@ -602,13 +765,29 @@ export type Database = {
           permitir_links?: boolean
           permitir_mural?: boolean
           phone?: string | null
+          setor_id?: string | null
           status?: Database["public"]["Enums"]["profile_status"]
           status_updated_at?: string
           updated_at?: string
           user_id?: string
           user_status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recados: {
         Row: {
@@ -650,6 +829,77 @@ export type Database = {
             columns: ["resposta_de"]
             isOneToOne: false
             referencedRelation: "recados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      setores: {
+        Row: {
+          created_at: string
+          empresa_id: string
+          id: string
+          is_active: boolean
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          empresa_id: string
+          id?: string
+          is_active?: boolean
+          nome: string
+        }
+        Update: {
+          created_at?: string
+          empresa_id?: string
+          id?: string
+          is_active?: boolean
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "setores_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      superadmin_context: {
+        Row: {
+          ativo: boolean
+          empresa_id: string | null
+          setor_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ativo?: boolean
+          empresa_id?: string | null
+          setor_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ativo?: boolean
+          empresa_id?: string | null
+          setor_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "superadmin_context_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "superadmin_context_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "setores"
             referencedColumns: ["id"]
           },
         ]
@@ -748,6 +998,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_effective_empresa_id: { Args: never; Returns: string }
+      get_effective_setor_id: { Args: never; Returns: string }
+      get_my_empresa_id: { Args: never; Returns: string }
+      get_my_setor_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -755,6 +1009,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_company_admin: { Args: never; Returns: boolean }
       is_group_admin: {
         Args: { _email: string; _group_id: string }
         Returns: boolean
@@ -763,6 +1018,7 @@ export type Database = {
         Args: { _email: string; _group_id: string }
         Returns: boolean
       }
+      is_super_admin: { Args: never; Returns: boolean }
       redeem_invite: { Args: { _code: string }; Returns: Json }
       set_user_role: {
         Args: {
