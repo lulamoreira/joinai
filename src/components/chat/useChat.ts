@@ -175,6 +175,8 @@ export type SendInput = {
   gif_preview?: string | null;
   reply_to?: string | null;
   reply_preview?: string | null;
+  empresa_id?: string;
+  setor_id?: string;
 };
 
 export async function sendChatMessage(myEmail: string, input: SendInput) {
@@ -186,6 +188,8 @@ export async function sendChatMessage(myEmail: string, input: SendInput) {
     reply_to: input.reply_to ?? null,
     reply_preview: input.reply_preview ?? null,
   };
+  if (input.empresa_id) base.empresa_id = input.empresa_id;
+  if (input.setor_id) base.setor_id = input.setor_id;
   if (input.scope.kind === "geral") {
     base.channel = "geral";
   } else if (input.scope.kind === "dm") {
