@@ -778,7 +778,7 @@ export type Database = {
     }
     Enums: {
       access_mode: "all" | "specific"
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "company_admin"
       profile_status: "pending" | "approved" | "denied"
     }
     CompositeTypes: {
@@ -908,7 +908,7 @@ export const Constants = {
   public: {
     Enums: {
       access_mode: ["all", "specific"],
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "company_admin"],
       profile_status: ["pending", "approved", "denied"],
     },
   },
