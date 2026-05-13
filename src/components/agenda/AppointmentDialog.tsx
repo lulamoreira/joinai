@@ -311,6 +311,9 @@ export function AppointmentDialog({
                   type="date"
                   value={dataFim}
                   onChange={(e) => setDataFim(e.target.value)}
+                  onFocus={() => {
+                    if (!dataFim && dataInicio) setDataFim(dataInicio);
+                  }}
                   className={fimDateInvalid ? "border-destructive" : ""}
                 />
                 {fimDateInvalid && (
@@ -325,6 +328,16 @@ export function AppointmentDialog({
                   type="time"
                   value={horaFim}
                   onChange={(e) => setHoraFim(e.target.value)}
+                  onFocus={() => {
+                    if (!horaFim && horaInicio) {
+                      const [h, m] = horaInicio.split(":").map(Number);
+                      if (!Number.isNaN(h) && !Number.isNaN(m)) {
+                        const nh = String((h + 1) % 24).padStart(2, "0");
+                        const nm = String(m).padStart(2, "0");
+                        setHoraFim(`${nh}:${nm}`);
+                      }
+                    }
+                  }}
                   disabled={!horaInicio}
                 />
               </div>
