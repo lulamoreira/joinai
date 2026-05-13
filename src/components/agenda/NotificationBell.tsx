@@ -33,6 +33,8 @@ import { isUnread, useComunicadosRead } from "@/components/mural/useComunicadosR
 import { useRecados } from "@/components/recados/useRecados";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
+import { useTarefas, type Tarefa } from "./useTarefas";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Props = {
   items: Compromisso[];
@@ -45,6 +47,7 @@ export function NotificationBell({ items, currentEmail }: Props) {
   const { items: comunicados } = useComunicados();
   const { lastReadAt, markRead } = useComunicadosRead(currentEmail);
   const { items: recados, marcarLido } = useRecados();
+  const { items: tarefas, toggleConcluida } = useTarefas();
   const [now, setNow] = useState<number>(() => Date.now());
   const [configOpen, setConfigOpen] = useState(false);
 
@@ -97,6 +100,23 @@ export function NotificationBell({ items, currentEmail }: Props) {
     [recados],
   );
 
+  const pendingTarefas = useMemo<Tarefa[]>(() => {
+    if (!currentEmail) return [];
+    const limit = now + dias * 24 * 60 * 60 * 1000;
+    return tarefas
+      .filter((t) => {
+        if (t.concluida) return false;
+        const mine =
+          t.criado_por === currentEmail ||
+          t.responsavel_email === currentEmail;
+        if (!mine) return false;
+        if (!t.prazo) return false;
+        const ts = new Date(t.prazo).getTime();
+        return ts <= limit;
+      })
+      .sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? ""));
+  }, [tarefas, currentEmail, dias, now]);
+
   const unconfirmedUpcoming = useMemo(
     () =>
       upcoming.filter(
@@ -115,7 +135,8 @@ export function NotificationBell({ items, currentEmail }: Props) {
     unconfirmedUpcoming.length +
     birthdays.length +
     unreadComunicados.length +
-    unreadRecados.length;
+    unreadRecados.length +
+    pendingTarefas.length;
 
   const tooltipLines = [
     unconfirmedUpcoming.length > 0
@@ -129,6 +150,9 @@ export function NotificationBell({ items, currentEmail }: Props) {
       : null,
     birthdays.length > 0
       ? `${birthdays.length} aniversário${birthdays.length > 1 ? "s" : ""}`
+      : null,
+    pendingTarefas.length > 0
+      ? `${pendingTarefas.length} tarefa${pendingTarefas.length > 1 ? "s" : ""} pendente${pendingTarefas.length > 1 ? "s" : ""}`
       : null,
   ].filter(Boolean) as string[];
   const tooltipText =
@@ -202,12 +226,63 @@ export function NotificationBell({ items, currentEmail }: Props) {
             {upcoming.length === 0 &&
             birthdays.length === 0 &&
             unreadComunicados.length === 0 &&
-            unreadRecados.length === 0 ? (
+            unreadRecados.length === 0 &&
+            pendingTarefas.length === 0 ? (
               <p className="p-4 text-xs text-muted-foreground text-center">
                 Nenhum compromisso ou aniversário no período.
               </p>
             ) : (
               <ul className="divide-y divide-border">
+                {pendingTarefas.length > 0 && (
+                  <li className="px-3 py-1.5 bg-primary/10 text-[11px] font-semibold text-primary uppercase tracking-wide">
+                    ✅ Tarefas pendentes
+                  </li>
+                )}
+                {pendingTarefas.map((t) => {
+                  const overdue =
+                    !!t.prazo && new Date(t.prazo).getTime() < Date.now();
+                  return (
+                    <li key={`tar-${t.id}`} className="p-3">
+                      <div className="flex items-start gap-2">
+                        <Checkbox
+                          checked={t.concluida}
+                          onCheckedChange={() => void toggleConcluida(t)}
+                          className="mt-0.5"
+                          title="Marcar como concluída"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-sm">{t.titulo}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
+                            {t.prazo && (
+                              <span>
+                                {formatDateTimeBR(t.prazo)} ·{" "}
+                                <span
+                                  className={
+                                    overdue
+                                      ? "text-destructive font-medium"
+                                      : "text-primary font-medium"
+                                  }
+                                >
+                                  {overdue
+                                    ? "atrasada"
+                                    : formatRelativeDays(t.prazo)}
+                                </span>
+                              </span>
+                            )}
+                            <span>
+                              ●{" "}
+                              {t.prioridade === "alta"
+                                ? "Alta"
+                                : t.prioridade === "media"
+                                  ? "Média"
+                                  : "Baixa"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
                 {unreadRecados.length > 0 && (
                   <li className="px-3 py-1.5 bg-destructive/10 text-[11px] font-semibold text-destructive uppercase tracking-wide">
                     💬 Recados não lidos
