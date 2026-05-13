@@ -288,10 +288,13 @@ export function ChatButton() {
             tag: `chat-${m.id}`,
             silent: false,
           });
+          openNotificationsRef.current.add(n);
+          n.onclose = () => openNotificationsRef.current.delete(n);
           n.onclick = () => {
             window.focus();
             window.dispatchEvent(new CustomEvent("hub:chat-open", { detail: { scope } }));
             n.close();
+            openNotificationsRef.current.delete(n);
           };
         } catch {
           /* noop */
