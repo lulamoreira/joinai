@@ -141,6 +141,8 @@ export function ChatButton() {
   const notifiedIdsKey = (email: string) => `hub:chat:notifiedIds:${email.toLowerCase()}`;
   const lastNotifiedAtRef = useRef<number>(0);
   const notifiedIdsRef = useRef<Set<string>>(new Set());
+  // Track open OS notifications so we can close them once the user reads the chat
+  const openNotificationsRef = useRef<Set<Notification>>(new Set());
   const baseTitleRef = useRef<string>(
     typeof document !== "undefined" ? document.title.replace(/^\(\d+\)\s*/, "") : "",
   );
