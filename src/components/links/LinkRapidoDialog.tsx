@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import type { LinkRapido } from "./useLinksRapidos";
+import { useInsertContext } from "@/lib/superAdmin";
 
 type Props = {
   open: boolean;
@@ -156,6 +157,7 @@ function LinkEditor({
   const [categoria, setCategoria] = useState("");
   const [sortOrder, setSortOrder] = useState(0);
   const [busy, setBusy] = useState(false);
+  const insertContext = useInsertContext();
 
   useEffect(() => {
     if (!open) return;
@@ -198,6 +200,7 @@ function LinkEditor({
         icone_emoji: emoji || "🔗",
         categoria: c,
         sort_order: sortOrder,
+        ...insertContext,
       });
       if (error) toast.error(error.message);
       else {
