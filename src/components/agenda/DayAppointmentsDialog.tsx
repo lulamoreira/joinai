@@ -59,7 +59,13 @@ export function DayAppointmentsDialog({
   const dayItems = useMemo(() => {
     if (!date) return [];
     const map = groupByDay(items);
-    return map.get(ymd(date)) ?? [];
+    const arr = [...(map.get(ymd(date)) ?? [])];
+    arr.sort((a, b) => {
+      // dia inteiro primeiro, depois por hora de início
+      if (a.dia_inteiro !== b.dia_inteiro) return a.dia_inteiro ? -1 : 1;
+      return new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime();
+    });
+    return arr;
   }, [date, items]);
 
   if (!date) return null;
@@ -76,7 +82,12 @@ export function DayAppointmentsDialog({
   const tarefasList: Tarefa[] = [
     ...(isToday ? overdueTarefas : []),
     ...tarefas,
-  ];
+  ].sort((a, b) => {
+    // sem prazo vai para o fim
+    const ax = a.prazo ? new Date(a.prazo).getTime() : Number.POSITIVE_INFINITY;
+    const bx = b.prazo ? new Date(b.prazo).getTime() : Number.POSITIVE_INFINITY;
+    return ax - bx;
+  });
 
   function nameFor(email: string | null): string {
     if (!email) return "";
