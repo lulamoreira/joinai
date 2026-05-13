@@ -106,6 +106,15 @@ export function DayAppointmentsDialog({
           <ul className="space-y-2">
             {dayItems.map((c) => {
               const mine = c.criado_por === currentEmail;
+              const canEdit =
+                mine ||
+                c.todos === true ||
+                (Array.isArray(c.participantes) &&
+                  c.participantes.includes(currentEmail));
+              const endMs = c.data_hora_fim
+                ? new Date(c.data_hora_fim).getTime()
+                : null;
+              const ended = endMs !== null && endMs < Date.now();
               return (
                 <li
                   key={c.id}
@@ -114,9 +123,19 @@ export function DayAppointmentsDialog({
                   <div className="text-xs text-muted-foreground">
                     {formatRangeBR(c)}
                   </div>
-                  <div className="font-semibold flex items-center gap-1">
+                  <div className="font-semibold flex items-center gap-1 flex-wrap">
                     {c.recorrencia_grupo && <span title="Recorrente">🔁</span>}
-                    {capitalizeTitle(c.titulo)}
+                    <span className={ended ? "line-through text-muted-foreground" : ""}>
+                      {capitalizeTitle(c.titulo)}
+                    </span>
+                    {ended && (
+                      <span
+                        className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                        title="Compromisso encerrado"
+                      >
+                        ✓ Encerrado
+                      </span>
+                    )}
                   </div>
                   {c.descricao && (
                     <div className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">
@@ -130,22 +149,26 @@ export function DayAppointmentsDialog({
                         ? c.participantes.join(", ")
                         : "—"}
                   </div>
-                  {mine && (
+                  {(canEdit || mine) && (
                     <div className="flex gap-2 mt-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onEdit(c)}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => onDelete(c)}
-                      >
-                        Excluir
-                      </Button>
+                      {canEdit && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onEdit(c)}
+                        >
+                          Editar
+                        </Button>
+                      )}
+                      {mine && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => onDelete(c)}
+                        >
+                          Excluir
+                        </Button>
+                      )}
                     </div>
                   )}
                 </li>
