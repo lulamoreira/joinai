@@ -2755,6 +2755,14 @@ function EditInviteDialog({
               </div>
             )}
           </div>
+          <InviteScopePicker
+            empresaId={scopeEmpresa}
+            setorId={scopeSetor}
+            onChange={(e, s) => {
+              setScopeEmpresa(e);
+              setScopeSetor(s);
+            }}
+          />
           <DialogFooter className="gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
