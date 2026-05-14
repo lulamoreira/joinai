@@ -772,13 +772,15 @@ function Hub({
                   👤 Meus dados
                 </DropdownMenuItem>
                 <ThemeMenuItem />
-                {isAdmin && (
+                {(isAdmin || isCompanyAdmin) && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
-                      {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
-                    </DropdownMenuItem>
-                    {adminActive && (
+                    {isAdmin && (
+                      <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
+                        {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
+                      </DropdownMenuItem>
+                    )}
+                    {canAdminUsers && (
                       <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
                         👥 Usuários
                       </DropdownMenuItem>
