@@ -2307,6 +2307,14 @@ function InvitesPanel({
               </div>
             )}
           </div>
+          <InviteScopePicker
+            empresaId={scopeEmpresa}
+            setorId={scopeSetor}
+            onChange={(e, s) => {
+              setScopeEmpresa(e);
+              setScopeSetor(s);
+            }}
+          />
           <Button type="submit" className="w-full" disabled={busy}>
             Gerar convite
           </Button>
