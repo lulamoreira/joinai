@@ -1558,6 +1558,11 @@ function UsersSheet({
   apps: App[];
 }) {
   const { user: currentUser } = useAuth();
+  const {
+    isCompanyAdmin,
+    isSuperAdmin,
+    profileEmpresaId,
+  } = useSuperAdmin();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [accessByUser, setAccessByUser] = useState<Record<string, Set<string>>>({});
   const [loading, setLoading] = useState(false);
