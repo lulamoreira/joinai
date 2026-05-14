@@ -1873,6 +1873,11 @@ function UsersSheet({
                         currentRole={rolesByUser[p.user_id] ?? "user"}
                         isSelf={currentUser?.id === p.user_id}
                         onChange={(r) => changeRole(p.user_id, r)}
+                        allowedRoles={
+                          isCompanyAdmin && !isSuperAdmin
+                            ? ["company_admin", "moderator", "user"]
+                            : undefined
+                        }
                       />
                       {p.status_updated_at && (
                         <span
