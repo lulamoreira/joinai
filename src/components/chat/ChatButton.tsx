@@ -271,6 +271,22 @@ export function ChatButton() {
           continue;
         }
 
+        if (m.channel === "setor" && m.setor_id) {
+          let lastRead = 0;
+          try {
+            lastRead = parseInt(
+              localStorage.getItem(
+                readKey({ kind: "setor", setorId: m.setor_id, empresaId: null }, myEmail),
+              ) ?? "0",
+              10,
+            );
+          } catch {
+            lastRead = 0;
+          }
+          if (m.criado_por === myEmail || ts <= lastRead) seeded.add(m.id);
+          continue;
+        }
+
         if (m.group_id) {
           let lastRead = 0;
           try {
@@ -307,6 +323,7 @@ export function ChatButton() {
       if (m.criado_por === myEmail) continue;
       const forMe =
         m.channel === "geral" ||
+        m.channel === "setor" ||
         (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase() ||
         !!m.group_id;
       if (!forMe) continue;
@@ -333,12 +350,16 @@ export function ChatButton() {
       const scope: ChatScope =
         m.channel === "geral"
           ? { kind: "geral" }
+          : m.channel === "setor" && m.setor_id
+            ? { kind: "setor", setorId: m.setor_id, empresaId: m.empresa_id ?? null }
           : m.group_id
             ? { kind: "group", groupId: m.group_id }
             : { kind: "dm", other: m.dm_from ?? "" };
       const title =
         m.channel === "geral"
           ? `#geral · ${m.criado_por}`
+          : m.channel === "setor"
+            ? `#setor · ${m.criado_por}`
           : m.group_id
             ? `Grupo · ${m.criado_por}`
             : `${m.criado_por}`;
