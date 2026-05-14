@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Pencil, Plus, Trash2, UserCheck } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useSuperAdmin, type Empresa, type Setor } from "@/lib/superAdmin";
 
 type Props = { open: boolean; onClose: () => void };
