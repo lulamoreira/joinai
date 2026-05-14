@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
 
 /* -------------------------------------------------------------- */
 /* Types                                                          */
@@ -276,13 +277,34 @@ export function useSuperAdmin(): Ctx {
  * (the underlying tables allow NULL until rows are tenant-assigned).
  */
 export function useInsertContext(): { empresa_id?: string; setor_id?: string } {
-  const { effectiveEmpresaId, effectiveSetorId } = useSuperAdmin();
+  const { isSuperAdmin, context, profileEmpresaId, profileSetorId } = useSuperAdmin();
   return useMemo(() => {
     const out: { empresa_id?: string; setor_id?: string } = {};
-    if (effectiveEmpresaId) out.empresa_id = effectiveEmpresaId;
-    if (effectiveSetorId) out.setor_id = effectiveSetorId;
+    if (isSuperAdmin) {
+      // Super admin: stamp empresa from active context, never a setor.
+      if (context?.ativo && context.empresa_id) out.empresa_id = context.empresa_id;
+    } else {
+      if (profileEmpresaId) out.empresa_id = profileEmpresaId;
+      if (profileSetorId) out.setor_id = profileSetorId;
+    }
     return out;
-  }, [effectiveEmpresaId, effectiveSetorId]);
+  }, [isSuperAdmin, context, profileEmpresaId, profileSetorId]);
+}
+
+/**
+ * Gate for participation actions (sending messages, creating compromissos,
+ * posting comunicados). Super admins must have an active empresa context
+ * before participating. Regular users always pass.
+ */
+export function useCanParticipate() {
+  const { isSuperAdmin, context } = useSuperAdmin();
+  const canParticipate = !isSuperAdmin || !!context?.ativo;
+  const requireParticipation = useCallback(() => {
+    if (canParticipate) return true;
+    toast.error("Selecione uma empresa para participar");
+    return false;
+  }, [canParticipate]);
+  return { canParticipate, requireParticipation };
 }
 
 /**

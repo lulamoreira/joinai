@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Comunicado } from "./useComunicados";
-import { useInsertContext } from "@/lib/superAdmin";
+import { useInsertContext, useCanParticipate } from "@/lib/superAdmin";
 
 type Props = {
   open: boolean;
@@ -34,6 +34,7 @@ export function ComunicadoDialog({
   const [conteudo, setConteudo] = useState("");
   const [saving, setSaving] = useState(false);
   const insertContext = useInsertContext();
+  const { requireParticipation } = useCanParticipate();
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +53,7 @@ export function ComunicadoDialog({
       toast.error("Conteúdo de 1 a 1000 caracteres");
       return;
     }
+    if (!editing && !requireParticipation()) return;
     setSaving(true);
     if (editing) {
       const { error } = await supabase

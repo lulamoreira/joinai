@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Pencil, Plus, Trash2, UserCheck } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useSuperAdmin, type Empresa, type Setor } from "@/lib/superAdmin";
 
 type Props = { open: boolean; onClose: () => void };
@@ -50,10 +50,8 @@ type App = {
 
 export function SuperAdminPanel({ open, onClose }: Props) {
   const [tab, setTab] = useState("empresas");
-  const [impersonateEmpresa, setImpersonateEmpresa] = useState<Empresa | null>(null);
 
   return (
-    <>
       <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -66,7 +64,7 @@ export function SuperAdminPanel({ open, onClose }: Props) {
               <TabsTrigger value="apps">📱 Apps por Empresa</TabsTrigger>
             </TabsList>
             <TabsContent value="empresas" className="mt-4">
-              <EmpresasTab onImpersonate={(e) => setImpersonateEmpresa(e)} onClose={onClose} />
+              <EmpresasTab onClose={onClose} />
             </TabsContent>
             <TabsContent value="setores" className="mt-4">
               <SetoresTab />
@@ -77,16 +75,6 @@ export function SuperAdminPanel({ open, onClose }: Props) {
           </Tabs>
         </DialogContent>
       </Dialog>
-
-      <ImpersonateDialog
-        empresa={impersonateEmpresa}
-        onClose={() => setImpersonateEmpresa(null)}
-        onActivated={() => {
-          setImpersonateEmpresa(null);
-          onClose();
-        }}
-      />
-    </>
   );
 }
 
@@ -94,16 +82,25 @@ export function SuperAdminPanel({ open, onClose }: Props) {
 /* Empresas tab                                                    */
 /* -------------------------------------------------------------- */
 
-function EmpresasTab({
-  onImpersonate,
-}: {
-  onImpersonate: (e: Empresa) => void;
-  onClose: () => void;
-}) {
+function EmpresasTab({ onClose }: { onClose: () => void }) {
+  const { activateContext } = useSuperAdmin();
   const [items, setItems] = useState<Empresa[]>([]);
   const [editing, setEditing] = useState<Empresa | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Empresa | null>(null);
+  const [activatingId, setActivatingId] = useState<string | null>(null);
+
+  async function handleActivate(e: Empresa) {
+    setActivatingId(e.id);
+    const ok = await activateContext(e.id, null);
+    setActivatingId(null);
+    if (ok) {
+      toast.success(`Participando como admin: ${e.nome}`);
+      onClose();
+    } else {
+      toast.error("Não foi possível ativar o contexto");
+    }
+  }
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -176,11 +173,11 @@ function EmpresasTab({
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => onImpersonate(e)}
-                title="Entrar como membro"
+                onClick={() => handleActivate(e)}
+                disabled={activatingId === e.id}
+                title="Participar desta empresa"
               >
-                <UserCheck className="w-3.5 h-3.5 mr-1" />
-                Entrar como membro
+                👑 Participar desta empresa
               </Button>
               <Button
                 size="icon"
@@ -704,86 +701,4 @@ function AppsTab() {
   );
 }
 
-/* -------------------------------------------------------------- */
-/* Impersonation dialog                                            */
-/* -------------------------------------------------------------- */
 
-function ImpersonateDialog({
-  empresa,
-  onClose,
-  onActivated,
-}: {
-  empresa: Empresa | null;
-  onClose: () => void;
-  onActivated: () => void;
-}) {
-  const { activateContext } = useSuperAdmin();
-  const [setores, setSetores] = useState<Setor[]>([]);
-  const [setorId, setSetorId] = useState<string>("__all");
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!empresa) return;
-    setSetorId("__all");
-    (async () => {
-      const { data } = await supabase
-        .from("setores" as never)
-        .select("*")
-        .eq("empresa_id", empresa.id)
-        .eq("is_active", true)
-        .order("nome", { ascending: true });
-      setSetores(((data ?? []) as unknown) as Setor[]);
-    })();
-  }, [empresa]);
-
-  async function confirm() {
-    if (!empresa) return;
-    setBusy(true);
-    const ok = await activateContext(empresa.id, setorId === "__all" ? null : setorId);
-    setBusy(false);
-    if (ok) {
-      toast.success(`Modo membro ativo: ${empresa.nome}`);
-      onActivated();
-    } else {
-      toast.error("Não foi possível ativar o contexto");
-    }
-  }
-
-  return (
-    <Dialog open={!!empresa} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            Entrar em {empresa?.nome ?? ""} como membro
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label>Setor</Label>
-            <Select value={setorId} onValueChange={setSetorId}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all">Todos os setores</SelectItem>
-                {setores.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
-            Cancelar
-          </Button>
-          <Button onClick={confirm} disabled={busy}>
-            {busy ? "Entrando…" : "Entrar"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
