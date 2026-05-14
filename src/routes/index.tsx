@@ -2064,6 +2064,8 @@ function InvitesPanel({
   const [renewTarget, setRenewTarget] = useState<Invite | null>(null);
   const [renewDays, setRenewDays] = useState(7);
   const [renewBusy, setRenewBusy] = useState(false);
+  const [scopeEmpresa, setScopeEmpresa] = useState<string | null>(null);
+  const [scopeSetor, setScopeSetor] = useState<string | null>(null);
 
   useEffect(() => {
     if (prefill && prefill.email) {
@@ -2099,7 +2101,7 @@ function InvitesPanel({
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const expires = new Date(Date.now() + days * 86400000).toISOString();
-    const { error } = await supabase.from("invites").insert({
+    const payload: any = {
       code: generateCode(),
       email: email.trim() || null,
       access_mode: mode,
@@ -2111,7 +2113,10 @@ function InvitesPanel({
       mostrar_mural: showMural,
       mostrar_links: showLinks,
       calendar_mode: calMode,
-    });
+    };
+    if (scopeEmpresa) payload.empresa_id = scopeEmpresa;
+    if (scopeSetor) payload.setor_id = scopeSetor;
+    const { error } = await supabase.from("invites").insert(payload);
     setBusy(false);
     if (error) toast.error(error.message);
     else {
