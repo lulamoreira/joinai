@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Compromisso } from "./utils";
-import { useInsertContext } from "@/lib/superAdmin";
+import { useInsertContext, useCanParticipate } from "@/lib/superAdmin";
 
 export type CreateInput = Omit<Compromisso, "id" | "created_at" | "criado_por">;
 
@@ -11,6 +11,7 @@ export function useAgenda() {
   const [loading, setLoading] = useState(true);
   const [currentEmail, setCurrentEmail] = useState<string>("");
   const insertContext = useInsertContext();
+  const { requireParticipation } = useCanParticipate();
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -89,6 +90,7 @@ export function useAgenda() {
         toast.error("Sessão expirada");
         return false;
       }
+      if (!requireParticipation()) return false;
       const list = Array.isArray(rows) ? rows : [rows];
       if (list.length === 0) return false;
       const { error } = await supabase
@@ -105,7 +107,7 @@ export function useAgenda() {
       );
       return true;
     },
-    [currentEmail, insertContext],
+    [currentEmail, insertContext, requireParticipation],
   );
 
   const updateCompromisso = useCallback(
