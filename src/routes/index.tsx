@@ -1490,10 +1490,12 @@ function RoleBadge({
   currentRole,
   isSelf,
   onChange,
+  allowedRoles,
 }: {
   currentRole: AppRole;
   isSelf: boolean;
   onChange: (newRole: AppRole) => void | Promise<void>;
+  allowedRoles?: AppRole[];
 }) {
   const info = roleInfo(currentRole);
   if (isSelf) {
@@ -1519,7 +1521,9 @@ function RoleBadge({
         <p className="px-2 py-1 text-[11px] uppercase tracking-wide text-muted-foreground">
           Alterar papel
         </p>
-        {ROLE_OPTIONS.map((r) => {
+        {ROLE_OPTIONS.filter(
+          (r) => !allowedRoles || allowedRoles.includes(r.value),
+        ).map((r) => {
           const selected = r.value === currentRole;
           return (
             <button
