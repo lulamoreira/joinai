@@ -44,7 +44,7 @@ import { Switch } from "@/components/ui/switch";
 import { Settings, X } from "lucide-react";
 import { useChatGroups, type ChatGroup } from "./useChat";
 import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
-import { useInsertContext } from "@/lib/superAdmin";
+import { useInsertContext, useCanParticipate } from "@/lib/superAdmin";
 
 /* -------------------------------------------------------------- */
 /* Mention helpers                                                 */
@@ -883,6 +883,7 @@ function Composer({
   const [mention, setMention] = useState<{ query: string; start: number } | null>(null);
   const [mentionIdx, setMentionIdx] = useState(0);
   const insertContext = useInsertContext();
+  const { requireParticipation } = useCanParticipate();
 
   const mentionCandidates = useMemo(() => {
     if (!mention) return [];
@@ -929,6 +930,7 @@ function Composer({
   async function send(payload?: { gif_url: string; gif_preview: string }) {
     const content = payload ? null : text.trim();
     if (!payload && !content) return;
+    if (!requireParticipation()) return;
     setSending(true);
     try {
       await sendChatMessage(myEmail, {
