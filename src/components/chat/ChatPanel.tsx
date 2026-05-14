@@ -609,6 +609,7 @@ function ChannelView({
     scope.kind,
     scope.kind === "dm" ? scope.other : "",
     scope.kind === "group" ? scope.groupId : "",
+    scope.kind === "setor" ? scope.setorId : "",
   ]);
 
   // Track whether the user has scrolled away from the bottom
@@ -645,6 +646,7 @@ function ChannelView({
     scope.kind,
     scope.kind === "dm" ? scope.other : "",
     scope.kind === "group" ? scope.groupId : "",
+    scope.kind === "setor" ? scope.setorId : "",
   ]);
 
   function nameFor(email: string): string {
@@ -654,7 +656,13 @@ function ChannelView({
   }
 
   const headerTitle =
-    scope.kind === "geral" ? "# Geral" : scope.kind === "dm" ? nameFor(scope.other) : "";
+    scope.kind === "geral"
+      ? "# Geral"
+      : scope.kind === "setor"
+        ? "# Setor"
+        : scope.kind === "dm"
+          ? nameFor(scope.other)
+          : "";
 
   return (
     <div className="flex flex-col h-full">
