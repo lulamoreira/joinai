@@ -29,6 +29,7 @@ export type Setor = {
 
 type Ctx = {
   isSuperAdmin: boolean;
+  isCompanyAdmin: boolean;
   context: SuperAdminContext | null;
   isLoadingContext: boolean;
   activateContext: (empresaId: string, setorId?: string | null) => Promise<boolean>;
@@ -67,6 +68,7 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
   const [profileSetorId, setProfileSetorId] = useState<string | null>(null);
   const [superAdminUserIds, setSuperAdminUserIds] = useState<Set<string>>(new Set());
   const [superAdminEmails, setSuperAdminEmails] = useState<Set<string>>(new Set());
+  const [isCompanyAdmin, setIsCompanyAdmin] = useState(false);
 
   const isSuperAdmin = isAdmin;
 
@@ -79,7 +81,7 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
       return;
     }
     setLoading(true);
-    const [{ data: prof }, ctxRes, { data: roles }] = await Promise.all([
+    const [{ data: prof }, ctxRes, { data: roles }, { data: myRoles }] = await Promise.all([
       supabase
         .from("profiles")
         .select("empresa_id, setor_id")
@@ -96,9 +98,14 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
         .from("user_roles")
         .select("user_id")
         .eq("role", "admin"),
+      supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", myUserId),
     ]);
     setProfileEmpresaId((prof as any)?.empresa_id ?? null);
     setProfileSetorId((prof as any)?.setor_id ?? null);
+    setIsCompanyAdmin(((myRoles ?? []) as any[]).some((r) => r.role === "company_admin"));
     if (isSuperAdmin) {
       const c = (ctxRes as { data: SuperAdminContext | null }).data;
       setContext(c ?? { empresa_id: null, setor_id: null, ativo: false });
@@ -202,6 +209,7 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       isSuperAdmin,
+      isCompanyAdmin,
       context,
       isLoadingContext,
       activateContext,
@@ -216,6 +224,7 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
     }),
     [
       isSuperAdmin,
+      isCompanyAdmin,
       context,
       isLoadingContext,
       activateContext,
@@ -244,6 +253,7 @@ export function useSuperAdmin(): Ctx {
     // Safe defaults if used outside provider (e.g. login screen).
     return {
       isSuperAdmin: false,
+      isCompanyAdmin: false,
       context: null,
       isLoadingContext: false,
       activateContext: async () => false,

@@ -48,6 +48,7 @@ import { ChatButton } from "@/components/chat/ChatButton";
 import { useSuperAdmin } from "@/lib/superAdmin";
 import { SuperAdminPanel } from "@/components/admin/SuperAdminPanel";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
+import { InviteScopePicker } from "@/components/admin/InviteScopePicker";
 import { Globe } from "lucide-react";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
@@ -536,11 +537,13 @@ function Hub({
   const [superPanelOpen, setSuperPanelOpen] = useState(false);
   const {
     isSuperAdmin,
+    isCompanyAdmin,
     context: superCtx,
     effectiveEmpresaId,
   } = useSuperAdmin();
   const impersonating = !!superCtx?.ativo;
   const adminActive = isAdmin && !previewUser;
+  const canAdminUsers = adminActive || isCompanyAdmin;
   const visibility = useMyVisibility();
   const showAgenda = visibility.permitir_agenda && visibility.mostrar_agenda;
   const showMural = visibility.permitir_mural && visibility.mostrar_mural;
@@ -769,13 +772,15 @@ function Hub({
                   👤 Meus dados
                 </DropdownMenuItem>
                 <ThemeMenuItem />
-                {isAdmin && (
+                {(isAdmin || isCompanyAdmin) && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
-                      {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
-                    </DropdownMenuItem>
-                    {adminActive && (
+                    {isAdmin && (
+                      <DropdownMenuItem onSelect={() => setPreviewUser((v) => !v)}>
+                        {previewUser ? "👁️ Sair do preview" : "👁️ Preview usuário"}
+                      </DropdownMenuItem>
+                    )}
+                    {canAdminUsers && (
                       <DropdownMenuItem onSelect={() => setUsersOpen(true)}>
                         👥 Usuários
                       </DropdownMenuItem>
@@ -912,7 +917,7 @@ function Hub({
         </AlertDialogContent>
       </AlertDialog>
 
-      {isAdmin && (
+      {(isAdmin || isCompanyAdmin) && (
         <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
       )}
       {isAdmin && (
@@ -1450,18 +1455,21 @@ type Profile = {
   created_at: string;
   user_status: string | null;
   status_updated_at: string | null;
+  empresa_id: string | null;
+  setor_id: string | null;
 };
 
-type AppRole = "admin" | "moderator" | "user";
+type AppRole = "admin" | "company_admin" | "moderator" | "user";
 
 const ROLE_OPTIONS: { value: AppRole; label: string; emoji: string }[] = [
   { value: "admin", label: "Admin", emoji: "👑" },
+  { value: "company_admin", label: "Admin Empresa", emoji: "🏢" },
   { value: "moderator", label: "Moderador", emoji: "🛡️" },
   { value: "user", label: "Usuário", emoji: "👤" },
 ];
 
 function roleInfo(role: AppRole) {
-  return ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[2];
+  return ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[ROLE_OPTIONS.length - 1];
 }
 
 function formatRelativeBR(iso: string | null): string {
@@ -1486,10 +1494,12 @@ function RoleBadge({
   currentRole,
   isSelf,
   onChange,
+  allowedRoles,
 }: {
   currentRole: AppRole;
   isSelf: boolean;
   onChange: (newRole: AppRole) => void | Promise<void>;
+  allowedRoles?: AppRole[];
 }) {
   const info = roleInfo(currentRole);
   if (isSelf) {
@@ -1515,7 +1525,9 @@ function RoleBadge({
         <p className="px-2 py-1 text-[11px] uppercase tracking-wide text-muted-foreground">
           Alterar papel
         </p>
-        {ROLE_OPTIONS.map((r) => {
+        {ROLE_OPTIONS.filter(
+          (r) => !allowedRoles || allowedRoles.includes(r.value),
+        ).map((r) => {
           const selected = r.value === currentRole;
           return (
             <button
@@ -1550,6 +1562,11 @@ function UsersSheet({
   apps: App[];
 }) {
   const { user: currentUser } = useAuth();
+  const {
+    isCompanyAdmin,
+    isSuperAdmin,
+    profileEmpresaId,
+  } = useSuperAdmin();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [accessByUser, setAccessByUser] = useState<Record<string, Set<string>>>({});
   const [loading, setLoading] = useState(false);
@@ -1773,7 +1790,13 @@ function UsersSheet({
           <p className="py-6 text-sm text-muted-foreground">Nenhum usuário ainda.</p>
         ) : (
           <div className="space-y-4 py-4">
-            {profiles.map((p) => (
+            {profiles
+              .filter((p) =>
+                isCompanyAdmin && !isSuperAdmin
+                  ? p.empresa_id === profileEmpresaId
+                  : true,
+              )
+              .map((p) => (
               <Card key={p.user_id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -1854,6 +1877,11 @@ function UsersSheet({
                         currentRole={rolesByUser[p.user_id] ?? "user"}
                         isSelf={currentUser?.id === p.user_id}
                         onChange={(r) => changeRole(p.user_id, r)}
+                        allowedRoles={
+                          isCompanyAdmin && !isSuperAdmin
+                            ? ["company_admin", "moderator", "user"]
+                            : undefined
+                        }
                       />
                       {p.status_updated_at && (
                         <span
@@ -2015,6 +2043,8 @@ type Invite = {
   mostrar_mural: boolean;
   mostrar_links: boolean;
   calendar_mode: string;
+  empresa_id: string | null;
+  setor_id: string | null;
 };
 
 type Redemption = {
@@ -2061,6 +2091,8 @@ function InvitesPanel({
   const [renewTarget, setRenewTarget] = useState<Invite | null>(null);
   const [renewDays, setRenewDays] = useState(7);
   const [renewBusy, setRenewBusy] = useState(false);
+  const [scopeEmpresa, setScopeEmpresa] = useState<string | null>(null);
+  const [scopeSetor, setScopeSetor] = useState<string | null>(null);
 
   useEffect(() => {
     if (prefill && prefill.email) {
@@ -2096,7 +2128,7 @@ function InvitesPanel({
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const expires = new Date(Date.now() + days * 86400000).toISOString();
-    const { error } = await supabase.from("invites").insert({
+    const payload: any = {
       code: generateCode(),
       email: email.trim() || null,
       access_mode: mode,
@@ -2108,7 +2140,10 @@ function InvitesPanel({
       mostrar_mural: showMural,
       mostrar_links: showLinks,
       calendar_mode: calMode,
-    });
+    };
+    if (scopeEmpresa) payload.empresa_id = scopeEmpresa;
+    if (scopeSetor) payload.setor_id = scopeSetor;
+    const { error } = await supabase.from("invites").insert(payload);
     setBusy(false);
     if (error) toast.error(error.message);
     else {
@@ -2299,6 +2334,14 @@ function InvitesPanel({
               </div>
             )}
           </div>
+          <InviteScopePicker
+            empresaId={scopeEmpresa}
+            setorId={scopeSetor}
+            onChange={(e, s) => {
+              setScopeEmpresa(e);
+              setScopeSetor(s);
+            }}
+          />
           <Button type="submit" className="w-full" disabled={busy}>
             Gerar convite
           </Button>
@@ -2558,13 +2601,13 @@ function EditInviteDialog({
     (invite.calendar_mode as "calendario" | "folhinha") ?? "calendario",
   );
   const [busy, setBusy] = useState(false);
+  const [scopeEmpresa, setScopeEmpresa] = useState<string | null>(invite.empresa_id ?? null);
+  const [scopeSetor, setScopeSetor] = useState<string | null>(invite.setor_id ?? null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase
-      .from("invites")
-      .update({
+    const updatePayload: any = {
         email: email.trim() || null,
         access_mode: mode,
         app_ids: mode === "specific" ? Array.from(selectedApps) : [],
@@ -2574,7 +2617,12 @@ function EditInviteDialog({
         mostrar_mural: showMural,
         mostrar_links: showLinks,
         calendar_mode: calMode,
-      })
+        empresa_id: scopeEmpresa,
+        setor_id: scopeSetor,
+      };
+    const { error } = await supabase
+      .from("invites")
+      .update(updatePayload)
       .eq("id", invite.id);
     setBusy(false);
     if (error) toast.error(error.message);
@@ -2734,6 +2782,14 @@ function EditInviteDialog({
               </div>
             )}
           </div>
+          <InviteScopePicker
+            empresaId={scopeEmpresa}
+            setorId={scopeSetor}
+            onChange={(e, s) => {
+              setScopeEmpresa(e);
+              setScopeSetor(s);
+            }}
+          />
           <DialogFooter className="gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
