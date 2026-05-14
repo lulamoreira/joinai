@@ -555,11 +555,10 @@ function Hub({
   const [deletePersonalId, setDeletePersonalId] = useState<string | null>(null);
 
   async function load() {
-    // Super admin sem contexto: vê todos os apps. Caso contrário (super admin
-    // com contexto OU usuário comum): apenas apps liberados para a empresa
-    // efetiva. Quando o usuário ainda não tem empresa associada, mostra todos
-    // como fallback compatível com o estado atual do projeto.
-    if (isSuperAdmin && !impersonating) {
+    // Super admin SEMPRE vê todos os apps, independente do contexto.
+    // Usuário comum / company_admin: apenas apps liberados para a empresa
+    // efetiva. Sem empresa associada: fallback mostra todos.
+    if (isSuperAdmin) {
       const { data, error } = await supabase
         .from("apps")
         .select("*")
@@ -598,7 +597,7 @@ function Hub({
     load();
     // Recarrega ao alternar contexto/empresa
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSuperAdmin, impersonating, effectiveEmpresaId]);
+  }, [isSuperAdmin, effectiveEmpresaId]);
 
   // Global keyboard shortcuts: Alt+R recados / Alt+C calculadora
   useEffect(() => {
@@ -737,7 +736,7 @@ function Hub({
             <UserStatusBadge />
             <HeaderNotificationBell />
             <ChatButton />
-            {isSuperAdmin && !impersonating && (
+            {isSuperAdmin && (
               <Button
                 variant="ghost"
                 size="icon"
