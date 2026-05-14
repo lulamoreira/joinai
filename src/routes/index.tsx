@@ -2574,13 +2574,13 @@ function EditInviteDialog({
     (invite.calendar_mode as "calendario" | "folhinha") ?? "calendario",
   );
   const [busy, setBusy] = useState(false);
+  const [scopeEmpresa, setScopeEmpresa] = useState<string | null>(invite.empresa_id ?? null);
+  const [scopeSetor, setScopeSetor] = useState<string | null>(invite.setor_id ?? null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase
-      .from("invites")
-      .update({
+    const updatePayload: any = {
         email: email.trim() || null,
         access_mode: mode,
         app_ids: mode === "specific" ? Array.from(selectedApps) : [],
@@ -2590,7 +2590,12 @@ function EditInviteDialog({
         mostrar_mural: showMural,
         mostrar_links: showLinks,
         calendar_mode: calMode,
-      })
+        empresa_id: scopeEmpresa,
+        setor_id: scopeSetor,
+      };
+    const { error } = await supabase
+      .from("invites")
+      .update(updatePayload)
       .eq("id", invite.id);
     setBusy(false);
     if (error) toast.error(error.message);
