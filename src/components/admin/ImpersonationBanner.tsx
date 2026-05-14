@@ -51,11 +51,14 @@ export function ImpersonationBanner() {
 
   return (
     <div className="sticky top-14 z-20 w-full bg-primary text-primary-foreground border-b border-primary/40 shadow-sm">
-      <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2 flex items-center justify-between gap-3 text-sm">
-        <div className="min-w-0 truncate">
-          <span aria-hidden>👑</span>{" "}
-          <span className="font-semibold">Participando como admin:</span>{" "}
+      <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
+        <div className="min-w-0 flex items-center gap-2 font-semibold tracking-tight">
+          <span aria-hidden className="text-base">👑</span>
           <span className="truncate">{empresaNome || "…"}</span>
+          <span aria-hidden className="opacity-60">·</span>
+          <span className="truncate opacity-90">
+            {setorNome ?? "Todos os setores"}
+          </span>
         </div>
         <Button
           variant="secondary"
