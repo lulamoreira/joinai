@@ -48,6 +48,7 @@ import { ChatButton } from "@/components/chat/ChatButton";
 import { useSuperAdmin } from "@/lib/superAdmin";
 import { SuperAdminPanel } from "@/components/admin/SuperAdminPanel";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
+import { InviteScopePicker } from "@/components/admin/InviteScopePicker";
 import { Globe } from "lucide-react";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
