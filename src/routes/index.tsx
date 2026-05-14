@@ -1786,7 +1786,13 @@ function UsersSheet({
           <p className="py-6 text-sm text-muted-foreground">Nenhum usuário ainda.</p>
         ) : (
           <div className="space-y-4 py-4">
-            {profiles.map((p) => (
+            {profiles
+              .filter((p) =>
+                isCompanyAdmin && !isSuperAdmin
+                  ? p.empresa_id === profileEmpresaId
+                  : true,
+              )
+              .map((p) => (
               <Card key={p.user_id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
