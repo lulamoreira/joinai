@@ -1451,18 +1451,21 @@ type Profile = {
   created_at: string;
   user_status: string | null;
   status_updated_at: string | null;
+  empresa_id: string | null;
+  setor_id: string | null;
 };
 
-type AppRole = "admin" | "moderator" | "user";
+type AppRole = "admin" | "company_admin" | "moderator" | "user";
 
 const ROLE_OPTIONS: { value: AppRole; label: string; emoji: string }[] = [
   { value: "admin", label: "Admin", emoji: "👑" },
+  { value: "company_admin", label: "Admin Empresa", emoji: "🏢" },
   { value: "moderator", label: "Moderador", emoji: "🛡️" },
   { value: "user", label: "Usuário", emoji: "👤" },
 ];
 
 function roleInfo(role: AppRole) {
-  return ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[2];
+  return ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[ROLE_OPTIONS.length - 1];
 }
 
 function formatRelativeBR(iso: string | null): string {
