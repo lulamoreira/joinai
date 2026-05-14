@@ -301,7 +301,7 @@ export function useCanParticipate() {
   const canParticipate = !isSuperAdmin || !!context?.ativo;
   const requireParticipation = useCallback(() => {
     if (canParticipate) return true;
-    toast.error("Selecione uma empresa para participar");
+    toast.error("Selecione uma empresa para participar primeiro");
     return false;
   }, [canParticipate]);
   return { canParticipate, requireParticipation };
