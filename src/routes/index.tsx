@@ -2016,6 +2016,8 @@ type Invite = {
   mostrar_mural: boolean;
   mostrar_links: boolean;
   calendar_mode: string;
+  empresa_id: string | null;
+  setor_id: string | null;
 };
 
 type Redemption = {
