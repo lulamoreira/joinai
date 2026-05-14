@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { useSuperAdmin } from "@/lib/superAdmin";
 import type { ChatMessage, ChatScope } from "./types";
 
 /**
@@ -10,6 +11,7 @@ import type { ChatMessage, ChatScope } from "./types";
 export function useChatMessages(scope: ChatScope | null) {
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
+  const { effectiveEmpresaId } = useSuperAdmin();
   const [items, setItems] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const scopeRef = useRef(scope);
@@ -27,6 +29,11 @@ export function useChatMessages(scope: ChatScope | null) {
       .limit(500);
     if (scope.kind === "geral") {
       q = q.eq("channel", "geral");
+      // Defense in depth: explicitly scope to current empresa when known.
+      if (effectiveEmpresaId) q = q.eq("empresa_id", effectiveEmpresaId);
+    } else if (scope.kind === "setor") {
+      q = q.eq("channel", "setor").eq("setor_id", scope.setorId);
+      if (scope.empresaId) q = q.eq("empresa_id", scope.empresaId);
     } else if (scope.kind === "dm") {
       const a = myEmail.toLowerCase();
       const b = scope.other.toLowerCase();
@@ -43,7 +50,10 @@ export function useChatMessages(scope: ChatScope | null) {
     scope?.kind,
     scope && scope.kind === "dm" ? scope.other : "",
     scope && scope.kind === "group" ? scope.groupId : "",
+    scope && scope.kind === "setor" ? scope.setorId : "",
+    scope && scope.kind === "setor" ? scope.empresaId ?? "" : "",
     myEmail,
+    effectiveEmpresaId ?? "",
   ]);
 
   useEffect(() => {
@@ -56,6 +66,8 @@ export function useChatMessages(scope: ChatScope | null) {
       const chanName =
         scope.kind === "geral"
           ? "chat-geral"
+          : scope.kind === "setor"
+            ? `chat-setor-${scope.setorId}`
           : scope.kind === "dm"
             ? `chat-dm-${scope.other}`
             : `chat-group-${scope.groupId}`;
@@ -86,6 +98,7 @@ export function useChatMessages(scope: ChatScope | null) {
     scope?.kind,
     scope && scope.kind === "dm" ? scope.other : "",
     scope && scope.kind === "group" ? scope.groupId : "",
+    scope && scope.kind === "setor" ? scope.setorId : "",
     myEmail,
   ]);
 
@@ -99,6 +112,8 @@ function normalize(row: any): ChatMessage {
     dm_from: row.dm_from ?? null,
     dm_to: row.dm_to ?? null,
     group_id: row.group_id ?? null,
+    setor_id: row.setor_id ?? null,
+    empresa_id: row.empresa_id ?? null,
     content: row.content ?? null,
     gif_url: row.gif_url ?? null,
     gif_preview: row.gif_preview ?? null,
@@ -192,6 +207,10 @@ export async function sendChatMessage(myEmail: string, input: SendInput) {
   if (input.setor_id) base.setor_id = input.setor_id;
   if (input.scope.kind === "geral") {
     base.channel = "geral";
+  } else if (input.scope.kind === "setor") {
+    base.channel = "setor";
+    if (input.scope.empresaId) base.empresa_id = input.scope.empresaId;
+    base.setor_id = input.scope.setorId;
   } else if (input.scope.kind === "dm") {
     base.channel = null;
     base.dm_from = myEmail;

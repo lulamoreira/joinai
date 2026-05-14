@@ -43,8 +43,9 @@ import { GifPicker } from "./GifPicker";
 import { Switch } from "@/components/ui/switch";
 import { Settings, X } from "lucide-react";
 import { useChatGroups, type ChatGroup } from "./useChat";
+import { supabase } from "@/integrations/supabase/client";
 import { CreateGroupDialog, ManageGroupDialog } from "./GroupDialog";
-import { useInsertContext, useCanParticipate } from "@/lib/superAdmin";
+import { useInsertContext, useCanParticipate, useSuperAdmin } from "@/lib/superAdmin";
 
 /* -------------------------------------------------------------- */
 /* Mention helpers                                                 */
@@ -93,9 +94,58 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
   const { user } = useAuth();
   const myEmail = user?.email ?? "";
   const { groups, loading: groupsLoading, reload: reloadGroups } = useChatGroups();
-  const [tab, setTab] = useState<"geral" | "groups" | "dms">("geral");
+  const [tab, setTab] = useState<"geral" | "setor" | "groups" | "dms">("geral");
   const [activeDm, setActiveDm] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
+
+  // Determine the effective setor for the current viewer:
+  // - Super admin: only when an active context selects a SPECIFIC setor.
+  //   "Todos os setores" (setor_id=null) → no setor channel exists.
+  // - Regular / company_admin user: their profile's setor.
+  const {
+    isSuperAdmin,
+    context: superCtx,
+    profileEmpresaId,
+    profileSetorId,
+  } = useSuperAdmin();
+  const setorScope = useMemo<{ setorId: string; empresaId: string | null } | null>(() => {
+    if (isSuperAdmin) {
+      if (superCtx?.ativo && superCtx.setor_id) {
+        return { setorId: superCtx.setor_id, empresaId: superCtx.empresa_id ?? null };
+      }
+      return null;
+    }
+    if (profileSetorId) {
+      return { setorId: profileSetorId, empresaId: profileEmpresaId };
+    }
+    return null;
+  }, [isSuperAdmin, superCtx, profileEmpresaId, profileSetorId]);
+
+  // Resolve setor name for the tab label.
+  const [setorNome, setSetorNome] = useState<string>("");
+  useEffect(() => {
+    if (!setorScope) {
+      setSetorNome("");
+      return;
+    }
+    let cancel = false;
+    (async () => {
+      const { data } = await supabase
+        .from("setores" as never)
+        .select("nome")
+        .eq("id", setorScope.setorId)
+        .maybeSingle();
+      if (!cancel) setSetorNome((data as any)?.nome ?? "");
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [setorScope]);
+
+  // If the setor tab disappears (e.g. super admin leaves context), drop back to geral.
+  useEffect(() => {
+    if (tab === "setor" && !setorScope) setTab("geral");
+  }, [tab, setorScope]);
 
   // Reset selections when sheet closes
   useEffect(() => {
@@ -115,11 +165,15 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
         setTab("geral");
         setActiveDm(null);
         setActiveGroup(null);
+      } else if (s.kind === "setor") {
+        setTab("setor");
+        setActiveDm(null);
+        setActiveGroup(null);
       } else if (s.kind === "dm") {
         setTab("dms");
         setActiveDm(s.other);
         setActiveGroup(null);
-      } else {
+      } else if (s.kind === "group") {
         setTab("groups");
         setActiveGroup(s.groupId);
         setActiveDm(null);
@@ -133,11 +187,13 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
     ? null
     : tab === "geral"
       ? { kind: "geral" }
-      : tab === "dms" && activeDm
-        ? { kind: "dm", other: activeDm }
-        : tab === "groups" && activeGroup
-          ? { kind: "group", groupId: activeGroup }
-          : null;
+      : tab === "setor" && setorScope
+        ? { kind: "setor", setorId: setorScope.setorId, empresaId: setorScope.empresaId }
+        : tab === "dms" && activeDm
+          ? { kind: "dm", other: activeDm }
+          : tab === "groups" && activeGroup
+            ? { kind: "group", groupId: activeGroup }
+            : null;
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -168,20 +224,36 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
         <Tabs
           value={tab}
           onValueChange={(v) => {
-            setTab(v as "geral" | "groups" | "dms");
+            setTab(v as "geral" | "setor" | "groups" | "dms");
             setActiveDm(null);
             setActiveGroup(null);
           }}
           className="flex-1 flex flex-col min-h-0"
         >
-          <TabsList className="mx-3 sm:mx-4 mt-2 grid grid-cols-3 w-auto">
+          <TabsList
+            className={`mx-3 sm:mx-4 mt-2 grid w-auto ${
+              setorScope ? "grid-cols-4" : "grid-cols-3"
+            }`}
+          >
             <TabsTrigger value="geral"># Geral</TabsTrigger>
+            {setorScope && (
+              <TabsTrigger value="setor" className="truncate">
+                # {setorNome || "Setor"}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="groups">👥 Grupos</TabsTrigger>
             <TabsTrigger value="dms">💬 DMs</TabsTrigger>
           </TabsList>
           <TabsContent value="geral" className="flex-1 min-h-0 mt-2 mx-0">
             {scope && scope.kind === "geral" && <ChannelView scope={scope} myEmail={myEmail} />}
           </TabsContent>
+          {setorScope && (
+            <TabsContent value="setor" className="flex-1 min-h-0 mt-2 mx-0">
+              {scope && scope.kind === "setor" && (
+                <ChannelView scope={scope} myEmail={myEmail} />
+              )}
+            </TabsContent>
+          )}
           <TabsContent value="groups" className="flex-1 min-h-0 mt-2 mx-0">
             {activeGroup ? (
               <GroupChannel
@@ -537,6 +609,7 @@ function ChannelView({
     scope.kind,
     scope.kind === "dm" ? scope.other : "",
     scope.kind === "group" ? scope.groupId : "",
+    scope.kind === "setor" ? scope.setorId : "",
   ]);
 
   // Track whether the user has scrolled away from the bottom
@@ -573,6 +646,7 @@ function ChannelView({
     scope.kind,
     scope.kind === "dm" ? scope.other : "",
     scope.kind === "group" ? scope.groupId : "",
+    scope.kind === "setor" ? scope.setorId : "",
   ]);
 
   function nameFor(email: string): string {
@@ -582,7 +656,13 @@ function ChannelView({
   }
 
   const headerTitle =
-    scope.kind === "geral" ? "# Geral" : scope.kind === "dm" ? nameFor(scope.other) : "";
+    scope.kind === "geral"
+      ? "# Geral"
+      : scope.kind === "setor"
+        ? "# Setor"
+        : scope.kind === "dm"
+          ? nameFor(scope.other)
+          : "";
 
   return (
     <div className="flex flex-col h-full">

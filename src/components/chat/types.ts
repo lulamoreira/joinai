@@ -4,6 +4,8 @@ export type ChatMessage = {
   dm_from: string | null;
   dm_to: string | null;
   group_id: string | null;
+  setor_id: string | null;
+  empresa_id: string | null;
   content: string | null;
   gif_url: string | null;
   gif_preview: string | null;
@@ -18,17 +20,21 @@ export type ChatMessage = {
 
 export type ChatScope =
   | { kind: "geral" }
+  | { kind: "setor"; setorId: string; empresaId: string | null }
   | { kind: "dm"; other: string }
   | { kind: "group"; groupId: string };
 
 export function scopeKey(scope: ChatScope): string {
   if (scope.kind === "geral") return "geral";
+  if (scope.kind === "setor") return `setor:${scope.setorId}`;
   if (scope.kind === "dm") return `dm:${scope.other.toLowerCase()}`;
   return `group:${scope.groupId}`;
 }
 
 export function readKey(scope: ChatScope, myEmail: string): string {
   if (scope.kind === "geral") return `chat_read_geral_${myEmail}`;
+  if (scope.kind === "setor")
+    return `chat_read_setor_${myEmail}_${scope.setorId}`;
   if (scope.kind === "dm")
     return `chat_read_dm_${myEmail}_${scope.other.toLowerCase()}`;
   return `chat_read_group_${myEmail}_${scope.groupId}`;

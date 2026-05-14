@@ -62,6 +62,7 @@ export function ChatButton() {
       let geralMax = 0;
       const dmMax = new Map<string, number>();
       const groupMax = new Map<string, number>();
+      const setorMax = new Map<string, number>();
 
       for (const m of items) {
         const ts = new Date(m.created_at).getTime();
@@ -69,6 +70,10 @@ export function ChatButton() {
 
         if (m.channel === "geral") {
           geralMax = Math.max(geralMax, ts);
+          continue;
+        }
+        if (m.channel === "setor" && m.setor_id) {
+          setorMax.set(m.setor_id, Math.max(setorMax.get(m.setor_id) ?? 0, ts));
           continue;
         }
 
@@ -88,6 +93,12 @@ export function ChatButton() {
       if (geralMax > 0) {
         localStorage.setItem(readKey({ kind: "geral" }, myEmail), String(geralMax));
       }
+      setorMax.forEach((ts, setorId) => {
+        localStorage.setItem(
+          readKey({ kind: "setor", setorId, empresaId: null }, myEmail),
+          String(ts),
+        );
+      });
       dmMax.forEach((ts, other) => {
         localStorage.setItem(readKey({ kind: "dm", other }, myEmail), String(ts));
       });
@@ -120,10 +131,29 @@ export function ChatButton() {
     let count = 0;
     const dmLastCache = new Map<string, number>();
     const groupLastCache = new Map<string, number>();
+    const setorLastCache = new Map<string, number>();
     for (const m of items) {
       const ts = new Date(m.created_at).getTime();
       if (m.channel === "geral") {
         if (m.criado_por !== myEmail && ts > geralLast) count += 1;
+      } else if (m.channel === "setor" && m.setor_id) {
+        if (m.criado_por === myEmail) continue;
+        const k = m.setor_id;
+        let last = setorLastCache.get(k);
+        if (last === undefined) {
+          try {
+            last = parseInt(
+              localStorage.getItem(
+                readKey({ kind: "setor", setorId: k, empresaId: null }, myEmail),
+              ) ?? "0",
+              10,
+            );
+          } catch {
+            last = 0;
+          }
+          setorLastCache.set(k, last);
+        }
+        if (ts > last) count += 1;
       } else if (m.dm_to === myEmail) {
         const k = (m.dm_from ?? "").toLowerCase();
         let last = dmLastCache.get(k);
@@ -241,6 +271,22 @@ export function ChatButton() {
           continue;
         }
 
+        if (m.channel === "setor" && m.setor_id) {
+          let lastRead = 0;
+          try {
+            lastRead = parseInt(
+              localStorage.getItem(
+                readKey({ kind: "setor", setorId: m.setor_id, empresaId: null }, myEmail),
+              ) ?? "0",
+              10,
+            );
+          } catch {
+            lastRead = 0;
+          }
+          if (m.criado_por === myEmail || ts <= lastRead) seeded.add(m.id);
+          continue;
+        }
+
         if (m.group_id) {
           let lastRead = 0;
           try {
@@ -277,6 +323,7 @@ export function ChatButton() {
       if (m.criado_por === myEmail) continue;
       const forMe =
         m.channel === "geral" ||
+        m.channel === "setor" ||
         (m.dm_to ?? "").toLowerCase() === myEmail.toLowerCase() ||
         !!m.group_id;
       if (!forMe) continue;
@@ -303,12 +350,16 @@ export function ChatButton() {
       const scope: ChatScope =
         m.channel === "geral"
           ? { kind: "geral" }
+          : m.channel === "setor" && m.setor_id
+            ? { kind: "setor", setorId: m.setor_id, empresaId: m.empresa_id ?? null }
           : m.group_id
             ? { kind: "group", groupId: m.group_id }
             : { kind: "dm", other: m.dm_from ?? "" };
       const title =
         m.channel === "geral"
           ? `#geral · ${m.criado_por}`
+          : m.channel === "setor"
+            ? `#setor · ${m.criado_por}`
           : m.group_id
             ? `Grupo · ${m.criado_por}`
             : `${m.criado_por}`;
