@@ -88,19 +88,7 @@ function EmpresasTab({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState<Empresa | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Empresa | null>(null);
-  const [activatingId, setActivatingId] = useState<string | null>(null);
-
-  async function handleActivate(e: Empresa) {
-    setActivatingId(e.id);
-    const ok = await activateContext(e.id, null);
-    setActivatingId(null);
-    if (ok) {
-      toast.success(`Participando como admin: ${e.nome}`);
-      onClose();
-    } else {
-      toast.error("Não foi possível ativar o contexto");
-    }
-  }
+  const [participating, setParticipating] = useState<Empresa | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -173,8 +161,7 @@ function EmpresasTab({ onClose }: { onClose: () => void }) {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => handleActivate(e)}
-                disabled={activatingId === e.id}
+                onClick={() => setParticipating(e)}
                 title="Participar desta empresa"
               >
                 👑 Participar desta empresa
@@ -228,7 +215,104 @@ function EmpresasTab({ onClose }: { onClose: () => void }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ParticipateDialog
+        empresa={participating}
+        onClose={() => setParticipating(null)}
+        onConfirmed={() => {
+          setParticipating(null);
+          onClose();
+        }}
+      />
     </div>
+  );
+}
+
+function ParticipateDialog({
+  empresa,
+  onClose,
+  onConfirmed,
+}: {
+  empresa: Empresa | null;
+  onClose: () => void;
+  onConfirmed: () => void;
+}) {
+  const { activateContext } = useSuperAdmin();
+  const [setores, setSetores] = useState<Setor[]>([]);
+  const [setorId, setSetorId] = useState<string>("__all__");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!empresa) return;
+    setSetorId("__all__");
+    (async () => {
+      const { data, error } = await supabase
+        .from("setores" as never)
+        .select("*")
+        .eq("empresa_id", empresa.id)
+        .eq("is_active", true)
+        .order("nome", { ascending: true });
+      if (error) toast.error(error.message);
+      else setSetores(((data ?? []) as unknown) as Setor[]);
+    })();
+  }, [empresa]);
+
+  async function confirm() {
+    if (!empresa) return;
+    setBusy(true);
+    const sid = setorId === "__all__" ? null : setorId;
+    const ok = await activateContext(empresa.id, sid);
+    setBusy(false);
+    if (ok) {
+      const setorNome =
+        sid ? setores.find((s) => s.id === sid)?.nome ?? "" : "Todos os setores";
+      toast.success(`Participando como admin: ${empresa.nome} · ${setorNome}`);
+      onConfirmed();
+    } else {
+      toast.error("Não foi possível ativar o contexto");
+    }
+  }
+
+  return (
+    <Dialog open={!!empresa} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>👑 Participar desta empresa</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Empresa</Label>
+            <div className="mt-1 px-3 py-2 rounded-md border border-border bg-muted text-sm">
+              {empresa?.logo_emoji ?? "🏢"} {empresa?.nome}
+            </div>
+          </div>
+          <div>
+            <Label>Setor</Label>
+            <Select value={setorId} onValueChange={setSetorId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">🌐 Todos os setores</SelectItem>
+                {setores.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            Cancelar
+          </Button>
+          <Button onClick={confirm} disabled={busy}>
+            {busy ? "Ativando…" : "Confirmar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
