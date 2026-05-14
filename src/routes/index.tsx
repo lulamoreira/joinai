@@ -537,11 +537,13 @@ function Hub({
   const [superPanelOpen, setSuperPanelOpen] = useState(false);
   const {
     isSuperAdmin,
+    isCompanyAdmin,
     context: superCtx,
     effectiveEmpresaId,
   } = useSuperAdmin();
   const impersonating = !!superCtx?.ativo;
   const adminActive = isAdmin && !previewUser;
+  const canAdminUsers = adminActive || isCompanyAdmin;
   const visibility = useMyVisibility();
   const showAgenda = visibility.permitir_agenda && visibility.mostrar_agenda;
   const showMural = visibility.permitir_mural && visibility.mostrar_mural;
