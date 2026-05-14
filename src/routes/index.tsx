@@ -759,6 +759,7 @@ function Hub({
             >
               🧮
             </Button>
+            <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Menu">
@@ -771,7 +772,6 @@ function Hub({
                 <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
                   👤 Meus dados
                 </DropdownMenuItem>
-                <ThemeMenuItem />
                 {(isAdmin || isCompanyAdmin) && (
                   <>
                     <DropdownMenuSeparator />
