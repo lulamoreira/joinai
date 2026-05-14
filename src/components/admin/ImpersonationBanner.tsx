@@ -9,16 +9,29 @@ import { Button } from "@/components/ui/button";
  * "Sair do contexto".
  */
 export function ImpersonationBanner() {
-  const { isSuperAdmin, context, deactivateContext } = useSuperAdmin();
+  const {
+    isSuperAdmin,
+    context,
+    deactivateContext,
+    profileEmpresaId,
+    profileSetorId,
+  } = useSuperAdmin();
   const [empresaNome, setEmpresaNome] = useState<string>("");
   const [setorNome, setSetorNome] = useState<string | null>(null);
 
-  const empresaId = context?.empresa_id ?? null;
-  const setorId = context?.setor_id ?? null;
   const ativo = !!context?.ativo;
+  const impersonating = isSuperAdmin && ativo;
+  // For super admin: show the impersonation context. For everyone else: show
+  // their own empresa/setor as a breadcrumb.
+  const empresaId = impersonating
+    ? context?.empresa_id ?? null
+    : profileEmpresaId;
+  const setorId = impersonating
+    ? context?.setor_id ?? null
+    : profileSetorId;
 
   useEffect(() => {
-    if (!ativo || !empresaId) {
+    if (!empresaId) {
       setEmpresaNome("");
       setSetorNome(null);
       return;
@@ -45,29 +58,50 @@ export function ImpersonationBanner() {
     return () => {
       cancel = true;
     };
-  }, [ativo, empresaId, setorId]);
+  }, [empresaId, setorId]);
 
-  if (!isSuperAdmin || !ativo) return null;
+  // Super admin without active context: nothing to show.
+  // Regular user without empresa: nothing to show.
+  if (isSuperAdmin && !ativo) return null;
+  if (!empresaId) return null;
 
-  return (
-    <div className="sticky top-14 z-20 w-full bg-primary text-primary-foreground border-b border-primary/40 shadow-sm">
-      <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
-        <div className="min-w-0 flex items-center gap-2 font-semibold tracking-tight">
-          <span aria-hidden className="text-base">👑</span>
-          <span className="truncate">{empresaNome || "…"}</span>
-          <span aria-hidden className="opacity-60">·</span>
-          <span className="truncate opacity-90">
-            {setorNome ?? "Todos os setores"}
-          </span>
+  if (impersonating) {
+    return (
+      <div className="sticky top-14 z-20 w-full bg-primary text-primary-foreground border-b border-primary/40 shadow-sm">
+        <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
+          <div className="min-w-0 flex items-center gap-2 font-semibold tracking-tight">
+            <span aria-hidden className="text-base">👑</span>
+            <span className="truncate">{empresaNome || "…"}</span>
+            <span aria-hidden className="opacity-60">·</span>
+            <span className="truncate opacity-90">
+              {setorNome ?? "Todos os setores"}
+            </span>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            onClick={() => deactivateContext()}
+          >
+            Sair da empresa
+          </Button>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => deactivateContext()}
-        >
-          Sair da empresa
-        </Button>
+      </div>
+    );
+  }
+
+  // Regular user / company_admin: subtle breadcrumb of their tenant.
+  return (
+    <div className="sticky top-14 z-20 w-full bg-muted/60 text-muted-foreground border-b border-border backdrop-blur supports-[backdrop-filter]:bg-muted/40">
+      <div className="mx-auto max-w-6xl px-3 sm:px-4 py-1.5 flex items-center gap-2 text-xs">
+        <span aria-hidden>🏢</span>
+        <span className="truncate font-medium text-foreground">
+          {empresaNome || "…"}
+        </span>
+        <span aria-hidden className="opacity-60">·</span>
+        <span className="truncate">
+          {setorNome ?? "Todos os setores"}
+        </span>
       </div>
     </div>
   );
