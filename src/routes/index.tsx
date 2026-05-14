@@ -917,7 +917,7 @@ function Hub({
         </AlertDialogContent>
       </AlertDialog>
 
-      {isAdmin && (
+      {(isAdmin || isCompanyAdmin) && (
         <UsersSheet open={usersOpen} onClose={() => setUsersOpen(false)} apps={apps} />
       )}
       {isAdmin && (
