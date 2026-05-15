@@ -182,7 +182,9 @@ function HubPage() {
 
   if (!user) return <LoginScreen />;
 
-  if (status !== "approved" && !isAdmin) {
+  // Only block when we positively know the user is pending/denied AND is not an admin.
+  // status === null means the profile lookup hasn't completed (or failed) — don't lock the user out in that case.
+  if (!isAdmin && (status === "pending" || status === "denied")) {
     return <PendingScreen email={user.email ?? ""} status={status} onLogout={signOut} />;
   }
 
