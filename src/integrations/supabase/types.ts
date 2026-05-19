@@ -662,6 +662,7 @@ export type Database = {
           categoria: string
           created_at: string
           descricao: string
+          icon_base64: string | null
           icone_emoji: string
           id: string
           nome: string
@@ -674,6 +675,7 @@ export type Database = {
           categoria?: string
           created_at?: string
           descricao?: string
+          icon_base64?: string | null
           icone_emoji?: string
           id?: string
           nome: string
@@ -686,6 +688,7 @@ export type Database = {
           categoria?: string
           created_at?: string
           descricao?: string
+          icon_base64?: string | null
           icone_emoji?: string
           id?: string
           nome?: string

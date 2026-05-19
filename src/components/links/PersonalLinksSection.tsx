@@ -16,8 +16,20 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { AppIcon } from "@/components/AppIcon";
+import { AppFavicon } from "@/components/AppFavicon";
+import { processIcon, validateIconFile } from "@/lib/iconUpload";
 import { usePersonalLinks, type PersonalLink } from "./usePersonalLinks";
+
+const EMOJI_CHOICES: string[] = [
+  "📦","🚀","⭐","🔧","⚙️","🛠️","📊","📈","📉","📋",
+  "📝","📅","📆","🗓️","📌","📎","📁","📂","🗂️","🗒️",
+  "💼","💻","🖥️","⌨️","🖱️","📱","☎️","📞","📧","✉️",
+  "💬","💭","🔔","🔕","🔒","🔑","🛡️","✅","☑️","🎯",
+  "🏆","🎨","🖼️","📸","🎥","🎬","🎵","🎧","🌐","🌍",
+  "🔍","🔎","💡","🔥","⚡","💎","🪙","💰","💳","🧾",
+  "🛒","🛍️","🏠","🏢","🏭","🏪","🚗","✈️","📚","📖",
+  "🎓","🧠","❤️","🌟","✨","🎉","🎁","☀️","🌙","🌈",
+];
 
 export function PersonalLinksSection() {
   const { user } = useAuth();
@@ -55,7 +67,12 @@ export function PersonalLinksSection() {
             >
               <div className="flex items-start justify-between">
                 <div className="text-4xl leading-none">
-                  <AppIcon url={l.url} emoji={l.icone_emoji} />
+                  <AppFavicon
+                    url={l.url}
+                    emoji={l.icone_emoji}
+                    alt={l.nome}
+                    iconBase64={l.icon_base64}
+                  />
                 </div>
                 <Badge variant="secondary">{l.categoria}</Badge>
               </div>
@@ -131,6 +148,9 @@ export function PersonalLinkDialog({
   const [categoria, setCategoria] = useState("Pessoal");
   const [descricao, setDescricao] = useState("");
   const [busy, setBusy] = useState(false);
+  const [iconBase64, setIconBase64] = useState<string | null>(null);
+  const [iconBusy, setIconBusy] = useState(false);
+  const [iconDragOver, setIconDragOver] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -139,8 +159,22 @@ export function PersonalLinkDialog({
       setEmoji(editing?.icone_emoji ?? "🔗");
       setCategoria(editing?.categoria ?? "Pessoal");
       setDescricao(editing?.descricao ?? "");
+      setIconBase64(editing?.icon_base64 ?? null);
     }
   }, [open, editing]);
+
+  async function handleIconFile(file: File) {
+    if (!validateIconFile(file)) return;
+    setIconBusy(true);
+    try {
+      const dataUrl = await processIcon(file);
+      setIconBase64(dataUrl);
+    } catch (e) {
+      toast.error((e as Error).message ?? "Falha ao processar imagem");
+    } finally {
+      setIconBusy(false);
+    }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -153,6 +187,7 @@ export function PersonalLinkDialog({
       icone_emoji: emoji.trim() || "🔗",
       categoria: categoria.trim() || "Pessoal",
       descricao: descricao.trim(),
+      icon_base64: iconBase64,
     };
     if (editing) {
       const { error } = await supabase.from("personal_links").update(payload).eq("id", editing.id);
@@ -186,14 +221,81 @@ export function PersonalLinkDialog({
           <DialogTitle>{editing ? "Editar card" : "Novo card pessoal"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={save} className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="w-16 h-16 rounded-md border border-border flex items-center justify-center bg-muted/30 overflow-hidden shrink-0">
+              {iconBase64 ? (
+                <img src={iconBase64} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-3xl">{emoji || "🔗"}</span>
+              )}
+            </div>
+            <div className="flex-1 space-y-2">
+              <div
+                className={`text-xs rounded-md border-2 border-dashed p-3 text-center cursor-pointer transition-colors ${
+                  iconDragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                }`}
+                onDragOver={(e) => { e.preventDefault(); setIconDragOver(true); }}
+                onDragLeave={() => setIconDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIconDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleIconFile(f);
+                }}
+                onClick={() => document.getElementById("personal-link-icon-file")?.click()}
+              >
+                {iconBusy ? "Processando…" : "Arraste uma imagem ou clique"}
+              </div>
+              <input
+                id="personal-link-icon-file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleIconFile(f);
+                  e.target.value = "";
+                }}
+              />
+              {iconBase64 && (
+                <button
+                  type="button"
+                  className="text-xs text-destructive hover:underline"
+                  onClick={() => setIconBase64(null)}
+                >
+                  Remover imagem
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-[80px_1fr] gap-2">
             <div className="space-y-1.5">
-              <Label className="text-xs">Ícone</Label>
+              <Label className="text-xs">Emoji</Label>
               <Input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={4} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Nome</Label>
               <Input value={nome} onChange={(e) => setNome(e.target.value)} required />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">
+              Ou escolha um emoji da lista (usado se nenhuma imagem for enviada)
+            </Label>
+            <div className="grid grid-cols-10 gap-1 p-2 rounded-md border border-border bg-muted/20 max-h-40 overflow-y-auto">
+              {EMOJI_CHOICES.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => setEmoji(em)}
+                  className={`text-xl rounded hover:bg-accent aspect-square flex items-center justify-center transition-colors ${
+                    emoji === em ? "bg-primary/20 ring-2 ring-primary" : ""
+                  }`}
+                  aria-label={`Escolher ${em}`}
+                >
+                  {em}
+                </button>
+              ))}
             </div>
           </div>
           <div className="space-y-1.5">

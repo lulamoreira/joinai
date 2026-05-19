@@ -12,6 +12,7 @@ export type PersonalLink = {
   categoria: string;
   sort_order: number;
   descricao: string;
+  icon_base64: string | null;
 };
 
 export function usePersonalLinks() {
@@ -23,7 +24,7 @@ export function usePersonalLinks() {
     if (!user) { setItems([]); setLoading(false); return; }
     const { data, error } = await supabase
       .from("personal_links")
-      .select("id, user_id, nome, url, icone_emoji, categoria, sort_order, descricao")
+      .select("id, user_id, nome, url, icone_emoji, categoria, sort_order, descricao, icon_base64")
       .eq("user_id", user.id)
       .order("categoria", { ascending: true })
       .order("sort_order", { ascending: true });
