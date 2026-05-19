@@ -16,8 +16,20 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { AppIcon } from "@/components/AppIcon";
+import { AppFavicon } from "@/components/AppFavicon";
+import { processIcon, validateIconFile } from "@/lib/iconUpload";
 import { usePersonalLinks, type PersonalLink } from "./usePersonalLinks";
+
+const EMOJI_CHOICES: string[] = [
+  "📦","🚀","⭐","🔧","⚙️","🛠️","📊","📈","📉","📋",
+  "📝","📅","📆","🗓️","📌","📎","📁","📂","🗂️","🗒️",
+  "💼","💻","🖥️","⌨️","🖱️","📱","☎️","📞","📧","✉️",
+  "💬","💭","🔔","🔕","🔒","🔑","🛡️","✅","☑️","🎯",
+  "🏆","🎨","🖼️","📸","🎥","🎬","🎵","🎧","🌐","🌍",
+  "🔍","🔎","💡","🔥","⚡","💎","🪙","💰","💳","🧾",
+  "🛒","🛍️","🏠","🏢","🏭","🏪","🚗","✈️","📚","📖",
+  "🎓","🧠","❤️","🌟","✨","🎉","🎁","☀️","🌙","🌈",
+];
 
 export function PersonalLinksSection() {
   const { user } = useAuth();
@@ -55,7 +67,12 @@ export function PersonalLinksSection() {
             >
               <div className="flex items-start justify-between">
                 <div className="text-4xl leading-none">
-                  <AppIcon url={l.url} emoji={l.icone_emoji} />
+                  <AppFavicon
+                    url={l.url}
+                    emoji={l.icone_emoji}
+                    alt={l.nome}
+                    iconBase64={l.icon_base64}
+                  />
                 </div>
                 <Badge variant="secondary">{l.categoria}</Badge>
               </div>
