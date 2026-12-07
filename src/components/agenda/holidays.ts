@@ -3,6 +3,15 @@ export interface FeriadoNacional {
   nome: string;
 }
 
+export interface DataCalendario extends FeriadoNacional {
+  tipo: "feriado" | "facultativo";
+  periodo?: string;
+}
+
+export function categoriaData(data: DataCalendario): string {
+  return data.tipo === "feriado" ? "Feriado nacional" : "Ponto facultativo previsto";
+}
+
 const FIXOS = [
   ["01-01", "Confraternização Universal"],
   ["04-21", "Tiradentes"],
@@ -16,7 +25,7 @@ const FIXOS = [
 ] as const;
 
 /** Gregorian computus; UTC keeps the movable date independent of browser timezone. */
-function sextaFeiraSanta(ano: number): string {
+function dataRelativaPascoa(ano: number, deslocamento: number): string {
   const a = ano % 19;
   const b = Math.floor(ano / 100);
   const c = ano % 100;
@@ -31,7 +40,7 @@ function sextaFeiraSanta(ano: number): string {
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
   const month = Math.floor((h + l - 7 * m + 114) / 31);
   const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(Date.UTC(ano, month - 1, day - 2)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(ano, month - 1, day + deslocamento)).toISOString().slice(0, 10);
 }
 
 /** National calendar; Carnaval and Corpus Christi are optional, not national holidays. */
@@ -40,7 +49,7 @@ export function getFeriadosNacionais(ano: number): FeriadoNacional[] {
   return [
     ...FIXOS.filter(([md]) => md !== "11-20" || ano >= 2024)
       .map(([md, nome]) => ({ data: `${ano}-${md}`, nome })),
-    { data: sextaFeiraSanta(ano), nome: "Sexta-feira Santa" },
+    { data: dataRelativaPascoa(ano, -2), nome: "Sexta-feira Santa" },
   ].sort((a, b) => a.data.localeCompare(b.data));
 }
 
@@ -48,4 +57,31 @@ export function getFeriado(dateKey: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
   return getFeriadosNacionais(Number(dateKey.slice(0, 4)))
     .find((feriado) => feriado.data === dateKey)?.nome ?? null;
+}
+
+/** Recurring federal optional dates, not a prediction of future annual decrees.
+ * Extra bridge days and state/municipal holidays must not be inferred.
+ */
+export function getDatasCalendario(ano: number): DataCalendario[] {
+  const nacionais = getFeriadosNacionais(ano);
+  if (nacionais.length === 0) return [];
+  const facultativos: DataCalendario[] = [
+    { data: dataRelativaPascoa(ano, -48), nome: "Carnaval (segunda-feira)", tipo: "facultativo" },
+    { data: dataRelativaPascoa(ano, -47), nome: "Carnaval (terça-feira)", tipo: "facultativo" },
+    { data: dataRelativaPascoa(ano, -46), nome: "Quarta-feira de Cinzas", tipo: "facultativo", periodo: "Até as 14h" },
+    { data: dataRelativaPascoa(ano, 60), nome: "Corpus Christi", tipo: "facultativo" },
+    { data: `${ano}-10-28`, nome: "Dia do Servidor Público", tipo: "facultativo" },
+    { data: `${ano}-12-24`, nome: "Véspera de Natal", tipo: "facultativo", periodo: "Após as 13h" },
+    { data: `${ano}-12-31`, nome: "Véspera de Ano Novo", tipo: "facultativo", periodo: "Após as 13h" },
+  ];
+  return [
+    ...nacionais.map((data): DataCalendario => ({ ...data, tipo: "feriado" })),
+    ...facultativos,
+  ].sort((a, b) => a.data.localeCompare(b.data));
+}
+
+export function getDataCalendario(dateKey: string): DataCalendario | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+  return getDatasCalendario(Number(dateKey.slice(0, 4)))
+    .find((data) => data.data === dateKey) ?? null;
 }

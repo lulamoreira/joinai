@@ -11,12 +11,12 @@ import {
   groupByDay,
   ymd,
   formatTimeBR,
-  getFeriado,
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
 import type { Tarefa } from "./useTarefas";
 import { cn } from "@/lib/utils";
+import { categoriaData, getDataCalendario } from "./holidays";
 
 type Props = {
   open: boolean;
@@ -141,7 +141,9 @@ export function FolhinhaDialog({
               const dayTarefas = tarefasByDay?.get(key) ?? [];
               const mdKey = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
               const birthdays = birthdaysByMd.get(mdKey) ?? [];
-              const feriado = getFeriado(key);
+              const dataCalendario = getDataCalendario(key);
+              const feriado = dataCalendario?.nome;
+              const categoria = dataCalendario ? categoriaData(dataCalendario) : "";
               const dow = d.getDay();
               const isSunday = dow === 0;
 
@@ -150,7 +152,7 @@ export function FolhinhaDialog({
                   key={key + "-" + d.getMonth()}
                   variant="ghost"
                   type="button"
-                  aria-label={`${d.toLocaleDateString("pt-BR")}${feriado ? ` · Feriado nacional: ${feriado}` : ""}`}
+                  aria-label={`${d.toLocaleDateString("pt-BR")}${feriado ? ` · ${categoria}: ${feriado}` : ""}`}
                   onClick={() => onSelectDay(d)}
                   className={cn("relative block h-auto w-full whitespace-normal rounded-none text-left border-r border-b border-border min-h-[110px] p-1.5 transition-colors hover:bg-accent/40", isCurMonth ? "bg-card" : "bg-muted/40", feriado && "bg-holiday border-holiday-border hover:bg-holiday ring-1 ring-inset ring-holiday-border")}
                 >
@@ -184,9 +186,10 @@ export function FolhinhaDialog({
                     {feriado && (
                       <div
                         className="text-[10px] font-semibold leading-tight rounded px-1 py-0.5 bg-holiday text-holiday-foreground break-words"
-                        title={`Feriado nacional · ${feriado}`}
+                        title={`${categoria} · ${feriado}${dataCalendario?.periodo ? ` · ${dataCalendario.periodo}` : ""}`}
                       >
-                        🇧🇷 {feriado}
+                        {dataCalendario?.tipo === "facultativo" ? "◌" : "🇧🇷"} {feriado}
+                        {dataCalendario?.tipo === "facultativo" && <span className="block font-normal">Facultativo previsto{dataCalendario.periodo ? ` · ${dataCalendario.periodo}` : ""}</span>}
                       </div>
                     )}
                     {list.slice(0, 3).map((c) => (

@@ -13,7 +13,6 @@ import {
   ymd,
   formatRangeBR,
   formatTimeBR,
-  getFeriado,
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
@@ -21,6 +20,8 @@ import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
 import type { Tarefa } from "./useTarefas";
 import { HolidayCalendarDayButton } from "./HolidayCalendarDayButton";
+import { getDataCalendario } from "./holidays";
+import { CalendarDateBanner } from "./CalendarDateBanner";
 
 type Props = {
   open: boolean;
@@ -73,7 +74,7 @@ export function MonthCalendarDialog({
   const selectedKey = selected ? ymd(selected) : "";
   const dayList = grouped.get(selectedKey) ?? [];
   const dayTarefas = tarefasByDay?.get(selectedKey) ?? [];
-  const selectedFeriado = selectedKey ? getFeriado(selectedKey) : null;
+  const selectedFeriado = selectedKey ? getDataCalendario(selectedKey) : null;
   const selectedMd = selected
     ? `${String(selected.getMonth() + 1).padStart(2, "0")}-${String(selected.getDate()).padStart(2, "0")}`
     : "";
@@ -116,7 +117,7 @@ export function MonthCalendarDialog({
                 comp: withItems,
                 tarefa: withTarefas,
                 birthday: birthdayDates,
-                feriado: (date) => getFeriado(ymd(date)) !== null,
+                feriado: (date) => getDataCalendario(ymd(date)) !== null,
               }}
               modifiersClassNames={{
                 comp: "relative font-bold text-primary after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1 after:h-1 after:rounded-full after:bg-primary",
@@ -146,12 +147,7 @@ export function MonthCalendarDialog({
                   .join(", ")}
               </div>
             )}
-            {selectedFeriado && (
-              <div className="border border-holiday-border bg-holiday text-holiday-foreground rounded-md p-2 text-sm">
-                <div className="text-xs font-semibold">🇧🇷 Feriado nacional</div>
-                <div className="font-semibold">{selectedFeriado}</div>
-              </div>
-            )}
+            <CalendarDateBanner data={selectedFeriado} />
             {dayList.length === 0 && dayTarefas.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 Nenhum compromisso ou tarefa neste dia.

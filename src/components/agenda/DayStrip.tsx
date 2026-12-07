@@ -7,11 +7,11 @@ import {
   ymd,
   WEEKDAYS_SHORT,
   MONTHS_SHORT,
-  getFeriado,
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
 import type { Tarefa } from "./useTarefas";
+import { categoriaData, getDataCalendario } from "./holidays";
 
 type Props = {
   items: Compromisso[];
@@ -107,7 +107,8 @@ export function DayStrip({
           const dow = d.getDay();
           const isWeekend = dow === 0 || dow === 6;
           const hasItems = list.length > 0;
-          const feriado = getFeriado(key);
+          const dataCalendario = getDataCalendario(key);
+          const feriado = dataCalendario?.nome;
 
           const base =
             "snap-start shrink-0 w-[88px] rounded-lg border p-2 cursor-pointer transition-colors";
@@ -164,9 +165,10 @@ export function DayStrip({
               {feriado && (
                 <div
                   className="text-[9px] font-semibold leading-tight break-words rounded bg-holiday text-holiday-foreground"
-                  title={feriado}
+                  title={dataCalendario ? `${categoriaData(dataCalendario)} · ${feriado}${dataCalendario.periodo ? ` · ${dataCalendario.periodo}` : ""}` : undefined}
                 >
-                  🇧🇷 {feriado}
+                  {dataCalendario?.tipo === "facultativo" ? "◌" : "🇧🇷"} {feriado}
+                  {dataCalendario?.tipo === "facultativo" && <span className="block font-normal">Facultativo previsto{dataCalendario.periodo ? ` · ${dataCalendario.periodo}` : ""}</span>}
                 </div>
               )}
               <div className="flex items-center gap-1 h-3 mt-1">

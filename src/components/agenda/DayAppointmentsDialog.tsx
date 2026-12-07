@@ -13,7 +13,6 @@ import {
   capitalizeTitle,
   formatRangeBR,
   groupByDay,
-  getFeriado,
   ymd,
   WEEKDAYS_SHORT,
   MONTHS_SHORT,
@@ -21,6 +20,8 @@ import {
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
 import type { Tarefa } from "./useTarefas";
+import { getDataCalendario } from "./holidays";
+import { CalendarDateBanner } from "./CalendarDateBanner";
 
 type Props = {
   open: boolean;
@@ -104,12 +105,7 @@ export function DayAppointmentsDialog({
         <DialogHeader>
           <DialogTitle>📅 Compromissos · {title}</DialogTitle>
         </DialogHeader>
-        {getFeriado(ymd(date)) && (
-          <div className="border border-holiday-border bg-holiday text-holiday-foreground rounded-md p-2 text-sm">
-            <div className="text-xs font-semibold">🇧🇷 Feriado nacional</div>
-            <div className="font-semibold">{getFeriado(ymd(date))}</div>
-          </div>
-        )}
+        <CalendarDateBanner data={getDataCalendario(ymd(date))} />
         {birthdays.length > 0 && (
           <div className="border border-primary/40 bg-primary/5 rounded-md p-2 text-sm">
             🎂 Aniversário:{" "}

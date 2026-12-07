@@ -1,3 +1,3 @@
 # Architecture rules
 
-- Agenda holidays are generated in the browser-safe `holidays.ts` module by displayed year and shared by all calendar views; this avoids stale year-specific lists and external requests.
+- Agenda holidays and recurring federal optional dates are generated in the browser-safe `holidays.ts` module by displayed year and shared by all calendar views; optional dates are labeled as forecasts with partial-day periods, never inferred bridge days, to avoid presenting future annual decrees as confirmed.
