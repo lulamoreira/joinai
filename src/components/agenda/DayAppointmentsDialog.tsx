@@ -120,11 +120,6 @@ export function DayAppointmentsDialog({
           <ul className="space-y-2">
             {dayItems.map((c) => {
               const mine = c.criado_por === currentEmail;
-              const canEdit =
-                mine ||
-                c.todos === true ||
-                (Array.isArray(c.participantes) &&
-                  c.participantes.includes(currentEmail));
               const endMs = c.data_hora_fim
                 ? new Date(c.data_hora_fim).getTime()
                 : null;
@@ -163,9 +158,9 @@ export function DayAppointmentsDialog({
                         ? c.participantes.join(", ")
                         : "—"}
                   </div>
-                  {(canEdit || mine) && (
+                  {mine && (
                     <div className="flex gap-2 mt-2">
-                      {canEdit && (
+                      {mine && (
                         <Button
                           size="sm"
                           variant="outline"

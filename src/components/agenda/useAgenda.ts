@@ -61,7 +61,7 @@ export function useAgenda() {
       if (!requireParticipation()) return false;
       const list = Array.isArray(rows) ? rows : [rows];
       if (list.length === 0) return false;
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("compromissos")
         .insert(list.map((r) => ({ ...r, ...insertContext, criado_por: currentEmail })));
       if (error) {
@@ -83,9 +83,15 @@ export function useAgenda() {
       const { error } = await supabase
         .from("compromissos")
         .update(patch)
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
       if (error) {
         toast.error(`Erro ao atualizar: ${error.message}`);
+        return false;
+      }
+      // RLS bloqueia silenciosamente (0 linhas) quando não é o criador.
+      if (!data || data.length === 0) {
+        toast.error("Só quem criou o compromisso pode editá-lo");
         return false;
       }
       toast.success("Compromisso atualizado");
@@ -95,9 +101,17 @@ export function useAgenda() {
   );
 
   const deleteCompromisso = useCallback(async (id: string) => {
-    const { error } = await supabase.from("compromissos").delete().eq("id", id);
+    const { data, error } = await supabase
+      .from("compromissos")
+      .delete()
+      .eq("id", id)
+      .select("id");
     if (error) {
       toast.error(`Erro ao excluir: ${error.message}`);
+      return false;
+    }
+    if (!data || data.length === 0) {
+      toast.error("Só quem criou o compromisso pode excluí-lo");
       return false;
     }
     toast.success("Compromisso excluído");
@@ -105,12 +119,17 @@ export function useAgenda() {
   }, []);
 
   const deleteSeries = useCallback(async (grupo: string) => {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("compromissos")
       .delete()
-      .eq("recorrencia_grupo", grupo);
+      .eq("recorrencia_grupo", grupo)
+      .select("id");
     if (error) {
       toast.error(`Erro ao excluir série: ${error.message}`);
+      return false;
+    }
+    if (!data || data.length === 0) {
+      toast.error("Só quem criou o compromisso pode excluí-lo");
       return false;
     }
     toast.success("Série excluída");
