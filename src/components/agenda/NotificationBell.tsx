@@ -15,7 +15,6 @@ import {
 import {
   formatDateTimeBR,
   formatRelativeDays,
-  isUserConcerned,
   type Compromisso,
 } from "./utils";
 import { NotificationConfigDialog } from "./NotificationConfigDialog";
@@ -33,6 +32,9 @@ import { isUnread, useComunicadosRead } from "@/components/mural/useComunicadosR
 import { useRecados } from "@/components/recados/useRecados";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
+import { RespostaControl } from "./RespostaControl";
+import { MeetingInfo } from "./MeetingInfo";
+import { isInvolved } from "./meeting";
 import { useTarefas, type Tarefa } from "./useTarefas";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -54,7 +56,11 @@ export function NotificationBell({ items, currentEmail }: Props) {
   useEffect(() => {
     const onFocus = () => setNow(Date.now());
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    const t = window.setInterval(onFocus, 60_000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(t);
+    };
   }, []);
 
   const upcoming = useMemo(() => {
@@ -64,7 +70,7 @@ export function NotificationBell({ items, currentEmail }: Props) {
     const limit = now + dias * 24 * 60 * 60 * 1000;
     return items
       .filter((c) => {
-        if (!isUserConcerned(c, currentEmail)) return false;
+        if (!isInvolved(c, currentEmail)) return false;
         const t = new Date(c.data_hora).getTime();
         return t >= startOfToday.getTime() && t <= limit;
       })
@@ -72,7 +78,7 @@ export function NotificationBell({ items, currentEmail }: Props) {
   }, [items, currentEmail, dias, now]);
 
   const upcomingIds = useMemo(() => upcoming.map((c) => c.id), [upcoming]);
-  const { items: presencas, toggle } = usePresencas(upcomingIds);
+  const { items: presencas, toggle, responder } = usePresencas(upcomingIds);
   const totalAll = members.length;
 
   const birthdays = useMemo(() => {
@@ -117,18 +123,20 @@ export function NotificationBell({ items, currentEmail }: Props) {
       .sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? ""));
   }, [tarefas, currentEmail, dias, now]);
 
-  const unconfirmedUpcoming = useMemo(
+  // Future events (not started yet) the user has not answered (Vou/Não vou/Talvez).
+  const unansweredUpcoming = useMemo(
     () =>
       upcoming.filter(
         (c) =>
+          new Date(c.data_hora).getTime() > now &&
           !presencas.some(
             (p) =>
               p.compromisso_id === c.id &&
               p.user_email === currentEmail &&
-              p.confirmado,
+              !!p.resposta,
           ),
       ),
-    [upcoming, presencas, currentEmail],
+    [upcoming, presencas, currentEmail, now],
   );
 
   // Events the user dismissed from the bell ("Marcar tudo"), per user, in
@@ -169,8 +177,8 @@ export function NotificationBell({ items, currentEmail }: Props) {
 
   const pendingEvents = useMemo(() => {
     const seen = new Set(seenIds);
-    return unconfirmedUpcoming.filter((c) => !seen.has(c.id));
-  }, [unconfirmedUpcoming, seenIds]);
+    return unansweredUpcoming.filter((c) => !seen.has(c.id));
+  }, [unansweredUpcoming, seenIds]);
 
   const count =
     pendingEvents.length +
@@ -181,7 +189,7 @@ export function NotificationBell({ items, currentEmail }: Props) {
 
   const tooltipLines = [
     pendingEvents.length > 0
-      ? `${pendingEvents.length} evento${pendingEvents.length > 1 ? "s" : ""} não confirmado${pendingEvents.length > 1 ? "s" : ""}`
+      ? `${pendingEvents.length} evento${pendingEvents.length > 1 ? "s" : ""} sem resposta`
       : null,
     unreadRecados.length > 0
       ? `${unreadRecados.length} recado${unreadRecados.length > 1 ? "s" : ""} não lido${unreadRecados.length > 1 ? "s" : ""}`
@@ -412,6 +420,15 @@ export function NotificationBell({ items, currentEmail }: Props) {
                           ? c.participantes.join(", ")
                           : "—"}
                     </div>
+                    <MeetingInfo compromisso={c} />
+                    <RespostaControl
+                      compromisso={c}
+                      currentEmail={currentEmail}
+                      presencas={presencas}
+                      team={members}
+                      onResponder={(cc, r) => responder(cc.id, currentEmail, r)}
+                      compact
+                    />
                   </li>
                 ))}
                 {unreadComunicados.length > 0 && (

@@ -18,6 +18,8 @@ import {
 import type { TeamMember } from "@/components/team/useTeamPresence";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
+import { RespostaControl } from "./RespostaControl";
+import { MeetingInfo } from "./MeetingInfo";
 import type { Tarefa } from "./useTarefas";
 import { HolidayCalendarDayButton } from "./HolidayCalendarDayButton";
 import { getDataCalendario } from "./holidays";
@@ -52,7 +54,7 @@ export function MonthCalendarDialog({
     () => (selected ? (grouped.get(ymd(selected)) ?? []).map((c) => c.id) : []),
     [grouped, selected],
   );
-  const { items: presencas, toggle } = usePresencas(visibleIds);
+  const { items: presencas, toggle, responder } = usePresencas(visibleIds);
   const totalAll = team.length;
   const withItems = useMemo(
     () =>
@@ -177,6 +179,7 @@ export function MonthCalendarDialog({
                                 ? c.participantes.join(", ")
                                 : "—"}
                           </div>
+                          <MeetingInfo compromisso={c} />
                         </div>
                       </div>
                       {mine && (
@@ -197,6 +200,13 @@ export function MonthCalendarDialog({
                           </Button>
                         </div>
                       )}
+                      <RespostaControl
+                        compromisso={c}
+                        currentEmail={currentEmail}
+                        presencas={presencas}
+                        team={team}
+                        onResponder={(cc, r) => responder(cc.id, currentEmail, r)}
+                      />
                       <PresencaControl
                         compromisso={c}
                         currentEmail={currentEmail}

@@ -5,7 +5,8 @@ import type { Compromisso } from "./utils";
 function appointment(id: string, data: string, participantes: string[] = []): Compromisso {
   return { id, titulo: id, descricao: null, data_hora: data, data_hora_fim: null,
     participantes, todos: false, criado_por: "creator@example.com", created_at: data,
-    dia_inteiro: false, recorrencia: null, recorrencia_grupo: null };
+    dia_inteiro: false, recorrencia: null, recorrencia_grupo: null,
+    local: null, link_reuniao: null, lembrete_minutos: null };
 }
 
 describe("Agenda compartilhada", () => {

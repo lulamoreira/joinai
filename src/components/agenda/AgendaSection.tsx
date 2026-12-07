@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DayStrip } from "./DayStrip";
 import { AppointmentDialog, type AppointmentSavePayload, type SerieModo } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
@@ -113,6 +113,17 @@ export function AgendaSection() {
     setDayOpen(true);
   }
 
+  // Reminder notifications ask to open the appointment's day.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const iso = (e as CustomEvent<{ data_hora?: string }>).detail?.data_hora;
+      if (!iso) return;
+      openDay(new Date(iso));
+    };
+    window.addEventListener("hub:agenda-open-day", onOpen);
+    return () => window.removeEventListener("hub:agenda-open-day", onOpen);
+  }, []);
+
   function openCreateTarefa(d: Date | null) {
     setEditingTarefa(null);
     setTarefaInitialDate(d);
@@ -140,6 +151,9 @@ export function AgendaSection() {
         diaInteiro: payload.dia_inteiro,
         horaInicio: payload.hora_inicio,
         horaFim: payload.hora_fim,
+        local: payload.local,
+        linkReuniao: payload.link_reuniao,
+        lembreteMinutos: payload.lembrete_minutos,
       });
     }
     if (editing) {
@@ -152,6 +166,9 @@ export function AgendaSection() {
         dia_inteiro: payload.dia_inteiro,
         data_hora: occ.data_hora,
         data_hora_fim: occ.data_hora_fim,
+        local: payload.local,
+        link_reuniao: payload.link_reuniao,
+        lembrete_minutos: payload.lembrete_minutos,
       });
     }
     const rows = payload.occurrences.map((o) => ({
@@ -164,6 +181,9 @@ export function AgendaSection() {
       data_hora_fim: o.data_hora_fim,
       recorrencia: payload.recorrencia,
       recorrencia_grupo: payload.recorrencia_grupo,
+      local: payload.local,
+      link_reuniao: payload.link_reuniao,
+      lembrete_minutos: payload.lembrete_minutos,
     }));
     return await createCompromisso(rows);
   }

@@ -228,6 +228,8 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           id: string
+          respondido_em: string | null
+          resposta: string | null
           updated_at: string
           user_email: string
         }
@@ -238,6 +240,8 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           id?: string
+          respondido_em?: string | null
+          resposta?: string | null
           updated_at?: string
           user_email: string
         }
@@ -247,6 +251,8 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           id?: string
+          respondido_em?: string | null
+          resposta?: string | null
           updated_at?: string
           user_email?: string
         }
@@ -270,6 +276,9 @@ export type Database = {
           dia_inteiro: boolean
           empresa_id: string | null
           id: string
+          lembrete_minutos: number | null
+          link_reuniao: string | null
+          local: string | null
           participantes: string[]
           recorrencia: Json | null
           recorrencia_grupo: string | null
@@ -287,6 +296,9 @@ export type Database = {
           dia_inteiro?: boolean
           empresa_id?: string | null
           id?: string
+          lembrete_minutos?: number | null
+          link_reuniao?: string | null
+          local?: string | null
           participantes?: string[]
           recorrencia?: Json | null
           recorrencia_grupo?: string | null
@@ -303,6 +315,9 @@ export type Database = {
           dia_inteiro?: boolean
           empresa_id?: string | null
           id?: string
+          lembrete_minutos?: number | null
+          link_reuniao?: string | null
+          local?: string | null
           participantes?: string[]
           recorrencia?: Json | null
           recorrencia_grupo?: string | null
@@ -1034,6 +1049,9 @@ export type Database = {
           p_grupo: string
           p_hora_fim: string
           p_hora_inicio: string
+          p_lembrete_minutos: number
+          p_link_reuniao: string
+          p_local: string
           p_participantes: string[]
           p_titulo: string
           p_todos: boolean

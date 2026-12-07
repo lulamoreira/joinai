@@ -26,6 +26,13 @@ import {
 } from "./utils";
 import { StatusDot } from "@/components/team/UserStatusBadge";
 import { useHideSuperAdmins } from "@/lib/superAdmin";
+import {
+  normalizeMeetingLink,
+  LEMBRETE_COM_HORA,
+  LEMBRETE_DIA_INTEIRO,
+  LEMBRETE_PADRAO_COM_HORA,
+  LEMBRETE_PADRAO_DIA_INTEIRO,
+} from "./meeting";
 
 const Schema = z
   .object({
@@ -73,6 +80,9 @@ export type AppointmentSavePayload = {
   /** Raw local times ("HH:MM") used by series edits; null when absent. */
   hora_inicio: string | null;
   hora_fim: string | null;
+  local: string | null;
+  link_reuniao: string | null;
+  lembrete_minutos: number | null;
 };
 
 type Props = {
@@ -119,6 +129,10 @@ export function AppointmentDialog({
   const [recFimValor, setRecFimValor] = useState<number>(4);
   const [recFimData, setRecFimData] = useState<string>("");
   const [saving, setSaving] = useState(false);
+  const [local, setLocal] = useState("");
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [lembrete, setLembrete] = useState<number | null>(LEMBRETE_PADRAO_DIA_INTEIRO);
   const { shouldHideEmail } = useHideSuperAdmins();
 
   useEffect(() => {
@@ -146,6 +160,10 @@ export function AppointmentDialog({
       setHoraFim(e && !editing.dia_inteiro ? toLocalTimeInput(e) : "");
       setTodos(editing.todos);
       setParticipantes(editing.participantes ?? []);
+      setLocal(editing.local ?? "");
+      setLink(editing.link_reuniao ?? "");
+      setLembrete(editing.lembrete_minutos ?? null);
+      setLinkError(null);
       // editing keeps recurrence off (we edit single occurrence)
       setRecorrente(false);
       setRecDias([s.getDay()]);
@@ -159,6 +177,11 @@ export function AppointmentDialog({
       setHoraFim("");
       setTodos(false);
       setParticipantes([]);
+      setLocal("");
+      setLink("");
+      setLinkError(null);
+      // New appointments start without hour → all-day default.
+      setLembrete(LEMBRETE_PADRAO_DIA_INTEIRO);
       setRecorrente(false);
       setRecTipo("semanal");
       setRecDias(base ? [base.getDay()] : [new Date().getDay()]);
@@ -202,6 +225,17 @@ export function AppointmentDialog({
       return;
     }
     const diaInteiro = !horaInicio;
+    if (local.trim().length > 200) {
+      toast.error("Local muito longo (máx. 200 caracteres)");
+      return;
+    }
+    const linkRes = normalizeMeetingLink(link);
+    if (!linkRes.ok) {
+      setLinkError(linkRes.error);
+      toast.error(linkRes.error);
+      return;
+    }
+    setLinkError(null);
     const baseRec: Recorrencia | null = recorrente
       ? {
           tipo: recTipo,
@@ -274,6 +308,9 @@ export function AppointmentDialog({
       recorrencia_grupo: grupo,
       hora_inicio: diaInteiro ? null : horaInicio,
       hora_fim: diaInteiro ? null : horaFim || null,
+      local: local.trim() || null,
+      link_reuniao: linkRes.value,
+      lembrete_minutos: lembrete,
     });
     setSaving(false);
     if (ok) onClose();
@@ -312,6 +349,30 @@ export function AppointmentDialog({
               rows={3}
             />
           </div>
+          <div>
+            <Label htmlFor="ap-local">Local (opcional)</Label>
+            <Input
+              id="ap-local"
+              value={local}
+              onChange={(e) => setLocal(e.target.value)}
+              maxLength={200}
+            />
+          </div>
+          <div>
+            <Label htmlFor="ap-link">Link da reunião (opcional)</Label>
+            <Input
+              id="ap-link"
+              value={link}
+              onChange={(e) => {
+                setLink(e.target.value);
+                setLinkError(null);
+              }}
+              maxLength={500}
+              inputMode="url"
+              className={linkError ? "border-destructive" : ""}
+            />
+            {linkError && <p className="text-xs text-destructive mt-1">{linkError}</p>}
+          </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -328,7 +389,14 @@ export function AppointmentDialog({
               <Input
                 type="time"
                 value={horaInicio}
-                onChange={(e) => setHoraInicio(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  // Switching between timed and all-day resets the reminder to that type's default.
+                  if (!!v !== !!horaInicio) {
+                    setLembrete(v ? LEMBRETE_PADRAO_COM_HORA : LEMBRETE_PADRAO_DIA_INTEIRO);
+                  }
+                  setHoraInicio(v);
+                }}
               />
             </div>
           </div>
@@ -337,6 +405,26 @@ export function AppointmentDialog({
               Sem hora de início → compromisso de dia inteiro.
             </p>
           )}
+
+          <div>
+            <Label htmlFor="ap-lembrete">Lembrete</Label>
+            <select
+              id="ap-lembrete"
+              value={lembrete === null ? "" : String(lembrete)}
+              onChange={(e) => setLembrete(e.target.value === "" ? null : Number(e.target.value))}
+              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+            >
+              {(horaInicio ? LEMBRETE_COM_HORA : LEMBRETE_DIA_INTEIRO).map((o) => (
+                <option key={o.label} value={o.value === null ? "" : String(o.value)}>
+                  {o.label}
+                </option>
+              ))}
+              {lembrete !== null &&
+                !(horaInicio ? LEMBRETE_COM_HORA : LEMBRETE_DIA_INTEIRO).some((o) => o.value === lembrete) && (
+                  <option value={String(lembrete)}>{lembrete} min</option>
+                )}
+            </select>
+          </div>
 
           {isSerie && (
             <p className="text-xs text-muted-foreground">

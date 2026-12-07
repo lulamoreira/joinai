@@ -19,6 +19,10 @@ export type Compromisso = {
   dia_inteiro: boolean;
   recorrencia: Recorrencia | null;
   recorrencia_grupo: string | null;
+  local: string | null;
+  link_reuniao: string | null;
+  /** Minutes before data_hora; negative = after start (all-day: -480 = 08:00). */
+  lembrete_minutos: number | null;
 };
 
 export const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];

@@ -51,8 +51,10 @@ import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { InviteScopePicker } from "@/components/admin/InviteScopePicker";
 import { UserCompanySelector, type UserCompanyOption } from "@/components/admin/UserCompanySelector";
 import { Globe } from "lucide-react";
+import { useLembretes } from "@/components/agenda/useLembretes";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
+  useLembretes(items, currentEmail);
   if (!currentEmail) return null;
   return <NotificationBell items={items} currentEmail={currentEmail} />;
 }

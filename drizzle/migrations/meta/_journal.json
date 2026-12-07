@@ -29,6 +29,13 @@
       "when": 1796654739064,
       "tag": "0003_editar_serie_compromissos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796662237582,
+      "tag": "0004_agenda_local_resposta_lembrete",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ import type { TeamMember } from "@/components/team/useTeamPresence";
 import type { Tarefa } from "./useTarefas";
 import { getDataCalendario } from "./holidays";
 import { CalendarDateBanner } from "./CalendarDateBanner";
+import { MeetingInfo } from "./MeetingInfo";
 
 type Props = {
   open: boolean;
@@ -158,6 +159,7 @@ export function DayAppointmentsDialog({
                         ? c.participantes.join(", ")
                         : "—"}
                   </div>
+                  <MeetingInfo compromisso={c} />
                   {mine && (
                     <div className="flex gap-2 mt-2">
                       {mine && (

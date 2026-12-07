@@ -10,6 +10,8 @@ import { formatRangeBR, type Compromisso } from "./utils";
 import { getUpcomingAppointments } from "./upcomingAppointments";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
+import { RespostaControl } from "./RespostaControl";
+import { MeetingInfo } from "./MeetingInfo";
 import { useTeamPresence } from "@/components/team/useTeamPresence";
 
 type Props = {
@@ -31,7 +33,7 @@ export function NextTenDialog({
 }: Props) {
   const list = useMemo(() => getUpcomingAppointments(items, Date.now()), [items]);
   const ids = useMemo(() => list.map((c) => c.id), [list]);
-  const { items: presencas, toggle } = usePresencas(ids);
+  const { items: presencas, toggle, responder } = usePresencas(ids);
   const { members } = useTeamPresence();
   const totalAll = members.length;
 
@@ -68,6 +70,7 @@ export function NextTenDialog({
                         ? c.participantes.join(", ")
                         : "—"}
                   </div>
+                  <MeetingInfo compromisso={c} />
                   {mine && (
                     <div className="flex gap-2 mt-2">
                       <Button
@@ -86,6 +89,13 @@ export function NextTenDialog({
                       </Button>
                     </div>
                   )}
+                  <RespostaControl
+                    compromisso={c}
+                    currentEmail={currentEmail}
+                    presencas={presencas}
+                    team={members}
+                    onResponder={(cc, r) => responder(cc.id, currentEmail, r)}
+                  />
                   <PresencaControl
                     compromisso={c}
                     currentEmail={currentEmail}

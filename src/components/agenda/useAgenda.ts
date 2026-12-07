@@ -146,6 +146,9 @@ export function useAgenda() {
       diaInteiro: boolean;
       horaInicio: string | null;
       horaFim: string | null;
+      local: string | null;
+      linkReuniao: string | null;
+      lembreteMinutos: number | null;
     }) => {
       const { data, error } = await supabase.rpc("editar_serie_compromissos", {
         p_grupo: params.grupo,
@@ -158,6 +161,9 @@ export function useAgenda() {
         p_hora_inicio: params.horaInicio as string,
         p_hora_fim: params.horaFim as string,
         p_fuso: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        p_local: params.local as string,
+        p_link_reuniao: params.linkReuniao as string,
+        p_lembrete_minutos: params.lembreteMinutos as number,
       });
       if (error) {
         toast.error(error.message);
