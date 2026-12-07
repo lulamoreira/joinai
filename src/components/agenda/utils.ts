@@ -219,16 +219,39 @@ export function expandRecurrence(params: {
       cur = addDays(cur, 1);
     }
   } else if (rec.tipo === "mensal") {
-    let cur = new Date(baseStart);
-    let safety = 60;
-    while (cur.getTime() <= cutoff.getTime() && safety-- > 0) {
+    // Each occurrence derives from the ORIGINAL start (never the previous one),
+    // so 31/jan → 28/fev → 31/mar instead of drifting to day 3.
+    for (let i = 0; i < 60; i++) {
+      const cur = addMonthsClamped(baseStart, i);
+      // "Por N meses" yields exactly N monthly occurrences (cutoff exclusive).
+      const pastEnd =
+        rec.fim_tipo === "meses"
+          ? cur.getTime() >= cutoff.getTime()
+          : cur.getTime() > cutoff.getTime();
+      if (pastEnd) break;
       occurrences.push(buildPair(cur));
-      const next = new Date(cur);
-      next.setMonth(next.getMonth() + 1);
-      cur = next;
     }
   }
   return occurrences;
+}
+
+/**
+ * Same day-of-month as `base`, clamped to the last day of the target month
+ * (31/jan +1 → 28/fev, or 29/fev in leap years).
+ */
+export function addMonthsClamped(base: Date, n: number): Date {
+  const y = base.getFullYear();
+  const m = base.getMonth() + n;
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  return new Date(
+    y,
+    m,
+    Math.min(base.getDate(), lastDay),
+    base.getHours(),
+    base.getMinutes(),
+    base.getSeconds(),
+    base.getMilliseconds(),
+  );
 }
 
 function parseLocalDate(date: string): Date {
@@ -244,9 +267,7 @@ function computeRecurrenceCutoff(start: Date, rec: Recorrencia): Date {
     return addDays(start, Math.max(1, rec.fim_valor) * 7);
   }
   if (rec.fim_tipo === "meses") {
-    const e = new Date(start);
-    e.setMonth(e.getMonth() + Math.max(1, rec.fim_valor));
-    return e;
+    return addMonthsClamped(start, Math.max(1, rec.fim_valor));
   }
   return addDays(start, 28);
 }

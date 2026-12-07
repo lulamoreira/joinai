@@ -43,7 +43,23 @@ const Schema = z
   .refine(
     (v) => !(v.dataFim && v.horaInicio && !v.horaFim),
     { message: "Hora fim obrigatória quando há hora início", path: ["horaFim"] },
+  )
+  .refine(
+    (v) =>
+      !(
+        v.horaInicio &&
+        v.horaFim &&
+        (!v.dataFim || v.dataFim === v.dataInicio) &&
+        v.horaFim <= v.horaInicio
+      ),
+    {
+      message:
+        "Hora fim deve ser depois da hora início (para passar da meia-noite, informe a Data fim no dia seguinte)",
+      path: ["horaFim"],
+    },
   );
+
+export type SerieModo = "este" | "proximos" | "todos";
 
 export type AppointmentSavePayload = {
   titulo: string;
@@ -54,6 +70,9 @@ export type AppointmentSavePayload = {
   occurrences: { data_hora: string; data_hora_fim: string | null }[];
   recorrencia: Recorrencia | null;
   recorrencia_grupo: string | null;
+  /** Raw local times ("HH:MM") used by series edits; null when absent. */
+  hora_inicio: string | null;
+  hora_fim: string | null;
 };
 
 type Props = {
@@ -62,6 +81,10 @@ type Props = {
   initialDate?: Date | null;
   editing?: Compromisso | null;
   onSave: (payload: AppointmentSavePayload) => Promise<boolean>;
+  /** Present only when editing a recurring occurrence. */
+  serieModo?: SerieModo;
+  /** Number of rows a series edit will change. */
+  serieCount?: number;
 };
 
 const FREQS: { value: Recorrencia["tipo"]; label: string }[] = [
@@ -76,7 +99,10 @@ export function AppointmentDialog({
   initialDate,
   editing,
   onSave,
+  serieModo,
+  serieCount = 0,
 }: Props) {
+  const isSerie = !!editing && (serieModo === "proximos" || serieModo === "todos");
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [dataInicio, setDataInicio] = useState("");
@@ -246,6 +272,8 @@ export function AppointmentDialog({
       occurrences,
       recorrencia: baseRec,
       recorrencia_grupo: grupo,
+      hora_inicio: diaInteiro ? null : horaInicio,
+      hora_fim: diaInteiro ? null : horaFim || null,
     });
     setSaving(false);
     if (ok) onClose();
@@ -258,7 +286,11 @@ export function AppointmentDialog({
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Editar compromisso" : "Novo compromisso"}
+            {isSerie
+              ? `Editar série · ${serieCount} ocorrência${serieCount === 1 ? "" : "s"}`
+              : editing
+                ? "Editar compromisso"
+                : "Novo compromisso"}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
@@ -288,6 +320,7 @@ export function AppointmentDialog({
                 type="date"
                 value={dataInicio}
                 onChange={(e) => setDataInicio(e.target.value)}
+                disabled={isSerie}
               />
             </div>
             <div>
@@ -305,6 +338,12 @@ export function AppointmentDialog({
             </p>
           )}
 
+          {isSerie && (
+            <p className="text-xs text-muted-foreground">
+              Cada ocorrência mantém a sua data. Aqui você muda horário, título, descrição e participantes.
+            </p>
+          )}
+
           {!recorrente && (
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -317,6 +356,7 @@ export function AppointmentDialog({
                     if (!dataFim && dataInicio) setDataFim(dataInicio);
                   }}
                   className={fimDateInvalid ? "border-destructive" : ""}
+                  disabled={isSerie}
                 />
                 {fimDateInvalid && (
                   <p className="text-xs text-destructive mt-1">
@@ -346,6 +386,7 @@ export function AppointmentDialog({
             </div>
           )}
 
+          {!editing && (
           <div className="border border-border rounded-md p-3 space-y-3">
             <div className="flex items-center gap-2">
               <Checkbox
@@ -458,6 +499,7 @@ export function AppointmentDialog({
               </div>
             )}
           </div>
+          )}
 
           <div className="space-y-2 border border-border rounded-md p-3">
             <div className="flex items-center gap-2">

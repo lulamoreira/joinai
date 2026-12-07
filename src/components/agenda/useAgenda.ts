@@ -118,12 +118,10 @@ export function useAgenda() {
     return true;
   }, []);
 
-  const deleteSeries = useCallback(async (grupo: string) => {
-    const { data, error } = await supabase
-      .from("compromissos")
-      .delete()
-      .eq("recorrencia_grupo", grupo)
-      .select("id");
+  const deleteSeries = useCallback(async (grupo: string, aPartir?: string) => {
+    let q = supabase.from("compromissos").delete().eq("recorrencia_grupo", grupo);
+    if (aPartir) q = q.gte("data_hora", aPartir);
+    const { data, error } = await q.select("id");
     if (error) {
       toast.error(`Erro ao excluir série: ${error.message}`);
       return false;
@@ -136,7 +134,44 @@ export function useAgenda() {
     return true;
   }, []);
 
+  /** Edits many occurrences atomically via RPC (RLS still applies: SECURITY INVOKER). */
+  const updateSerie = useCallback(
+    async (params: {
+      grupo: string;
+      aPartir: string | null;
+      titulo: string;
+      descricao: string | null;
+      participantes: string[];
+      todos: boolean;
+      diaInteiro: boolean;
+      horaInicio: string | null;
+      horaFim: string | null;
+    }) => {
+      const { data, error } = await supabase.rpc("editar_serie_compromissos", {
+        p_grupo: params.grupo,
+        p_a_partir: params.aPartir as string,
+        p_titulo: params.titulo,
+        p_descricao: params.descricao as string,
+        p_participantes: params.participantes,
+        p_todos: params.todos,
+        p_dia_inteiro: params.diaInteiro,
+        p_hora_inicio: params.horaInicio as string,
+        p_hora_fim: params.horaFim as string,
+        p_fuso: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      if (error) {
+        toast.error(error.message);
+        return false;
+      }
+      toast.success(`${data} ocorrências atualizadas`);
+      await load();
+      return true;
+    },
+    [load],
+  );
+
   return {
+    updateSerie,
     items,
     loading,
     currentEmail,

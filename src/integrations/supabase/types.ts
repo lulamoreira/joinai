@@ -1025,6 +1025,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      editar_serie_compromissos: {
+        Args: {
+          p_a_partir: string
+          p_descricao: string
+          p_dia_inteiro: boolean
+          p_fuso: string
+          p_grupo: string
+          p_hora_fim: string
+          p_hora_inicio: string
+          p_participantes: string[]
+          p_titulo: string
+          p_todos: boolean
+        }
+        Returns: number
+      }
       get_effective_empresa_id: {
         Args: Record<PropertyKey, never>
         Returns: string

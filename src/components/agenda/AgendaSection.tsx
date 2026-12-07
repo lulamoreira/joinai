@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { DayStrip } from "./DayStrip";
-import { AppointmentDialog, type AppointmentSavePayload } from "./AppointmentDialog";
+import { AppointmentDialog, type AppointmentSavePayload, type SerieModo } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
 import { MonthCalendarDialog } from "./MonthCalendarDialog";
 import { FolhinhaDialog } from "./FolhinhaDialog";
@@ -32,6 +32,7 @@ export function AgendaSection() {
     updateCompromisso,
     deleteCompromisso,
     deleteSeries,
+    updateSerie,
   } = useAgenda();
   const { members } = useTeamPresence();
   const { mode: calendarMode } = useCalendarMode();
@@ -51,6 +52,8 @@ export function AgendaSection() {
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [initialDate, setInitialDate] = useState<Date | null>(null);
   const [editing, setEditing] = useState<Compromisso | null>(null);
+  const [serieModo, setSerieModo] = useState<SerieModo | undefined>(undefined);
+  const [serieAsk, setSerieAsk] = useState<Compromisso | null>(null);
   const [nextOpen, setNextOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [folhinhaOpen, setFolhinhaOpen] = useState(false);
@@ -72,6 +75,20 @@ export function AgendaSection() {
   }
 
   function openEdit(c: Compromisso) {
+    if (c.recorrencia_grupo) {
+      // Ask the scope first; closes other dialogs via startEdit afterwards.
+      setNextOpen(false);
+      setCalOpen(false);
+      setFolhinhaOpen(false);
+      setDayOpen(false);
+      setSerieAsk(c);
+      return;
+    }
+    startEdit(c, undefined);
+  }
+
+  function startEdit(c: Compromisso, modo: SerieModo | undefined) {
+    setSerieModo(modo);
     setEditing(c);
     setInitialDate(null);
     setAppointmentOpen(true);
@@ -80,6 +97,16 @@ export function AgendaSection() {
     setFolhinhaOpen(false);
     setDayOpen(false);
   }
+
+  const serieCount = useMemo(() => {
+    if (!editing?.recorrencia_grupo || !serieModo || serieModo === "este") return 0;
+    return items.filter(
+      (i) =>
+        i.recorrencia_grupo === editing.recorrencia_grupo &&
+        (serieModo === "todos" ||
+          new Date(i.data_hora).getTime() >= new Date(editing.data_hora).getTime()),
+    ).length;
+  }, [items, editing, serieModo]);
 
   function openDay(d: Date) {
     setDaySelected(d);
@@ -102,6 +129,19 @@ export function AgendaSection() {
   }
 
   async function handleSave(payload: AppointmentSavePayload) {
+    if (editing && editing.recorrencia_grupo && (serieModo === "proximos" || serieModo === "todos")) {
+      return await updateSerie({
+        grupo: editing.recorrencia_grupo,
+        aPartir: serieModo === "proximos" ? editing.data_hora : null,
+        titulo: payload.titulo,
+        descricao: payload.descricao,
+        participantes: payload.participantes,
+        todos: payload.todos,
+        diaInteiro: payload.dia_inteiro,
+        horaInicio: payload.hora_inicio,
+        horaFim: payload.hora_fim,
+      });
+    }
     if (editing) {
       const occ = payload.occurrences[0];
       return await updateCompromisso(editing.id, {
@@ -179,6 +219,8 @@ export function AgendaSection() {
         initialDate={initialDate}
         editing={editing}
         onSave={handleSave}
+        serieModo={editing?.recorrencia_grupo ? serieModo : undefined}
+        serieCount={serieCount}
       />
       <NextTenDialog
         open={nextOpen}
@@ -251,6 +293,19 @@ export function AgendaSection() {
                 Excluir toda a série
               </Button>
             )}
+            {deleteTarget?.recorrencia_grupo && (
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  if (deleteTarget?.recorrencia_grupo) {
+                    await deleteSeries(deleteTarget.recorrencia_grupo, deleteTarget.data_hora);
+                  }
+                  setDeleteTarget(null);
+                }}
+              >
+                Este e os próximos
+              </Button>
+            )}
             <AlertDialogAction
               onClick={async () => {
                 if (deleteTarget) await deleteCompromisso(deleteTarget.id);
@@ -261,6 +316,35 @@ export function AgendaSection() {
                 ? "Só este"
                 : "Excluir"}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={!!serieAsk}
+        onOpenChange={(v) => !v && setSerieAsk(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Editar compromisso recorrente</AlertDialogTitle>
+            <AlertDialogDescription>
+              Este compromisso faz parte de uma série. O que deseja editar?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-wrap gap-2">
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            {(["este", "proximos", "todos"] as const).map((m) => (
+              <Button
+                key={m}
+                variant={m === "este" ? "default" : "outline"}
+                onClick={() => {
+                  const c = serieAsk;
+                  setSerieAsk(null);
+                  if (c) startEdit(c, m);
+                }}
+              >
+                {m === "este" ? "Só este" : m === "proximos" ? "Este e os próximos" : "Todos da série"}
+              </Button>
+            ))}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
