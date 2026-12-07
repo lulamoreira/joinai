@@ -34,7 +34,8 @@ async def main():
         else:
             assert requests, 'Profile read request missing'
             request = requests[0]
-            headers = await request.all_headers()
+            headers = {key: value for key, value in (await request.all_headers()).items() if not key.startswith(':') and key not in ['content-length', 'host']}
+            headers['content-type'] = 'application/json'
             url = request.url.split('?')[0] + '?user_id=eq.' + user_id
             result = await context.request.patch(url, headers=headers, data=json.dumps({'empresa_id':None,'setor_id':None}))
             assert result.status >= 400, 'Regular user must not change own company'
