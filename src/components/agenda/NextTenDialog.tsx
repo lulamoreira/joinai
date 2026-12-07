@@ -6,7 +6,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { formatRangeBR, isUserConcerned, type Compromisso } from "./utils";
+import { formatRangeBR, type Compromisso } from "./utils";
+import { getUpcomingAppointments } from "./upcomingAppointments";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
 import { useTeamPresence } from "@/components/team/useTeamPresence";
@@ -28,17 +29,7 @@ export function NextTenDialog({
   onEdit,
   onDelete,
 }: Props) {
-  const list = useMemo(() => {
-    const now = Date.now();
-    return items
-      .filter(
-        (c) =>
-          new Date(c.data_hora).getTime() >= now &&
-          isUserConcerned(c, currentEmail),
-      )
-      .sort((a, b) => a.data_hora.localeCompare(b.data_hora))
-      .slice(0, 10);
-  }, [items, currentEmail]);
+  const list = useMemo(() => getUpcomingAppointments(items, Date.now()), [items]);
   const ids = useMemo(() => list.map((c) => c.id), [list]);
   const { items: presencas, toggle } = usePresencas(ids);
   const { members } = useTeamPresence();
@@ -52,7 +43,7 @@ export function NextTenDialog({
         </DialogHeader>
         {list.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6 text-center">
-            Nenhum compromisso futuro envolvendo você.
+            Nenhum compromisso futuro.
           </p>
         ) : (
           <ul className="space-y-2">

@@ -1,0 +1,3 @@
+ALTER POLICY isolated_compromissos_select ON public.compromissos TO authenticated USING (public.is_super_admin() OR empresa_id IS NULL OR empresa_id = public.get_effective_empresa_id());
+GRANT SELECT ON public.compromissos TO authenticated;
+COMMENT ON POLICY isolated_compromissos_select ON public.compromissos IS 'All members of a company can read its entire agenda regardless of sector or participation; legacy unassigned rows retain their existing visibility.';
