@@ -49,6 +49,7 @@ import { useSuperAdmin } from "@/lib/superAdmin";
 import { SuperAdminPanel } from "@/components/admin/SuperAdminPanel";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { InviteScopePicker } from "@/components/admin/InviteScopePicker";
+import { UserCompanySelector, type UserCompanyOption } from "@/components/admin/UserCompanySelector";
 import { Globe } from "lucide-react";
 function HeaderNotificationBell() {
   const { items, currentEmail } = useAgenda();
@@ -1587,6 +1588,7 @@ function UsersSheet({
   const [activeTab, setActiveTab] = useState<string>("users");
   const [invitePrefill, setInvitePrefill] = useState<{ email: string; name: string } | null>(null);
   const [denyTarget, setDenyTarget] = useState<Profile | null>(null);
+  const [userCompanies, setUserCompanies] = useState<UserCompanyOption[]>([]);
 
   async function load() {
     setLoading(true);
@@ -1594,6 +1596,7 @@ function UsersSheet({
       { data: profs, error: pe },
       { data: access, error: ae },
       { data: roles, error: re },
+      { data: empresas, error: ee },
     ] = await Promise.all([
       supabase
         .from("profiles")
@@ -1601,9 +1604,12 @@ function UsersSheet({
         .order("full_name", { ascending: true, nullsFirst: false }),
       supabase.from("user_app_access").select("user_id, app_id"),
       supabase.from("user_roles").select("user_id, role"),
+      supabase.from("empresas").select("id, nome").order("nome"),
     ]);
-    if (pe || ae || re) toast.error((pe ?? ae ?? re)!.message);
+    const loadError = pe ?? ae ?? re ?? ee;
+    if (loadError) toast.error(loadError.message);
     else {
+      setUserCompanies(empresas ?? []);
       setProfiles((profs ?? []) as Profile[]);
       const map: Record<string, Set<string>> = {};
       (access ?? []).forEach((row) => {
@@ -1923,6 +1929,10 @@ function UsersSheet({
                   </div>
                 </div>
 
+                {isSuperAdmin && (
+                  <UserCompanySelector userId={p.user_id} email={p.email} empresaId={p.empresa_id}
+                    empresas={userCompanies} onSaved={() => void load()} />
+                )}
                 {p.status === "approved" && (
                   <div className="space-y-2 border-t border-border pt-3">
                     <div className="flex items-center justify-between">
