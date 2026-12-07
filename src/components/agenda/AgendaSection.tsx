@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { TodayPanel } from "./TodayPanel";
+import { useNow } from "./useNow";
+import { usePresencas } from "./usePresencas";
+import { canRespond, isInvolved } from "./meeting";
+import { addDays, groupByDay, startOfDay, ymd } from "./utils";
 import { DayStrip } from "./DayStrip";
 import { AppointmentDialog, type AppointmentSavePayload, type SerieModo } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
@@ -24,7 +30,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-export function AgendaSection() {
+type AgendaSectionProps = {
+  /** DOM node where the read-only "Hoje" panel is portaled (layout decides placement). */
+  todayContainer?: HTMLElement | null;
+};
+
+export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
   const {
     items,
     currentEmail,
@@ -48,6 +59,37 @@ export function AgendaSection() {
     () => groupTarefasByDay(tarefas),
     [tarefas],
   );
+
+  const now = useNow();
+  const [weekOffset, setWeekOffset] = useState(0);
+  const todayKey = ymd(now);
+
+  // One presence query for my involved appointments from today through the visible strip.
+  const respondable = useMemo(() => {
+    const today = startOfDay(new Date(`${todayKey}T00:00:00`));
+    const end = addDays(today, Math.max(30, weekOffset * 7 + 14)).getTime();
+    return items.filter((c) => {
+      if (!isInvolved(c, currentEmail)) return false;
+      const t = new Date(c.data_hora).getTime();
+      const fim = c.data_hora_fim ? new Date(c.data_hora_fim).getTime() : t;
+      return fim >= today.getTime() && t < end;
+    });
+  }, [items, currentEmail, todayKey, weekOffset]);
+  const respondableIds = useMemo(() => respondable.map((c) => c.id), [respondable]);
+  const { items: presencas, loaded: presencasLoaded } = usePresencas(respondableIds);
+  const unansweredDays = useMemo(() => {
+    const set = new Set<string>();
+    if (!presencasLoaded) return set;
+    const nowMs = Date.now();
+    const pend = respondable.filter(
+      (c) =>
+        canRespond(c, nowMs) &&
+        !presencas.some((p) => p.compromisso_id === c.id && p.user_email === currentEmail && p.resposta),
+    );
+    for (const key of groupByDay(pend).keys()) set.add(key);
+    return set;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [respondable, presencas, presencasLoaded, currentEmail, now]);
 
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [initialDate, setInitialDate] = useState<Date | null>(null);
@@ -195,9 +237,12 @@ export function AgendaSection() {
         team={members}
         tarefasByDay={tarefasByDay}
         overdueTarefas={overdueTarefas}
+        now={now}
+        weekOffset={weekOffset}
+        onWeekOffset={setWeekOffset}
+        unansweredDays={unansweredDays}
         onAddForDate={(d) => openCreate(d)}
         onSelectDay={(d) => openDay(d)}
-        onHoje={() => {}}
         onNovaData={() => openCreate(null)}
         onProximos={() => setNextOpen(true)}
         onCalendario={() =>
@@ -205,6 +250,22 @@ export function AgendaSection() {
         }
         onTarefas={() => setAllTarefasOpen(true)}
       />
+      {todayContainer &&
+        createPortal(
+          <TodayPanel
+            now={now}
+            items={items}
+            currentEmail={currentEmail}
+            tarefas={tarefas}
+            team={members}
+            presencas={presencas}
+            onOpenDay={openDay}
+            onNew={() => openCreate(null)}
+            onToggleTarefa={(t) => void toggleConcluida(t)}
+            onAllTarefas={() => setAllTarefasOpen(true)}
+          />,
+          todayContainer,
+        )}
       <DayAppointmentsDialog
         open={dayOpen}
         date={daySelected}

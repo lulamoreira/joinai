@@ -23,6 +23,8 @@ import type { Tarefa } from "./useTarefas";
 import { getDataCalendario } from "./holidays";
 import { CalendarDateBanner } from "./CalendarDateBanner";
 import { MeetingInfo } from "./MeetingInfo";
+import { RespostaControl } from "./RespostaControl";
+import { usePresencas } from "./usePresencas";
 
 type Props = {
   open: boolean;
@@ -70,6 +72,8 @@ export function DayAppointmentsDialog({
     });
     return arr;
   }, [date, items]);
+  const dayIds = useMemo(() => dayItems.map((c) => c.id), [dayItems]);
+  const { items: presencas, responder } = usePresencas(open ? dayIds : []);
 
   if (!date) return null;
 
@@ -160,6 +164,13 @@ export function DayAppointmentsDialog({
                         : "—"}
                   </div>
                   <MeetingInfo compromisso={c} />
+                  <RespostaControl
+                    compromisso={c}
+                    currentEmail={currentEmail}
+                    presencas={presencas}
+                    team={team}
+                    onResponder={(cc, r) => responder(cc.id, currentEmail, r)}
+                  />
                   {mine && (
                     <div className="flex gap-2 mt-2">
                       {mine && (

@@ -52,10 +52,11 @@ export function UserStatusBadge() {
         <button
           type="button"
           className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs border border-border bg-card hover:bg-accent transition-colors"
-          title="Alterar meu status"
+          title={`Meu status: ${info.label} (alterar)`}
+          aria-label={`Meu status: ${info.label}. Alterar`}
         >
           <span className={`w-2 h-2 rounded-full ${info.dotClass}`} />
-          <span className="font-medium">{info.label}</span>
+          <span className="font-medium hidden sm:inline">{info.label}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-48 p-1">

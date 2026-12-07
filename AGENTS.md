@@ -7,3 +7,6 @@
 - RSVP (Vou/Não vou/Talvez) lives in `compromisso_presencas.resposta`, separate from `confirmado` ("Participei"); RSVP upserts send only RSVP columns so they never clear attendance.
 - Appointment reminders (phase 1) run client-side in `useLembretes`, mounted once in the header bell; dedup via localStorage `hub:lembretes_disparados:<email>` plus Notification `tag`, so multiple tabs fire once. Pure timing/link rules live in `meeting.ts` (tested).
 - Meeting links must be https (DB CHECK + `normalizeMeetingLink`) to block `javascript:` and other schemes.
+- Home "Hoje" panel is rendered by `AgendaSection` and portaled into a layout slot (`todayContainer`), so it reuses the agenda's in-memory data and one shared `usePresencas` query; its selection rules live in the tested `todayPanel.ts`.
+- Home layout uses one DOM with `contents` wrappers + `order-*` on mobile and a 2-column grid with a sticky aside at `lg`, so visibility flags never leave gaps in either layout.
+- App tiles show edit/delete/drag only in the "Organizar" mode; dragging is also disabled while a search is active so reordering never saves a filtered order.

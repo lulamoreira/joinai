@@ -66,6 +66,11 @@ function CompanyHubTitle() {
 
 
 // Brazilian phone mask: (XX) XXXX-XXXX or (XX) XXXXX-XXXX
+/** Lowercase and strip accents for search matching. */
+function normalizeSearch(v: string): string {
+  return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 function formatPhoneBR(value: string): string {
   const d = value.replace(/\D/g, "").slice(0, 11);
   if (d.length === 0) return "";
@@ -685,12 +690,32 @@ function Hub({
     [apps, activeCategory],
   );
 
+  const [organizing, setOrganizing] = useState(false);
+  const [appSearch, setAppSearch] = useState("");
+  const [todayEl, setTodayEl] = useState<HTMLDivElement | null>(null);
+  const searchNorm = normalizeSearch(appSearch.trim());
+  const searchedApps = useMemo(
+    () =>
+      searchNorm
+        ? filtered.filter((a) => normalizeSearch(`${a.name} ${a.description ?? ""}`).includes(searchNorm))
+        : filtered,
+    [filtered, searchNorm],
+  );
+
   const filteredPersonal = useMemo(
     () =>
       activeCategory === "Todos" || activeCategory === "Pessoal"
         ? personalLinks
         : [],
     [personalLinks, activeCategory],
+  );
+
+  const searchedPersonal = useMemo(
+    () =>
+      searchNorm
+        ? filteredPersonal.filter((l) => normalizeSearch(`${l.nome} ${l.descricao ?? ""}`).includes(searchNorm))
+        : filteredPersonal,
+    [filteredPersonal, searchNorm],
   );
 
   async function handleDelete() {
@@ -740,7 +765,7 @@ function Hub({
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/65">
         <div
-          className="mx-auto max-w-6xl flex items-center justify-between gap-2 px-3 sm:px-4 h-14"
+          className="mx-auto max-w-7xl flex items-center justify-between gap-2 px-3 sm:px-4 h-14"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <h1 className="text-base sm:text-xl font-bold flex items-center gap-2 min-w-0">
@@ -816,7 +841,7 @@ function Hub({
 
       <ImpersonationBanner />
 
-      <section className="mx-auto max-w-6xl px-3 sm:px-4 pt-4 pb-2">
+      <section className="mx-auto max-w-7xl px-3 sm:px-4 pt-3 pb-1">
         <Greeting email={email} reloadKey={profileVersion} />
       </section>
 
@@ -832,61 +857,98 @@ function Hub({
         </div>
       )}
 
-      <main
-        className="mx-auto max-w-6xl px-3 sm:px-4 pt-2 sm:pt-4 pb-24 space-y-5 sm:space-y-6"
-      >
-        {showAgenda && <AgendaSection />}
-        {showMural && <MuralBar />}
-        {showLinks && <LinksRapidosSection isAdmin={isAdmin} />}
-        <div className="flex flex-wrap gap-2">
-          {categories.map((c) => (
-            <button
-              key={c}
-              onClick={() => setActiveCategory(c)}
-              className={`px-4 py-1.5 rounded-full text-sm transition-colors border ${
-                activeCategory === c
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-secondary text-secondary-foreground border-border hover:bg-accent"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-
-        {filtered.length === 0 && filteredPersonal.length === 0 && !email ? (
-          <div className="text-center py-20 text-muted-foreground">
-            {adminActive
-              ? "Nenhum app por aqui ainda. Clique em + para adicionar."
-              : "Nenhum app liberado para você ainda."}
-          </div>
-        ) : (
-          <SortableGrid
-            items={filtered}
-            onReorder={handleReorder}
-            onEdit={setEditing}
-            onDelete={setDeleteId}
-            canManage={adminActive}
-            onReload={load}
-            extras={
-              <>
-                {filteredPersonal.map((l) => (
-                  <PersonalCard
-                    key={l.id}
-                    link={l}
-                    onEdit={(p) => { setEditingPersonal(p); setPersonalDialogOpen(true); }}
-                    onDelete={(id) => setDeletePersonalId(id)}
-                  />
+      <main className="mx-auto max-w-7xl px-3 sm:px-4 pt-2 pb-24 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
+        {/* Mobile: children of both wrappers flow in one column and are ordered with order-*. */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0">
+          {showAgenda && (
+            <div className="order-2 lg:order-none min-w-0">
+              <AgendaSection todayContainer={todayEl} />
+            </div>
+          )}
+          <section aria-labelledby="apps-title" className="order-5 lg:order-none min-w-0 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="apps-title" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Aplicativos ({filtered.length + filteredPersonal.length})
+              </h2>
+              {(adminActive || personalLinks.length > 0) && (
+                <Button
+                  size="sm"
+                  variant={organizing ? "default" : "outline"}
+                  className="h-7"
+                  onClick={() => setOrganizing((v) => !v)}
+                >
+                  {organizing ? "Concluir" : "Organizar"}
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {categories.map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setActiveCategory(c)}
+                    className={`shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs transition-colors border ${
+                      activeCategory === c
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-secondary text-secondary-foreground border-border hover:bg-accent"
+                    }`}
+                  >
+                    {c}
+                  </button>
                 ))}
-                {email && (
-                  <AddPersonalCardTile
-                    onClick={() => { setEditingPersonal(null); setPersonalDialogOpen(true); }}
-                  />
-                )}
-              </>
-            }
-          />
-        )}
+              </div>
+              <Input
+                type="search"
+                value={appSearch}
+                onChange={(e) => setAppSearch(e.target.value)}
+                placeholder="Buscar app"
+                aria-label="Buscar app"
+                className="h-7 w-28 sm:w-40 text-xs"
+              />
+            </div>
+
+            {filtered.length === 0 && filteredPersonal.length === 0 && !email ? (
+              <div className="text-center py-20 text-muted-foreground">
+                {adminActive
+                  ? "Nenhum app por aqui ainda. Clique em + para adicionar."
+                  : "Nenhum app liberado para você ainda."}
+              </div>
+            ) : (
+              <SortableGrid
+                items={searchedApps}
+                onReorder={handleReorder}
+                onEdit={setEditing}
+                onDelete={setDeleteId}
+                canManage={adminActive && organizing && !appSearch.trim()}
+                showControls={adminActive && organizing}
+                onReload={load}
+                extras={
+                  <>
+                    {searchedPersonal.map((l) => (
+                      <PersonalCard
+                        key={l.id}
+                        link={l}
+                        organizing={organizing}
+                        onEdit={(p) => { setEditingPersonal(p); setPersonalDialogOpen(true); }}
+                        onDelete={(id) => setDeletePersonalId(id)}
+                      />
+                    ))}
+                    {email && (
+                      <AddPersonalCardTile
+                        onClick={() => { setEditingPersonal(null); setPersonalDialogOpen(true); }}
+                      />
+                    )}
+                  </>
+                }
+              />
+            )}
+          </section>
+        </div>
+        <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:min-w-0">
+          {showAgenda && <div ref={setTodayEl} className="order-1 lg:order-none min-w-0" />}
+          {showMural && <div className="order-3 lg:order-none min-w-0"><MuralBar /></div>}
+          {showLinks && <div className="order-4 lg:order-none min-w-0"><LinksRapidosSection isAdmin={isAdmin} /></div>}
+        </aside>
       </main>
 
       {adminActive && (
@@ -1212,6 +1274,7 @@ function SortableGrid({
   onEdit,
   onDelete,
   canManage,
+  showControls,
   onReload,
   extras,
 }: {
@@ -1219,7 +1282,10 @@ function SortableGrid({
   onReorder: (items: App[]) => void;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
+  /** Drag-to-reorder enabled (admin in "Organizar" mode, no active search). */
   canManage: boolean;
+  /** Edit/delete/icon controls visible (admin in "Organizar" mode). */
+  showControls: boolean;
   onReload?: () => void;
   extras?: React.ReactNode;
 }) {
@@ -1241,14 +1307,15 @@ function SortableGrid({
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((app) => (
             <SortableCard
               key={app.id}
               app={app}
               onEdit={onEdit}
               onDelete={onDelete}
-              canManage={canManage}
+              canDrag={canManage}
+              showControls={showControls}
               onIconUploaded={onReload}
             />
           ))}
@@ -1259,22 +1326,45 @@ function SortableGrid({
   );
 }
 
+/** Shared compact tile body: 40px icon + bold name + 1-line description. */
+function CompactTileBody({ icon, name, description, star }: { icon: React.ReactNode; name: string; description?: string | null; star?: boolean }) {
+  return (
+    <>
+      <span className="shrink-0 w-10 h-10 flex items-center justify-center overflow-hidden [&_img]:w-10 [&_img]:h-10 [&>span]:text-2xl">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="flex items-center gap-1 min-w-0">
+          <span className="font-semibold text-sm truncate">{name}</span>
+          {star && <span className="text-xs shrink-0" title="Card pessoal" aria-label="Card pessoal">⭐</span>}
+        </span>
+        {description && <span className="block text-xs text-muted-foreground truncate">{description}</span>}
+      </span>
+    </>
+  );
+}
+
+const TILE_CLASS =
+  "relative flex items-center gap-3 h-16 px-3 rounded-lg border border-border bg-card text-card-foreground hover:border-primary/50 hover:bg-accent/40 transition-colors";
+
 function SortableCard({
   app,
   onEdit,
   onDelete,
-  canManage,
+  canDrag,
+  showControls,
   onIconUploaded,
 }: {
   app: App;
   onEdit: (app: App) => void;
   onDelete: (id: string) => void;
-  canManage: boolean;
+  canDrag: boolean;
+  showControls: boolean;
   onIconUploaded?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: app.id,
-    disabled: !canManage,
+    disabled: !canDrag,
   });
 
   const style = {
@@ -1308,131 +1398,132 @@ function SortableCard({
     }
   }
 
+  const body = (
+    <CompactTileBody
+      icon={<AppFavicon url={app.url} emoji={app.icon_emoji} alt={app.name} iconBase64={app.icon_base64} />}
+      name={app.name}
+      description={app.description}
+    />
+  );
+
+  if (!showControls) {
+    return (
+      <button
+        type="button"
+        ref={setNodeRef}
+        style={style}
+        className={TILE_CLASS}
+        title={`${app.name} · ${app.category}`}
+        onClick={() => window.open(app.url, "_blank", "noopener,noreferrer")}
+      >
+        {body}
+      </button>
+    );
+  }
+
   return (
-    <Card
+    <div
       ref={setNodeRef}
       style={style}
-      className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors relative group"
-      onDragOver={canManage ? (e) => { e.preventDefault(); setDragOver(true); } : undefined}
-      onDragLeave={canManage ? () => setDragOver(false) : undefined}
-      onDrop={canManage ? (e) => {
+      className={`${TILE_CLASS} border-dashed`}
+      title={`${app.name} · ${app.category}`}
+      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={(e) => {
         e.preventDefault();
         setDragOver(false);
         const file = e.dataTransfer.files?.[0];
         if (file) handleFile(file);
-      } : undefined}
+      }}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          {canManage && (
-            <button
-              type="button"
-              className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
-              aria-label="Reordenar"
-              {...attributes}
-              {...listeners}
-            >
-              ⋮⋮
-            </button>
-          )}
-          <AppFavicon url={app.url} emoji={app.icon_emoji} alt={app.name} iconBase64={app.icon_base64} />
-        </div>
-        <Badge variant="secondary">{app.category}</Badge>
-      </div>
-      <div className="space-y-1">
-        <h3 className="font-semibold">{app.name}</h3>
-        <p className="text-sm text-muted-foreground line-clamp-2">{app.description}</p>
-      </div>
-      <div className="flex items-center gap-2 mt-auto pt-2">
-        <Button
-          className="flex-1"
-          onClick={() => window.open(app.url, "_blank", "noopener,noreferrer")}
+      {canDrag && (
+        <button
+          type="button"
+          className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none shrink-0"
+          aria-label="Reordenar"
+          {...attributes}
+          {...listeners}
         >
-          Abrir
-        </Button>
-        {canManage && (
-          <>
-            <Button variant="ghost" size="icon" onClick={() => onEdit(app)} aria-label="Editar">
-              ✏️
-            </Button>
-            <Button variant="ghost" size="icon" onClick={() => onDelete(app.id)} aria-label="Excluir">
-              🗑️
-            </Button>
-          </>
-        )}
-      </div>
-      {canManage && (
-        <>
-          <input
-            ref={(el) => { fileInputRef[1](el); }}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) handleFile(f);
-              e.target.value = "";
-            }}
-          />
-          {(dragOver || uploading) && (
-            <div className="absolute inset-0 rounded-xl bg-primary/10 border-2 border-dashed border-primary flex items-center justify-center pointer-events-none z-10">
-              <span className="text-sm font-medium text-primary">
-                {uploading ? "Processando…" : "🖼️ Solte para definir ícone"}
-              </span>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => fileInputRef[0]?.click()}
-            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-xs px-2 py-1 rounded bg-background/80 backdrop-blur border border-border hover:bg-background z-20"
-            title="Arrastar ou clicar para enviar ícone"
-          >
-            🖼️
-          </button>
-        </>
+          ⋮⋮
+        </button>
       )}
-    </Card>
+      {body}
+      <div className="flex items-center shrink-0">
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => fileInputRef[0]?.click()} aria-label="Enviar ícone" title="Arrastar ou clicar para enviar ícone">
+          🖼️
+        </Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(app)} aria-label="Editar">
+          ✏️
+        </Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(app.id)} aria-label="Excluir">
+          🗑️
+        </Button>
+      </div>
+      <input
+        ref={(el) => { fileInputRef[1](el); }}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) handleFile(f);
+          e.target.value = "";
+        }}
+      />
+      {(dragOver || uploading) && (
+        <div className="absolute inset-0 rounded-lg bg-primary/10 border-2 border-dashed border-primary flex items-center justify-center pointer-events-none z-10">
+          <span className="text-xs font-medium text-primary">
+            {uploading ? "Processando…" : "🖼️ Solte para definir ícone"}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
 function PersonalCard({
   link,
+  organizing,
   onEdit,
   onDelete,
 }: {
   link: PersonalLink;
+  organizing: boolean;
   onEdit: (link: PersonalLink) => void;
   onDelete: (id: string) => void;
 }) {
+  const body = (
+    <CompactTileBody
+      icon={<AppFavicon url={link.url} emoji={link.icone_emoji} alt={link.nome} />}
+      name={link.nome}
+      description={link.descricao}
+      star
+    />
+  );
+  if (!organizing) {
+    return (
+      <button
+        type="button"
+        className={TILE_CLASS}
+        title={`${link.nome} · Pessoal`}
+        onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
+      >
+        {body}
+      </button>
+    );
+  }
   return (
-    <Card className="p-5 flex flex-col gap-3 hover:border-primary/50 transition-colors relative">
-      <div className="flex items-start justify-between">
-        <AppFavicon url={link.url} emoji={link.icone_emoji} alt={link.nome} />
-        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/15">
-          ⭐ Pessoal
-        </Badge>
-      </div>
-      <div className="space-y-1">
-        <h3 className="font-semibold">{link.nome}</h3>
-        {link.descricao && (
-          <p className="text-sm text-muted-foreground line-clamp-2">{link.descricao}</p>
-        )}
-      </div>
-      <div className="flex items-center gap-2 mt-auto pt-2">
-        <Button
-          className="flex-1"
-          onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
-        >
-          Abrir
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => onEdit(link)} aria-label="Editar">
+    <div className={`${TILE_CLASS} border-dashed`} title={`${link.nome} · Pessoal`}>
+      {body}
+      <div className="flex items-center shrink-0">
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(link)} aria-label="Editar">
           ✏️
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => onDelete(link.id)} aria-label="Excluir">
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(link.id)} aria-label="Excluir">
           🗑️
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -1441,12 +1532,14 @@ function AddPersonalCardTile({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-xl border-2 border-dashed border-border hover:border-primary hover:bg-accent/50 transition-colors flex flex-col items-center justify-center gap-2 p-5 min-h-[200px] text-muted-foreground hover:text-foreground"
+      className="flex items-center gap-3 h-16 px-3 rounded-lg border-2 border-dashed border-border hover:border-primary hover:bg-accent/50 transition-colors text-muted-foreground hover:text-foreground"
       aria-label="Adicionar card pessoal"
     >
-      <span className="text-5xl leading-none">+</span>
-      <span className="text-sm font-medium">Novo card pessoal</span>
-      <span className="text-xs">só você verá</span>
+      <span className="w-10 h-10 shrink-0 flex items-center justify-center text-2xl leading-none">+</span>
+      <span className="text-left min-w-0">
+        <span className="block text-sm font-medium truncate">Novo card pessoal</span>
+        <span className="block text-xs truncate">só você verá</span>
+      </span>
     </button>
   );
 }
@@ -3012,50 +3105,32 @@ function Greeting({ email, reloadKey = 0 }: { email: string; reloadKey?: number 
       });
   }, [user, reloadKey]);
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
+    const id = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(id);
   }, []);
+  void email;
   const h = now.getHours();
   const saudacao =
     h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   const emoji = h < 12 ? "☀️" : h < 18 ? "🌤️" : "🌙";
-  const data = now.toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-  const hora = now.toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const wd = now.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+  const mes = now.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+  const data = `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${now.getDate()} ${mes}`;
   return (
-    <div className="leading-tight">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-2xl sm:text-3xl" aria-hidden>
-          {emoji}
-        </span>
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          {saudacao}
-          {firstName ? `, ${firstName}` : ""}
-        </h2>
+    <div className="leading-tight min-w-0">
+      <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-foreground truncate">
+        <span aria-hidden className="mr-1.5">{emoji}</span>
+        {saudacao}
+        {firstName ? `, ${firstName}` : ""}
         {isBirthdayToday(birthday) && (
-          <span title="Feliz aniversário!" className="text-2xl">
-            🎂
-          </span>
+          <span title="Feliz aniversário!" className="ml-1.5">🎂</span>
         )}
-      </div>
-      <div className="mt-1 flex items-center gap-x-2 gap-y-1 flex-wrap text-xs text-muted-foreground capitalize">
+      </h2>
+      <div className="mt-0.5 flex items-center gap-x-1.5 text-xs text-muted-foreground min-w-0 overflow-hidden whitespace-nowrap">
         <span>{data}</span>
-        <span aria-hidden>·</span>
-        <span className="tabular-nums normal-case">{hora}</span>
         <span aria-hidden>·</span>
         <WeatherWidget />
       </div>
-      <p className="mt-0.5 text-[11px] text-muted-foreground/70 truncate normal-case">
-        {email}
-      </p>
     </div>
   );
 }
