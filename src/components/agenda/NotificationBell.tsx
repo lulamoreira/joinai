@@ -131,16 +131,57 @@ export function NotificationBell({ items, currentEmail }: Props) {
     [upcoming, presencas, currentEmail],
   );
 
+  // Events the user dismissed from the bell ("Marcar tudo"), per user, in
+  // localStorage. Never writes attendance (compromisso_presencas).
+  const seenKey = currentEmail ? `hub:eventos_vistos:${currentEmail}` : "";
+  const [seenIds, setSeenIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!seenKey || typeof window === "undefined") return setSeenIds([]);
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(seenKey) ?? "[]");
+      setSeenIds(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : []);
+    } catch {
+      setSeenIds([]);
+    }
+  }, [seenKey]);
+  const persistSeen = (ids: string[]) => {
+    setSeenIds(ids);
+    if (!seenKey) return;
+    try {
+      window.localStorage.setItem(seenKey, JSON.stringify(ids));
+    } catch {
+      /* noop */
+    }
+  };
+  // Prune ids of events that already passed (or no longer exist).
+  useEffect(() => {
+    if (!seenKey || seenIds.length === 0 || items.length === 0) return;
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const byId = new Map(items.map((c) => [c.id, c]));
+    const kept = seenIds.filter((id) => {
+      const c = byId.get(id);
+      return !!c && new Date(c.data_hora).getTime() >= startOfToday.getTime();
+    });
+    if (kept.length !== seenIds.length) persistSeen(kept);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, seenIds, seenKey]);
+
+  const pendingEvents = useMemo(() => {
+    const seen = new Set(seenIds);
+    return unconfirmedUpcoming.filter((c) => !seen.has(c.id));
+  }, [unconfirmedUpcoming, seenIds]);
+
   const count =
-    unconfirmedUpcoming.length +
+    pendingEvents.length +
     birthdays.length +
     unreadComunicados.length +
     unreadRecados.length +
     pendingTarefas.length;
 
   const tooltipLines = [
-    unconfirmedUpcoming.length > 0
-      ? `${unconfirmedUpcoming.length} evento${unconfirmedUpcoming.length > 1 ? "s" : ""} não confirmado${unconfirmedUpcoming.length > 1 ? "s" : ""}`
+    pendingEvents.length > 0
+      ? `${pendingEvents.length} evento${pendingEvents.length > 1 ? "s" : ""} não confirmado${pendingEvents.length > 1 ? "s" : ""}`
       : null,
     unreadRecados.length > 0
       ? `${unreadRecados.length} recado${unreadRecados.length > 1 ? "s" : ""} não lido${unreadRecados.length > 1 ? "s" : ""}`
@@ -161,13 +202,8 @@ export function NotificationBell({ items, currentEmail }: Props) {
   async function markAllAsRead() {
     const tasks: Promise<unknown>[] = [];
     for (const r of unreadRecados) tasks.push(marcarLido(r.id));
-    for (const c of unconfirmedUpcoming) {
-      const cur = presencas.find(
-        (p) => p.compromisso_id === c.id && p.user_email === currentEmail,
-      );
-      if (!cur?.confirmado) {
-        tasks.push(toggle(c.id, currentEmail, cur));
-      }
+    if (upcoming.length > 0) {
+      persistSeen(Array.from(new Set([...seenIds, ...upcoming.map((c) => c.id)])));
     }
     if (unreadComunicados.length > 0) {
       const newest = unreadComunicados.reduce((acc, c) =>

@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ymd } from "./utils";
+import { useRealtimeTable } from "@/lib/useRealtimeTable";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export type Prioridade = "alta" | "media" | "baixa";
 
@@ -57,63 +59,37 @@ export function useTarefas() {
   const [currentEmail, setCurrentEmail] = useState<string>("");
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("tarefas")
-      .select("*")
-      .order("concluida", { ascending: true })
-      .order("prazo", { ascending: true, nullsFirst: false });
+    // Paginated: the Data API caps each request at 1000 rows.
+    const { data, error } = await fetchAllRows<Tarefa>((from, to) =>
+      supabase
+        .from("tarefas")
+        .select("*", { count: "exact" })
+        .order("concluida", { ascending: true })
+        .order("prazo", { ascending: true, nullsFirst: false })
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{ data: Tarefa[] | null; error: { message: string } | null; count: number | null }>,
+    );
     if (error) {
       toast.error("Erro ao carregar tarefas");
       return;
     }
-    setItems((data ?? []) as Tarefa[]);
+    setItems(data);
   }, []);
 
   useEffect(() => {
     let mounted = true;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let pollId: ReturnType<typeof setInterval> | null = null;
-
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (mounted) setCurrentEmail(u.user?.email ?? "");
       await load();
       if (mounted) setLoading(false);
     })();
-
-    try {
-      channel = supabase
-        .channel("tarefas-rt")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "tarefas" },
-          () => load(),
-        )
-        .subscribe((status) => {
-          if (
-            status === "CHANNEL_ERROR" ||
-            status === "TIMED_OUT" ||
-            status === "CLOSED"
-          ) {
-            if (!pollId) pollId = setInterval(() => load(), 30000);
-          }
-        });
-    } catch {
-      pollId = setInterval(() => load(), 30000);
-    }
-
     return () => {
       mounted = false;
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {
-          /* noop */
-        }
-      }
-      if (pollId) clearInterval(pollId);
     };
   }, [load]);
+
+  useRealtimeTable("tarefas", load, { channelName: "tarefas-rt", debounceMs: 500 });
 
   const createTarefa = useCallback(
     async (input: TarefaInput) => {

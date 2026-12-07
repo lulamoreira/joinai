@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useRealtimeTable } from "@/lib/useRealtimeTable";
 
 export type Presenca = {
   id: string;
@@ -32,47 +33,10 @@ export function usePresencas(compromissoIds: string[]) {
   }, [key]);
 
   useEffect(() => {
-    reload();
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let pollId: ReturnType<typeof setInterval> | null = null;
+    void reload();
+  }, [reload]);
 
-    const startPolling = () => {
-      if (pollId) return;
-      pollId = setInterval(() => reload(), 30000);
-    };
-
-    try {
-      channel = supabase
-        .channel("presencas-" + key)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "compromisso_presencas" },
-          () => reload(),
-        )
-        .subscribe((status) => {
-          if (
-            status === "CHANNEL_ERROR" ||
-            status === "TIMED_OUT" ||
-            status === "CLOSED"
-          ) {
-            startPolling();
-          }
-        });
-    } catch {
-      startPolling();
-    }
-
-    return () => {
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {
-          /* noop */
-        }
-      }
-      if (pollId) clearInterval(pollId);
-    };
-  }, [key, reload]);
+  useRealtimeTable("compromisso_presencas", reload, { channelName: "presencas", debounceMs: 500 });
 
   async function toggle(compromissoId: string, userEmail: string, current: Presenca | undefined) {
     const willConfirm = !current?.confirmado;
