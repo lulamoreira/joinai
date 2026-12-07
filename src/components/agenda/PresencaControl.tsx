@@ -41,7 +41,7 @@ export function PresencaControl({
       <Button
         size="icon"
         variant={confirmed ? "default" : "outline"}
-        className={confirmed ? "h-7 w-7 bg-green-600 hover:bg-green-700 text-white" : "h-7 w-7"}
+        className={confirmed ? "h-7 w-7 bg-holiday text-holiday-foreground hover:bg-holiday/80" : "h-7 w-7"}
         title={confirmed ? "Você confirmou presença" : "Confirmar presença"}
         onClick={(e) => {
           e.stopPropagation();
@@ -61,7 +61,7 @@ export function PresencaControl({
             <>
               <Button
                 size="sm"
-                className="bg-green-600 hover:bg-green-700 text-white h-7"
+                className="bg-holiday text-holiday-foreground hover:bg-holiday/80 h-7"
                 onClick={() => onToggle(compromisso)}
               >
                 ✅ Participei

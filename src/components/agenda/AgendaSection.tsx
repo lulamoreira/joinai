@@ -8,8 +8,7 @@ import { addDays, groupByDay, startOfDay, ymd } from "./utils";
 import { DayStrip } from "./DayStrip";
 import { AppointmentDialog, type AppointmentSavePayload, type SerieModo } from "./AppointmentDialog";
 import { NextTenDialog } from "./NextTenDialog";
-import { MonthCalendarDialog } from "./MonthCalendarDialog";
-import { FolhinhaDialog } from "./FolhinhaDialog";
+import { CalendarView } from "./calendar/CalendarView";
 import { DayAppointmentsDialog } from "./DayAppointmentsDialog";
 import { TarefaDialog } from "./TarefaDialog";
 import { AllTarefasDialog } from "./AllTarefasDialog";
@@ -93,12 +92,12 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
 
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [initialDate, setInitialDate] = useState<Date | null>(null);
+  const [initialTime, setInitialTime] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState<Compromisso | null>(null);
   const [serieModo, setSerieModo] = useState<SerieModo | undefined>(undefined);
   const [serieAsk, setSerieAsk] = useState<Compromisso | null>(null);
   const [nextOpen, setNextOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
-  const [folhinhaOpen, setFolhinhaOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Compromisso | null>(null);
   const [dayOpen, setDayOpen] = useState(false);
   const [daySelected, setDaySelected] = useState<Date | null>(null);
@@ -110,9 +109,10 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
     null,
   );
 
-  function openCreate(date: Date | null) {
+  function openCreate(date: Date | null, time?: string) {
     setEditing(null);
     setInitialDate(date);
+    setInitialTime(time);
     setAppointmentOpen(true);
   }
 
@@ -120,8 +120,6 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
     if (c.recorrencia_grupo) {
       // Ask the scope first; closes other dialogs via startEdit afterwards.
       setNextOpen(false);
-      setCalOpen(false);
-      setFolhinhaOpen(false);
       setDayOpen(false);
       setSerieAsk(c);
       return;
@@ -135,8 +133,6 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
     setInitialDate(null);
     setAppointmentOpen(true);
     setNextOpen(false);
-    setCalOpen(false);
-    setFolhinhaOpen(false);
     setDayOpen(false);
   }
 
@@ -245,9 +241,7 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
         onSelectDay={(d) => openDay(d)}
         onNovaData={() => openCreate(null)}
         onProximos={() => setNextOpen(true)}
-        onCalendario={() =>
-          calendarMode === "folhinha" ? setFolhinhaOpen(true) : setCalOpen(true)
-        }
+        onCalendario={() => setCalOpen(true)}
         onTarefas={() => setAllTarefasOpen(true)}
       />
       {todayContainer &&
@@ -298,6 +292,7 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
         open={appointmentOpen}
         onClose={() => setAppointmentOpen(false)}
         initialDate={initialDate}
+        initialTime={initialTime}
         editing={editing}
         onSave={handleSave}
         serieModo={editing?.recorrencia_grupo ? serieModo : undefined}
@@ -311,27 +306,22 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
         onEdit={openEdit}
         onDelete={handleDelete}
       />
-      <MonthCalendarDialog
+      <CalendarView
         open={calOpen}
         onClose={() => setCalOpen(false)}
         items={items}
         currentEmail={currentEmail}
         team={members}
-        tarefasByDay={tarefasByDay}
+        tarefas={tarefas}
+        calendarMode={calendarMode}
+        suspended={appointmentOpen || tarefaOpen || !!serieAsk || !!deleteTarget || !!deleteTarefaTarget}
+        onAdd={openCreate}
+        onAddTarefa={openCreateTarefa}
+        onEditTarefa={openEditTarefa}
+        onDeleteTarefa={setDeleteTarefaTarget}
         onEdit={openEdit}
         onDelete={handleDelete}
         onToggleTarefa={(t) => toggleConcluida(t)}
-      />
-      <FolhinhaDialog
-        open={folhinhaOpen}
-        onClose={() => setFolhinhaOpen(false)}
-        items={items}
-        team={members}
-        tarefasByDay={tarefasByDay}
-        onSelectDay={(d) => {
-          setFolhinhaOpen(false);
-          openDay(d);
-        }}
       />
       <TarefaDialog
         open={tarefaOpen}

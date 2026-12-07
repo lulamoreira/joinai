@@ -19,9 +19,9 @@ type Props = {
 };
 
 const OPCOES: { value: Resposta; label: string; on: string }[] = [
-  { value: "vou", label: "Vou", on: "bg-green-600 text-white border-green-600" },
-  { value: "talvez", label: "Talvez", on: "bg-yellow-500 text-white border-yellow-500" },
-  { value: "nao_vou", label: "Não vou", on: "bg-red-600 text-white border-red-600" },
+  { value: "vou", label: "Vou", on: "bg-holiday text-holiday-foreground border-holiday-border" },
+  { value: "talvez", label: "Talvez", on: "bg-warning/20 text-foreground border-warning" },
+  { value: "nao_vou", label: "Não vou", on: "bg-destructive/15 text-destructive border-destructive" },
 ];
 
 export function RespostaControl({ compromisso: c, currentEmail, presencas, team, onResponder, compact }: Props) {

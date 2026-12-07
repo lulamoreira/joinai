@@ -25,6 +25,8 @@ import {
   type Recorrencia,
 } from "./utils";
 import { StatusDot } from "@/components/team/UserStatusBadge";
+import { initialHours } from "./calendar/calendarModel";
+import { addDays } from "./utils";
 import { useHideSuperAdmins } from "@/lib/superAdmin";
 import {
   normalizeMeetingLink,
@@ -89,6 +91,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   initialDate?: Date | null;
+  initialTime?: string;
   editing?: Compromisso | null;
   onSave: (payload: AppointmentSavePayload) => Promise<boolean>;
   /** Present only when editing a recurring occurrence. */
@@ -107,6 +110,7 @@ export function AppointmentDialog({
   open,
   onClose,
   initialDate,
+  initialTime,
   editing,
   onSave,
   serieModo,
@@ -169,19 +173,20 @@ export function AppointmentDialog({
       setRecDias([s.getDay()]);
     } else {
       const base = initialDate ?? null;
+      const hours = initialTime ? initialHours(initialTime) : null;
       setTitulo("");
       setDescricao("");
       setDataInicio(base ? toLocalDateInput(base) : "");
-      setHoraInicio("");
-      setDataFim("");
-      setHoraFim("");
+      setHoraInicio(hours?.start ?? "");
+      setDataFim(hours && base ? toLocalDateInput(hours.nextDay ? addDays(base, 1) : base) : "");
+      setHoraFim(hours?.end ?? "");
       setTodos(false);
       setParticipantes([]);
       setLocal("");
       setLink("");
       setLinkError(null);
       // New appointments start without hour → all-day default.
-      setLembrete(LEMBRETE_PADRAO_DIA_INTEIRO);
+      setLembrete(hours ? LEMBRETE_PADRAO_COM_HORA : LEMBRETE_PADRAO_DIA_INTEIRO);
       setRecorrente(false);
       setRecTipo("semanal");
       setRecDias(base ? [base.getDay()] : [new Date().getDay()]);
@@ -189,7 +194,7 @@ export function AppointmentDialog({
       setRecFimValor(4);
       setRecFimData("");
     }
-  }, [open, editing, initialDate]);
+  }, [open, editing, initialDate, initialTime]);
 
   // Update default recDias when dataInicio changes
   useEffect(() => {

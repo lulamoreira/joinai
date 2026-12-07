@@ -45,6 +45,7 @@
   --color-holiday: var(--holiday);
   --color-holiday-foreground: var(--holiday-foreground);
   --color-holiday-border: var(--holiday-border);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -65,6 +66,7 @@
 }
 
 :root {
+  --warning: var(--chart-4);
   --holiday: oklch(0.29 0.065 155);
   --holiday-foreground: oklch(0.9 0.12 150);
   --holiday-border: oklch(0.65 0.14 155);
@@ -164,6 +166,7 @@
 }
 
 .dark {
+  --warning: var(--chart-3);
   --holiday: oklch(0.29 0.065 155);
   --holiday-foreground: oklch(0.9 0.12 150);
   --holiday-border: oklch(0.65 0.14 155);
@@ -372,4 +375,62 @@
   box-shadow:
     inset 0 1px 2px hsl(var(--calm-shadow-color) / 0.06),
     0 0 0 3px color-mix(in oklab, var(--ring) 25%, transparent);
+}
+
+/* Calendar geometry: full-screen on touch, bounded workspace on desktop. */
+.calendar-dialog {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  transform: none;
+  translate: none;
+  border: 0;
+  border-radius: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.calendar-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "heading navigation close" "visions filters new";
+  align-items: center;
+  flex-shrink: 0;
+}
+.calendar-heading { grid-area: heading; }
+.calendar-navigation { grid-area: navigation; }
+.calendar-close { grid-area: close; }
+.calendar-visions { grid-area: visions; width: fit-content; }
+.calendar-filter-menu { grid-area: filters; }
+.calendar-new { grid-area: new; }
+.calendar-month { flex-shrink: 0; }
+.calendar-month-weeks { flex: none; }
+.calendar-week-row { min-height: 44px; height: 44px; }
+.calm .calendar-cell.bg-card { box-shadow: none; transform: none; }
+.calendar-cell[data-selected="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+@media (min-width: 768px) {
+  .calendar-dialog {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 96vw;
+    max-width: 1400px;
+    height: 92vh;
+    border: 1px solid var(--border);
+    transform: translate(-50%, -50%);
+    border-radius: var(--radius-md);
+  }
+  .calendar-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .calendar-heading { flex: 1; }
+  .calendar-month { flex: 1; }
+  .calendar-month-weeks { flex: 1; }
+  .calendar-week-row { height: auto; min-height: 0; }
 }
