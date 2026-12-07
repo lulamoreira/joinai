@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -24,6 +24,9 @@ import {
   type Compromisso,
   type Recorrencia,
 } from "./utils";
+import { ConflictNotice } from "./ConflictNotice";
+import { findConflicts, suggestFreeSlot } from "./conflicts";
+import { fetchDeclined, useConflictResponses } from "./useConflictResponses";
 import { StatusDot } from "@/components/team/UserStatusBadge";
 import { initialHours } from "./calendar/calendarModel";
 import { addDays } from "./utils";
@@ -88,6 +91,8 @@ export type AppointmentSavePayload = {
 };
 
 type Props = {
+  existing: Compromisso[];
+  currentEmail: string;
   open: boolean;
   onClose: () => void;
   initialDate?: Date | null;
@@ -107,6 +112,8 @@ const FREQS: { value: Recorrencia["tipo"]; label: string }[] = [
 ];
 
 export function AppointmentDialog({
+  existing,
+  currentEmail,
   open,
   onClose,
   initialDate,
@@ -147,7 +154,7 @@ export function AppointmentDialog({
         .select("email, full_name, user_status")
         .eq("status", "approved")
         .order("full_name", { ascending: true });
-      setEmails(((data ?? []) as any[]).filter((p) => !shouldHideEmail(p.email)));
+      setEmails((data ?? []).filter((p) => !shouldHideEmail(p.email)));
     })();
   }, [open, shouldHideEmail]);
 
@@ -203,6 +210,49 @@ export function AppointmentDialog({
     const wd = new Date(y, (m ?? 1) - 1, d ?? 1).getDay();
     setRecDias((prev) => (prev.length === 0 ? [wd] : prev));
   }, [dataInicio]);
+
+  const candidates = useMemo((): Compromisso[] => {
+    if (!open || !dataInicio || (horaInicio && horaFim && horaFim <= horaInicio && (!dataFim || dataFim === dataInicio))) return [];
+    try {
+      const base: Compromisso = { id: editing?.id ?? "candidate", titulo, descricao: null, data_hora: combineDateTime(dataInicio, horaInicio || "00:00"), data_hora_fim: null, participantes, todos, criado_por: editing?.criado_por ?? currentEmail, created_at: "", dia_inteiro: !horaInicio, recorrencia: null, recorrencia_grupo: editing?.recorrencia_grupo ?? null, local: null, link_reuniao: null, lembrete_minutos: null };
+      if (isSerie && editing) return existing.filter(c => c.recorrencia_grupo === editing.recorrencia_grupo && (serieModo === "todos" || c.data_hora >= editing.data_hora)).map(c => {
+        const date = toLocalDateInput(new Date(c.data_hora));
+        return { ...base, id: c.id, data_hora: combineDateTime(date, horaInicio || "00:00"), data_hora_fim: horaFim ? combineDateTime(date, horaFim) : null };
+      });
+      if (recorrente && !editing) {
+        if ((recFimTipo === "data" && !recFimData) || !Number.isFinite(recFimValor)) return [];
+        return expandRecurrence({ startDate: dataInicio, startTime: horaInicio || null, endDate: null, endTime: horaInicio ? horaFim || null : null, rec: { tipo: recTipo, dias_semana: recTipo === "semanal" ? recDias : [], fim_tipo: recFimTipo, fim_valor: recFimValor, fim_data: recFimTipo === "data" ? recFimData : null } }).map((c, i) => ({ ...base, id: `candidate-${i}`, data_hora: c.start, data_hora_fim: c.end }));
+      }
+      return [{ ...base, data_hora_fim: dataFim ? combineDateTime(dataFim, horaInicio ? horaFim || horaInicio : "23:59") : horaFim && horaInicio ? combineDateTime(dataInicio, horaFim) : null }];
+    } catch { return []; }
+  }, [open, dataInicio, dataFim, horaInicio, horaFim, participantes, todos, titulo, currentEmail, editing, existing, isSerie, serieModo, recorrente, recTipo, recDias, recFimTipo, recFimValor, recFimData]);
+  const [debouncedCandidates, setDebouncedCandidates] = useState<Compromisso[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setDebouncedCandidates(candidates), 300); return () => clearTimeout(timer); }, [candidates]);
+  const teamEmails = useMemo(() => [...new Set([...emails.map(p => p.email), currentEmail])], [emails, currentEmail]);
+  const conflictOptions = useMemo(() => ({ ignoreIds: editing ? [editing.id] : [], ...(editing?.recorrencia_grupo ? { ignoreGroup: editing.recorrencia_grupo } : {}) }), [editing]);
+  const possibleIds = useMemo(() => [...new Set(findConflicts(debouncedCandidates, existing, teamEmails, new Map(), conflictOptions).flatMap(r => r.conflitos.map(c => c.compromisso.id)))], [debouncedCandidates, existing, teamEmails, conflictOptions]);
+  const responses = useConflictResponses(possibleIds, currentEmail);
+  const conflicts = useMemo(() => findConflicts(debouncedCandidates, existing, teamEmails, responses.data ?? new Map(), conflictOptions), [debouncedCandidates, existing, teamEmails, responses.data, conflictOptions]);
+  const hasConflicts = conflicts.some(r => r.conflitos.length > 0);
+  async function suggest() {
+    const candidate = candidates[0];
+    if (!candidate) return;
+    setSuggesting(true);
+    try {
+      const windowStart = new Date(candidate.data_hora);
+      windowStart.setHours(8, 0, 0, 0);
+      const windowEnd = addDays(windowStart, 15);
+      windowEnd.setHours(19, 0, 0, 0);
+      const searchWindow = { ...candidate, data_hora: windowStart.toISOString(), data_hora_fim: windowEnd.toISOString() };
+      const possible = findConflicts([searchWindow], existing, teamEmails, new Map(), conflictOptions)[0]?.conflitos ?? [];
+      const declined = await fetchDeclined(possible.map(c => c.compromisso.id));
+      const slot = suggestFreeSlot(candidate, existing, teamEmails, declined, conflictOptions);
+      if (!slot) { toast.info("Nenhum horário livre nos próximos 5 dias úteis entre 08h e 19h"); return; }
+      setDataInicio(slot.data); setDataFim(slot.data); setHoraInicio(slot.horaInicio); setHoraFim(slot.horaFim);
+    } catch { toast.error("Não foi possível consultar os horários livres"); }
+    finally { setSuggesting(false); }
+  }
 
   function toggleParticipante(email: string) {
     setParticipantes((prev) =>
@@ -479,6 +529,9 @@ export function AppointmentDialog({
             </div>
           )}
 
+          <ConflictNotice results={conflicts} team={emails} series={isSerie || recorrente} loading={suggesting} {...(!isSerie && !recorrente && horaInicio ? { onSuggest: suggest } : {})} />
+          {responses.isError && <p className="text-xs text-warning">Não foi possível conferir as respostas. O aviso pode incluir quem respondeu Não vou.</p>}
+
           {!editing && (
           <div className="border border-border rounded-md p-3 space-y-3">
             <div className="flex items-center gap-2">
@@ -636,7 +689,7 @@ export function AppointmentDialog({
             Cancelar
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Salvando..." : "Salvar"}
+            {saving ? "Salvando..." : hasConflicts ? "Salvar mesmo assim" : "Salvar"}
           </Button>
         </DialogFooter>
       </DialogContent>

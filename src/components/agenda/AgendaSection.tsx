@@ -289,6 +289,8 @@ export function AgendaSection({ todayContainer }: AgendaSectionProps = {}) {
         onToggleTarefa={(t) => toggleConcluida(t)}
       />
       <AppointmentDialog
+        existing={items}
+        currentEmail={currentEmail}
         open={appointmentOpen}
         onClose={() => setAppointmentOpen(false)}
         initialDate={initialDate}

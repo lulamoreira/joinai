@@ -1,3 +1,4 @@
+import { downloadIcs } from "../downloadIcs";
 import { CalendarWorkspace } from "./CalendarWorkspace";
 import { useCalendarPresentation } from "./useCalendarPresentation";
 import { useMemo } from "react";
@@ -87,7 +88,7 @@ export function CalendarView({
     select(date);
     actions.onAdd(date, time);
   }
-  const context = { ...actions, onAdd: add, currentEmail, team, presence };
+  const context = { allItems: items, ...actions, onAdd: add, currentEmail, team, presence };
   const title =
     vision === "mes"
       ? capitalized(anchor.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))
@@ -123,6 +124,10 @@ export function CalendarView({
           onToday={today}
           onNew={() => actions.onAdd(selected)}
           onClose={onClose}
+          onExport={() => {
+            const visible = [...new Map(days.flatMap(d => d.items).map(c => [c.id, c])).values()];
+            downloadIcs(visible, team);
+          }}
         />
         <CalendarWorkspace
           vision={vision}

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { ConflictIndicator } from "./ConflictIndicator";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -95,7 +96,7 @@ export function TodayPanel(p: TodayPanelProps) {
           status === "ongoing" && "border-primary bg-primary/5",
         )}
       >
-        <span className="text-xs tabular-nums text-muted-foreground pt-0.5">{label}</span>
+        <span className="text-xs tabular-nums text-muted-foreground pt-0.5">{label}<ConflictIndicator item={c} items={p.items} email={p.currentEmail} teamEmails={p.team.map(m => m.email)} presencas={p.presencas} /></span>
         <div className="min-w-0">
           <div className="text-sm font-semibold truncate">
             {status === "ongoing" && <span className="text-[10px] font-bold uppercase text-primary mr-1">Agora</span>}

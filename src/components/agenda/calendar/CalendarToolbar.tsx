@@ -16,6 +16,7 @@ export interface CalendarToolbarProps {
   onToday: () => void;
   onNew: () => void;
   onClose: () => void;
+  onExport: () => void;
 }
 export function CalendarToolbar(p: CalendarToolbarProps) {
   const filters = (
@@ -83,7 +84,7 @@ export function CalendarToolbar(p: CalendarToolbarProps) {
         ))}
       </div>
       <div className="calendar-filters hidden xl:flex">{filters}</div>
-      <div className="calendar-filter-menu xl:hidden">
+      <div className="calendar-filter-menu">
         <Popover>
           <PopoverTrigger asChild>
             <Button size="sm" variant="outline" aria-label="Filtros" className="px-2">
@@ -92,7 +93,8 @@ export function CalendarToolbar(p: CalendarToolbarProps) {
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto space-y-3">
-            {filters}
+            <div className="xl:hidden">{filters}</div>
+            <Button size="sm" variant="ghost" onClick={p.onExport}>Exportar período (.ics)</Button>
             <Button variant="outline" size="sm" className="md:hidden" onClick={p.onToday}>
               Hoje
             </Button>

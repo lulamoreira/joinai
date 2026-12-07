@@ -50,6 +50,7 @@ export function DayAppointmentsDialog({
         <div className="pt-8">
           <DayDetails
             day={day}
+            allItems={items}
             currentEmail={currentEmail}
             team={team}
             presence={presence}

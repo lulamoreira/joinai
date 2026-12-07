@@ -12,6 +12,7 @@ export interface DayActions {
   onToggleTarefa?: (t: Tarefa) => void | Promise<unknown>;
 }
 export interface DetailsContext extends DayActions {
+  allItems?: Compromisso[];
   currentEmail: string;
   team: TeamMember[];
   presence: ReturnType<typeof usePresencas>;

@@ -14,3 +14,6 @@
 - Calendar and DayAppointmentsDialog share DayDetails and existing RSVP/attendance controls; AgendaSection retains mutation and recurring-series dialogs so calendar edits do not close its workspace.
 - Week event placement uses tested interval lanes and geometry-only inline coordinates; all calendar colors derive from semantic theme tokens.
 - Do not position Dialog through CSS in styles.css; those rules do not override DialogContent translate utilities. Use utilities in className to keep positioning and animation transforms consistent.
+- Conflict detection and free-slot suggestions live in browser-safe pure helpers; RSVP exclusions use bounded paginated reads only for possible overlaps, keeping attendance and all data permissions unchanged.
+- Calendar export uses pure RFC 5545 serialization plus browser-only download handlers; occurrences remain individual VEVENTs and never include invitation fields to avoid sending emails.
+- The router creates a request-isolated QueryClient exposed through the root provider, so browser conflict queries deduplicate without sharing private cache across SSR requests.

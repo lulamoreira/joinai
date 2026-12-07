@@ -1,3 +1,5 @@
+import { AgendaExportMenu } from "../AgendaExportMenu";
+import { ConflictIndicator } from "../ConflictIndicator";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ export interface AppointmentDetailsProps extends DetailsContext {
 }
 export function AppointmentDetails({
   item: c,
+  allItems = [],
   currentEmail,
   team,
   presence,
@@ -39,7 +42,7 @@ export function AppointmentDetails({
     >
       <div className="flex items-start gap-2 justify-between">
         <div className="min-w-0">
-          <div className="text-xs text-muted-foreground">{formatRangeBR(c)}</div>
+          <div className="text-xs text-muted-foreground">{formatRangeBR(c)}<ConflictIndicator item={c} items={allItems} email={currentEmail} teamEmails={team.map(m => m.email)} presencas={presence.items} /></div>
           <h4 className="font-semibold text-sm break-words">
             {c.recorrencia_grupo && <span title="Recorrente">🔁 </span>}
             {c.titulo}
@@ -78,6 +81,7 @@ export function AppointmentDetails({
         </p>
       )}
       <MeetingInfo compromisso={c} />
+      <AgendaExportMenu item={c} items={allItems} team={team} />
       <RespostaControl
         compromisso={c}
         currentEmail={currentEmail}
