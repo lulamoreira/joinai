@@ -43,8 +43,6 @@ export const Route = createRootRoute({
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "JoinAI — Hub de Aplicativos e Gestão de Equipe" },
       { name: "twitter:description", content: "Hub corporativo com agenda, tarefas, mural, chat e launcher de aplicativos para sua equipe." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7e98eb55-3e6c-423e-8547-b2a48d7f7cb8/id-preview-80bd6411--d383a2f6-6d70-48f6-857a-427d00a71c2e.lovable.app-1777922317824.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7e98eb55-3e6c-423e-8547-b2a48d7f7cb8/id-preview-80bd6411--d383a2f6-6d70-48f6-857a-427d00a71c2e.lovable.app-1777922317824.png" },
     ],
     links: [
       {

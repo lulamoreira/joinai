@@ -16,6 +16,7 @@ import {
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
 import type { Tarefa } from "./useTarefas";
+import { cn } from "@/lib/utils";
 
 type Props = {
   open: boolean;
@@ -145,13 +146,13 @@ export function FolhinhaDialog({
               const isSunday = dow === 0;
 
               return (
-                <button
+                <Button
                   key={key + "-" + d.getMonth()}
+                  variant="ghost"
                   type="button"
+                  aria-label={`${d.toLocaleDateString("pt-BR")}${feriado ? ` · Feriado nacional: ${feriado}` : ""}`}
                   onClick={() => onSelectDay(d)}
-                  className={`relative text-left border-r border-b border-border min-h-[110px] p-1.5 transition-colors hover:bg-accent/40 ${
-                    isCurMonth ? "bg-card" : "bg-muted/40"
-                  }`}
+                  className={cn("relative block h-auto w-full whitespace-normal rounded-none text-left border-r border-b border-border min-h-[110px] p-1.5 transition-colors hover:bg-accent/40", isCurMonth ? "bg-card" : "bg-muted/40", feriado && "bg-holiday border-holiday-border hover:bg-holiday ring-1 ring-inset ring-holiday-border")}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span
@@ -182,8 +183,8 @@ export function FolhinhaDialog({
                   <div className="space-y-0.5">
                     {feriado && (
                       <div
-                        className="text-[10px] leading-tight rounded px-1 py-0.5 bg-muted text-foreground truncate"
-                        title={feriado}
+                        className="text-[10px] font-semibold leading-tight rounded px-1 py-0.5 bg-holiday text-holiday-foreground break-words"
+                        title={`Feriado nacional · ${feriado}`}
                       >
                         🇧🇷 {feriado}
                       </div>
@@ -232,7 +233,7 @@ export function FolhinhaDialog({
                       </div>
                     )}
                   </div>
-                </button>
+                </Button>
               );
             })}
           </div>

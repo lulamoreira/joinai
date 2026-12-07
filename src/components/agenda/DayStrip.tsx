@@ -125,6 +125,9 @@ export function DayStrip({
             stateClasses =
               "bg-primary/15 border-primary/60 hover:border-primary";
           }
+          if (feriado && !isToday) {
+            stateClasses = "bg-holiday text-holiday-foreground border-holiday-border hover:border-holiday-border ring-1 ring-holiday-border/50";
+          }
 
           return (
             <div
@@ -135,7 +138,7 @@ export function DayStrip({
             >
               <div
                 className={`text-[10px] uppercase ${
-                  isWeekend && !isToday
+                  isWeekend && !isToday && !feriado
                     ? "text-primary-foreground/85 font-semibold"
                     : "text-muted-foreground"
                 }`}
@@ -149,7 +152,7 @@ export function DayStrip({
                     ? "text-3xl"
                     : "text-2xl"
                 } ${
-                  isWeekend && !isToday
+                  isWeekend && !isToday && !feriado
                     ? "text-primary-foreground"
                     : hasItems && !isToday
                       ? "text-primary"
@@ -160,7 +163,7 @@ export function DayStrip({
               </div>
               {feriado && (
                 <div
-                  className="text-[9px] leading-tight truncate text-muted-foreground"
+                  className="text-[9px] font-semibold leading-tight break-words rounded bg-holiday text-holiday-foreground"
                   title={feriado}
                 >
                   🇧🇷 {feriado}
@@ -194,7 +197,7 @@ export function DayStrip({
                   className={`text-[10px] leading-tight mt-0.5 flex items-center gap-0.5 ${
                     hasOverdueHere
                       ? "text-red-600 dark:text-red-400 font-semibold"
-                      : isWeekend && !isToday
+                      : isWeekend && !isToday && !feriado
                         ? "text-primary-foreground/85"
                         : "text-primary"
                   }`}
@@ -213,7 +216,7 @@ export function DayStrip({
                   onAddForDate(d);
                 }}
                 className={`mt-1 w-full flex items-center justify-center rounded text-xs py-0.5 ${
-                  isWeekend && !isToday
+                  isWeekend && !isToday && !feriado
                     ? "text-primary-foreground/85 hover:bg-primary-foreground/15"
                     : "text-muted-foreground hover:text-primary hover:bg-primary/10"
                 }`}

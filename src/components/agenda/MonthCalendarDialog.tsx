@@ -13,7 +13,6 @@ import {
   ymd,
   formatRangeBR,
   formatTimeBR,
-  FERIADOS,
   getFeriado,
   type Compromisso,
 } from "./utils";
@@ -21,6 +20,7 @@ import type { TeamMember } from "@/components/team/useTeamPresence";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
 import type { Tarefa } from "./useTarefas";
+import { HolidayCalendarDayButton } from "./HolidayCalendarDayButton";
 
 type Props = {
   open: boolean;
@@ -99,15 +99,6 @@ export function MonthCalendarDialog({
     });
   }, [team, selected]);
 
-  const feriadoDates = useMemo(
-    () =>
-      FERIADOS.map((f) => {
-        const [y, mo, d] = f.data.split("-").map(Number);
-        return new Date(y, mo - 1, d);
-      }),
-    [],
-  );
-
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
@@ -120,17 +111,18 @@ export function MonthCalendarDialog({
               mode="single"
               selected={selected}
               onSelect={setSelected}
+              components={{ DayButton: HolidayCalendarDayButton }}
               modifiers={{
                 comp: withItems,
                 tarefa: withTarefas,
                 birthday: birthdayDates,
-                feriado: feriadoDates,
+                feriado: (date) => getFeriado(ymd(date)) !== null,
               }}
               modifiersClassNames={{
                 comp: "relative font-bold text-primary after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1 after:h-1 after:rounded-full after:bg-primary",
                 tarefa: "bg-accent/60 text-accent-foreground",
                 birthday: "ring-2 ring-amber-400/60",
-                feriado: "bg-muted text-foreground",
+                feriado: "rounded-md bg-holiday text-holiday-foreground [&_button:not([data-selected-single=true])]:bg-holiday [&_button:not([data-selected-single=true])]:text-holiday-foreground",
               }}
               className="p-3 pointer-events-auto"
             />
@@ -155,8 +147,9 @@ export function MonthCalendarDialog({
               </div>
             )}
             {selectedFeriado && (
-              <div className="border border-border bg-muted/50 rounded-md p-2 text-sm">
-                🇧🇷 {selectedFeriado}
+              <div className="border border-holiday-border bg-holiday text-holiday-foreground rounded-md p-2 text-sm">
+                <div className="text-xs font-semibold">🇧🇷 Feriado nacional</div>
+                <div className="font-semibold">{selectedFeriado}</div>
               </div>
             )}
             {dayList.length === 0 && dayTarefas.length === 0 ? (

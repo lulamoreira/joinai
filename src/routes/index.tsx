@@ -154,6 +154,16 @@ const EMOJI_CHOICES: string[] = [
 ];
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "JoinAI — Agenda e aplicativos da equipe" },
+      { name: "description", content: "Organize compromissos, tarefas e feriados no calendário da equipe, converse no chat e acesse seus aplicativos no JoinAI." },
+      { property: "og:title", content: "JoinAI — Agenda e aplicativos da equipe" },
+      { property: "og:description", content: "Agenda compartilhada, tarefas, chat e aplicativos da sua equipe em um só lugar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: HubPage,
 });
 
