@@ -7,10 +7,12 @@ import {
 } from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   groupByDay,
   ymd,
   formatRangeBR,
+  formatTimeBR,
   FERIADOS,
   getFeriado,
   type Compromisso,
@@ -18,6 +20,7 @@ import {
 import type { TeamMember } from "@/components/team/useTeamPresence";
 import { usePresencas } from "./usePresencas";
 import { PresencaControl } from "./PresencaControl";
+import type { Tarefa } from "./useTarefas";
 
 type Props = {
   open: boolean;
@@ -25,8 +28,10 @@ type Props = {
   items: Compromisso[];
   currentEmail: string;
   team?: TeamMember[];
+  tarefasByDay?: ReadonlyMap<string, Tarefa[]>;
   onEdit: (c: Compromisso) => void;
   onDelete: (c: Compromisso) => void;
+  onToggleTarefa?: (t: Tarefa) => void;
 };
 
 export function MonthCalendarDialog({
@@ -35,8 +40,10 @@ export function MonthCalendarDialog({
   items,
   currentEmail,
   team = [],
+  tarefasByDay,
   onEdit,
   onDelete,
+  onToggleTarefa,
 }: Props) {
   const [selected, setSelected] = useState<Date | undefined>(new Date());
   const grouped = useMemo(() => groupByDay(items), [items]);
@@ -54,9 +61,18 @@ export function MonthCalendarDialog({
       }),
     [grouped],
   );
+  const withTarefas = useMemo(
+    () =>
+      Array.from(tarefasByDay?.keys() ?? []).map((k) => {
+        const [y, m, d] = k.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      }),
+    [tarefasByDay],
+  );
 
   const selectedKey = selected ? ymd(selected) : "";
   const dayList = grouped.get(selectedKey) ?? [];
+  const dayTarefas = tarefasByDay?.get(selectedKey) ?? [];
   const selectedFeriado = selectedKey ? getFeriado(selectedKey) : null;
   const selectedMd = selected
     ? `${String(selected.getMonth() + 1).padStart(2, "0")}-${String(selected.getDate()).padStart(2, "0")}`
@@ -106,11 +122,13 @@ export function MonthCalendarDialog({
               onSelect={setSelected}
               modifiers={{
                 comp: withItems,
+                tarefa: withTarefas,
                 birthday: birthdayDates,
                 feriado: feriadoDates,
               }}
               modifiersClassNames={{
                 comp: "relative font-bold text-primary after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1 after:h-1 after:rounded-full after:bg-primary",
+                tarefa: "bg-accent/60 text-accent-foreground",
                 birthday: "ring-2 ring-amber-400/60",
                 feriado: "bg-muted text-foreground",
               }}
@@ -141,12 +159,12 @@ export function MonthCalendarDialog({
                 🇧🇷 {selectedFeriado}
               </div>
             )}
-            {dayList.length === 0 ? (
+            {dayList.length === 0 && dayTarefas.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Sem compromissos neste dia.
+                Nenhum compromisso ou tarefa neste dia.
               </p>
-            ) : (
-              <ul className="space-y-2 max-h-[60vh] overflow-y-auto">
+            ) : dayList.length > 0 ? (
+              <ul className="space-y-2 max-h-[40vh] overflow-y-auto">
                 {dayList.map((c) => {
                   const mine = c.criado_por === currentEmail;
                   return (
@@ -208,6 +226,50 @@ export function MonthCalendarDialog({
                   );
                 })}
               </ul>
+            ) : null}
+            {dayTarefas.length > 0 && (
+              <div className="border-t border-border pt-3 mt-2">
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  ✅ Tarefas ({dayTarefas.length})
+                </h3>
+                <ul className="space-y-2 max-h-[30vh] overflow-y-auto">
+                  {dayTarefas.map((t) => {
+                    const canToggle =
+                      t.criado_por === currentEmail ||
+                      t.responsavel_email === currentEmail;
+                    return (
+                      <li
+                        key={t.id}
+                        className="flex items-start gap-2 border border-border rounded-md p-2 bg-card"
+                      >
+                        <Checkbox
+                          checked={t.concluida}
+                          disabled={!canToggle || !onToggleTarefa}
+                          onCheckedChange={() => onToggleTarefa?.(t)}
+                          className="mt-0.5"
+                          aria-label={`Marcar tarefa ${t.titulo}`}
+                        />
+                        <div className="min-w-0">
+                          <div
+                            className={`font-medium text-sm ${
+                              t.concluida
+                                ? "line-through text-muted-foreground"
+                                : ""
+                            }`}
+                          >
+                            {t.titulo}
+                          </div>
+                          {t.prazo && (
+                            <div className="text-xs text-muted-foreground">
+                              Prazo: {formatTimeBR(t.prazo)}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </div>
         </div>

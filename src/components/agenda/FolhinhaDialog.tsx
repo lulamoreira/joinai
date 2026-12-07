@@ -15,12 +15,14 @@ import {
   type Compromisso,
 } from "./utils";
 import type { TeamMember } from "@/components/team/useTeamPresence";
+import type { Tarefa } from "./useTarefas";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   items: Compromisso[];
   team?: TeamMember[];
+  tarefasByDay?: ReadonlyMap<string, Tarefa[]>;
   onSelectDay: (d: Date) => void;
 };
 
@@ -52,6 +54,7 @@ export function FolhinhaDialog({
   onClose,
   items,
   team = [],
+  tarefasByDay,
   onSelectDay,
 }: Props) {
   const [anchor, setAnchor] = useState<Date>(() => startOfMonth(new Date()));
@@ -134,6 +137,7 @@ export function FolhinhaDialog({
               const isCurMonth = d.getMonth() === anchor.getMonth();
               const isToday = key === todayKey;
               const list = grouped.get(key) ?? [];
+              const dayTarefas = tarefasByDay?.get(key) ?? [];
               const mdKey = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
               const birthdays = birthdaysByMd.get(mdKey) ?? [];
               const feriado = getFeriado(key);
@@ -200,7 +204,31 @@ export function FolhinhaDialog({
                     ))}
                     {list.length > 3 && (
                       <div className="text-[10px] text-muted-foreground px-1">
-                        +{list.length - 3} mais
+                        +{list.length - 3} compromissos
+                      </div>
+                    )}
+                    {dayTarefas.slice(0, 2).map((t) => (
+                      <div
+                        key={t.id}
+                        className={`text-[10px] leading-tight rounded px-1 py-0.5 bg-accent text-accent-foreground truncate flex items-center gap-1 ${
+                          t.concluida ? "line-through opacity-60" : ""
+                        }`}
+                        title={`Tarefa · ${t.titulo}`}
+                      >
+                        <span className="shrink-0" aria-hidden="true">
+                          {t.concluida ? "✓" : "☐"}
+                        </span>
+                        {t.prazo && (
+                          <span className="opacity-70 shrink-0">
+                            {formatTimeBR(t.prazo)}
+                          </span>
+                        )}
+                        <span className="truncate">{t.titulo}</span>
+                      </div>
+                    ))}
+                    {dayTarefas.length > 2 && (
+                      <div className="text-[10px] text-muted-foreground px-1">
+                        +{dayTarefas.length - 2} tarefas
                       </div>
                     )}
                   </div>

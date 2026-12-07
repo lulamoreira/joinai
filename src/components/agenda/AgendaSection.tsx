@@ -194,14 +194,17 @@ export function AgendaSection() {
         items={items}
         currentEmail={currentEmail}
         team={members}
+        tarefasByDay={tarefasByDay}
         onEdit={openEdit}
         onDelete={handleDelete}
+        onToggleTarefa={(t) => toggleConcluida(t)}
       />
       <FolhinhaDialog
         open={folhinhaOpen}
         onClose={() => setFolhinhaOpen(false)}
         items={items}
         team={members}
+        tarefasByDay={tarefasByDay}
         onSelectDay={(d) => {
           setFolhinhaOpen(false);
           openDay(d);
