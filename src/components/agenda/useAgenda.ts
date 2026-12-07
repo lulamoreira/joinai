@@ -61,7 +61,7 @@ export function useAgenda() {
       if (!requireParticipation()) return false;
       const list = Array.isArray(rows) ? rows : [rows];
       if (list.length === 0) return false;
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from("compromissos")
         .insert(list.map((r) => ({ ...r, ...insertContext, criado_por: currentEmail })));
       if (error) {
@@ -80,7 +80,7 @@ export function useAgenda() {
 
   const updateCompromisso = useCallback(
     async (id: string, patch: Partial<Compromisso>) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("compromissos")
         .update(patch)
         .eq("id", id)
