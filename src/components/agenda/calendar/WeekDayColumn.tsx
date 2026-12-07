@@ -11,7 +11,7 @@ export interface WeekDayColumnProps {
   onSelect: (date: Date, id?: string) => void;
   onAdd: (date: Date, time?: string) => void;
 }
-const HOURS = Array.from({ length: 16 }, (_, i) => i + 6);
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
 export function WeekDayColumn({
   day,
   today,
@@ -35,28 +35,29 @@ export function WeekDayColumn({
         <Button
           key={r.item.id}
           variant="ghost"
-          title={`${formatTimeBR(r.item.data_hora)} ${r.item.titulo}`}
+          title={`${formatTimeBR(r.item.data_hora)}${r.item.data_hora_fim ? `–${formatTimeBR(r.item.data_hora_fim)}` : ""} ${r.item.titulo}`}
           className={cn(
-            "absolute rounded-sm border border-primary/30 px-1 py-0.5 text-[10px] block text-left overflow-hidden whitespace-normal",
+            "absolute flex flex-col items-start justify-start gap-0 rounded-sm border border-primary/30 px-1 py-0.5 text-[10px] text-left overflow-hidden whitespace-normal",
             isInvolved(r.item, email)
               ? "bg-primary/15 text-primary"
               : "bg-muted text-muted-foreground",
           )}
           style={{
-            top: r.start - 360,
+            top: r.start,
             height: r.end - r.start,
             left: `${(100 * r.lane) / r.columns}%`,
             width: `${100 / r.columns}%`,
           }}
           onClick={() => onSelect(day.date, r.item.id)}
         >
-          <strong className="block truncate">
+          <strong className="block w-full shrink-0 truncate leading-4">
             {unanswered.has(r.item.id) && (
               <span className="inline-block size-1.5 rounded-full bg-warning mr-1" />
             )}
             {formatTimeBR(r.item.data_hora)}
+            {r.item.data_hora_fim && `–${formatTimeBR(r.item.data_hora_fim)}`}
           </strong>
-          <span className="block truncate">{r.item.titulo}</span>
+          <span className="block w-full shrink-0 truncate leading-4">{r.item.titulo}</span>
         </Button>
       ))}
       {day.tasks
@@ -67,7 +68,7 @@ export function WeekDayColumn({
         .map((t) => {
           const time = new Date(t.prazo ?? "");
           const minutes = time.getHours() * 60 + time.getMinutes();
-          return minutes >= 360 && minutes < 1320 ? (
+          return minutes >= 0 && minutes < 1440 ? (
             <Button
               key={t.id}
               variant="outline"
@@ -78,17 +79,17 @@ export function WeekDayColumn({
                   new Date(t.prazo ?? "").getTime() < Date.now() &&
                   "text-destructive",
               )}
-              style={{ top: minutes - 360 }}
+              style={{ top: minutes }}
               onClick={() => onSelect(day.date)}
             >
               ☐ {t.titulo}
             </Button>
           ) : null;
         })}
-      {ymd(day.date) === ymd(today) && today.getHours() >= 6 && today.getHours() < 22 && (
+      {ymd(day.date) === ymd(today) && (
         <div
           className="absolute inset-x-0 border-t border-destructive pointer-events-none z-20"
-          style={{ top: today.getHours() * 60 + today.getMinutes() - 360 }}
+          style={{ top: today.getHours() * 60 + today.getMinutes() }}
         >
           <span className="absolute -left-1 -top-1 size-2 rounded-full bg-destructive" />
         </div>

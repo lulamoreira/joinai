@@ -68,7 +68,7 @@ export function MonthGrid(p: MonthGridProps) {
           const visibleLanes = Math.min(lanes, Math.max(1, Math.floor(height / weeks.length / 65)));
           const capacity = Math.max(
             0,
-            Math.floor((height / weeks.length - 48 - visibleLanes * 19) / 21) - 1,
+            Math.floor((height / weeks.length - 36 - visibleLanes * 22) / 20),
           );
           return (
             <div
@@ -97,7 +97,7 @@ export function MonthGrid(p: MonthGridProps) {
               ))}
               <div
                 className="hidden md:grid absolute inset-x-0 bottom-0 grid-cols-7 gap-y-0.5 pointer-events-none"
-                style={{ gridTemplateRows: `repeat(${visibleLanes}, 17px)` }}
+                style={{ gridTemplateRows: `repeat(${visibleLanes}, 20px)` }}
               >
                 {spans
                   .filter((s) => s.lane < visibleLanes)
@@ -106,7 +106,7 @@ export function MonthGrid(p: MonthGridProps) {
                       key={s.item.id}
                       variant="ghost"
                       className={cn(
-                        "pointer-events-auto h-[17px] rounded-sm mx-0.5 px-1 text-[10px] justify-start truncate",
+                        "pointer-events-auto h-5 rounded-sm mx-0.5 px-1 py-0 text-[10px] leading-4 justify-start truncate",
                         isInvolved(s.item, p.email)
                           ? "bg-primary/20 text-primary"
                           : "bg-muted text-muted-foreground",

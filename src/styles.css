@@ -377,16 +377,8 @@
     0 0 0 3px color-mix(in oklab, var(--ring) 25%, transparent);
 }
 
-/* Calendar geometry: full-screen on touch, bounded workspace on desktop. */
+/* Dialog geometry belongs in DialogContent utilities; only safe-area padding lives here. */
 .calendar-dialog {
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  transform: none;
-  translate: none;
-  border: 0;
-  border-radius: 0;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
@@ -414,17 +406,6 @@
   outline-offset: -2px;
 }
 @media (min-width: 768px) {
-  .calendar-dialog {
-    inset: auto;
-    left: 50%;
-    top: 50%;
-    width: 96vw;
-    max-width: 1400px;
-    height: 92vh;
-    border: 1px solid var(--border);
-    transform: translate(-50%, -50%);
-    border-radius: var(--radius-md);
-  }
   .calendar-toolbar {
     display: flex;
     flex-wrap: nowrap;

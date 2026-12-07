@@ -124,6 +124,20 @@ describe("filtros e barras", () => {
   });
 });
 describe("horários da semana", () => {
+  it("mostra o compromisso 05:30–06:30 inteiro", () => {
+    const rows = timedPlacements(
+      [event("early", "2026-12-07T05:30:00", "2026-12-07T06:30:00")],
+      day("2026-12-07"),
+    );
+    expect(rows.map((r) => [r.item.id, r.start, r.end])).toEqual([["early", 330, 390]]);
+  });
+  it("mostra o compromisso 22:30–23:30 inteiro", () => {
+    const rows = timedPlacements(
+      [event("late", "2026-12-07T22:30:00", "2026-12-07T23:30:00")],
+      day("2026-12-07"),
+    );
+    expect(rows.map((r) => [r.item.id, r.start, r.end])).toEqual([["late", 1350, 1410]]);
+  });
   it("quinta às 14h pré-preenche 14:00–15:00", () => {
     expect(initialHours("14:00")).toEqual({ start: "14:00", end: "15:00", nextDay: false });
   });

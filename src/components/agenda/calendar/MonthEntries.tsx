@@ -32,7 +32,7 @@ export function MonthEntries({
             key={entry.id}
             variant="ghost"
             className={cn(
-              "pointer-events-auto block w-full h-5 text-[11px] px-1 text-left rounded-sm truncate",
+              "pointer-events-auto block w-full h-[18px] leading-[18px] py-0 text-[11px] px-1 text-left rounded-sm truncate",
               isInvolved(entry.item, email) ? "text-primary" : "text-muted-foreground",
               entry.item.dia_inteiro && "bg-primary/15",
             )}
@@ -63,7 +63,7 @@ export function MonthEntries({
           <div
             key={entry.id}
             className={cn(
-              "h-5 px-1 text-[11px] truncate border border-dashed border-border text-muted-foreground rounded-sm",
+              "h-[18px] leading-4 px-1 text-[11px] truncate border border-dashed border-border text-muted-foreground rounded-sm",
               entry.item.concluida && "line-through opacity-60",
             )}
           >
@@ -80,7 +80,7 @@ export function MonthEntries({
             {entry.item.titulo}
           </div>
         ) : (
-          <div key={entry.id} className="h-5 text-[11px] truncate">
+          <div key={entry.id} className="h-[18px] leading-[18px] text-[11px] truncate">
             🎂 {entry.item.full_name || entry.item.email}
           </div>
         ),

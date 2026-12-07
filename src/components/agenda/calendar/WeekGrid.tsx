@@ -13,7 +13,7 @@ export interface WeekGridProps {
   onSelect: (date: Date, id?: string) => void;
   onAdd: (date: Date, time?: string) => void;
 }
-const HOURS = Array.from({ length: 16 }, (_, i) => i + 6);
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
 export function WeekGrid(p: WeekGridProps) {
   const ref = useRef<HTMLDivElement>(null);
   const period = p.days[0]?.date.getTime();
@@ -21,10 +21,8 @@ export function WeekGrid(p: WeekGridProps) {
     if (ref.current)
       ref.current.scrollTop =
         (p.days.some((d) => ymd(d.date) === ymd(p.today))
-          ? Math.max(6, p.today.getHours() - 1)
-          : 8) *
-          60 -
-        360;
+          ? Math.max(0, p.today.getHours() - 1)
+          : 7) * 60;
   }, [period]);
   return (
     <div className="hidden md:flex flex-col min-h-0 flex-1">
@@ -104,7 +102,7 @@ export function WeekGrid(p: WeekGridProps) {
         })}
       </div>
       <div ref={ref} className="overflow-y-auto min-h-0 flex-1">
-        <div className="relative grid grid-cols-[44px_repeat(7,minmax(0,1fr))] h-[960px]">
+        <div className="relative grid grid-cols-[44px_repeat(7,minmax(0,1fr))] h-[1440px]">
           <div>
             {HOURS.map((h) => (
               <div

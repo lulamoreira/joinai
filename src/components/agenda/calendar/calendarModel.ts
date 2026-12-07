@@ -126,8 +126,8 @@ export function timedPlacements(items: Compromisso[], date: Date): TimedPlacemen
     .filter((c) => !c.dia_inteiro)
     .map((item) => ({
       item,
-      start: Math.max(360, (new Date(item.data_hora).getTime() - midnight) / 60000),
-      end: Math.min(1320, (effectiveEnd(item) - midnight) / 60000),
+      start: Math.max(0, (new Date(item.data_hora).getTime() - midnight) / 60000),
+      end: Math.min(1440, (effectiveEnd(item) - midnight) / 60000),
       lane: 0,
       columns: 1,
     }))

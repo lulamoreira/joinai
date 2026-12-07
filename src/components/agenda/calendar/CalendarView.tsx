@@ -105,7 +105,7 @@ export function CalendarView({
     >
       <DialogContent
         aria-describedby={undefined}
-        className="calendar-dialog flex flex-col gap-0 p-0 overflow-hidden [&>button:last-child]:hidden"
+        className="calendar-dialog flex flex-col gap-0 p-0 overflow-hidden left-0 top-0 translate-x-0 translate-y-0 w-screen h-[100dvh] max-w-none rounded-none sm:rounded-none border-0 md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[96vw] md:max-w-[1400px] md:h-[92vh] md:rounded-lg md:border data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 [&>button:last-child]:hidden"
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => {
           if (suspended) e.preventDefault();

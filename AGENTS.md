@@ -13,3 +13,4 @@
 - CalendarView owns presentation-only Month/Week/List state and bounded visible-period indexing; CalendarMode supplies only the first-use default, preserving the existing user setting.
 - Calendar and DayAppointmentsDialog share DayDetails and existing RSVP/attendance controls; AgendaSection retains mutation and recurring-series dialogs so calendar edits do not close its workspace.
 - Week event placement uses tested interval lanes and geometry-only inline coordinates; all calendar colors derive from semantic theme tokens.
+- Do not position Dialog through CSS in styles.css; those rules do not override DialogContent translate utilities. Use utilities in className to keep positioning and animation transforms consistent.

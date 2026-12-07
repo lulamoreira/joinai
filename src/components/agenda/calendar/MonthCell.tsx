@@ -37,7 +37,9 @@ export function MonthCell({
     ...day.tasks.map((t) => ({ id: t.id, type: "task" as const, item: t })),
     ...day.birthdays.map((m) => ({ id: m.email, type: "birthday" as const, item: m })),
   ];
-  const limit = Math.max(0, capacity - (holiday ? 1 : 0));
+  const available = Math.max(0, capacity - (holiday ? 1 : 0));
+  // Reserve a line for overflow only when not all entries actually fit.
+  const limit = entries.length + hiddenSpans > available ? Math.max(0, available - 1) : available;
   const label = `${fullDay(day.date)}, ${day.items.length} compromissos, ${day.tasks.length} tarefas${holiday ? `, ${categoriaData(holiday)} ${holiday.nome}` : ""}`;
   return (
     <div
@@ -102,7 +104,7 @@ export function MonthCell({
         <div className="hidden md:block space-y-0.5 mt-0.5">
           {holiday && (
             <div
-              className="pointer-events-auto bg-holiday text-holiday-foreground rounded-sm px-1 text-[10px] truncate"
+              className="pointer-events-auto h-[18px] leading-[18px] bg-holiday text-holiday-foreground rounded-sm px-1 text-[10px] truncate"
               onClick={() => onSelect(day.date)}
               title={`${categoriaData(holiday)} · ${holiday.nome}${holiday.periodo ? ` · ${holiday.periodo}` : ""}`}
             >
@@ -122,7 +124,7 @@ export function MonthCell({
             <Button
               variant="ghost"
               size="sm"
-              className="pointer-events-auto h-4 px-1 text-[10px] text-muted-foreground"
+              className="pointer-events-auto h-[18px] py-0 leading-[18px] px-1 text-[10px] text-muted-foreground"
               onClick={() => onSelect(day.date)}
             >
               +{Math.max(0, entries.length - limit) + hiddenSpans} mais
